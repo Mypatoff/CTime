@@ -87,7 +87,7 @@ public class ClubHub : Hub
         // Registering a newer connection for this machine (if one already existed) immediately
         // retires the old one, so it can never again be addressed by a command and its eventual
         // disconnect event cannot evict this new, correct mapping.
-        Connections.Register(request.MachineGuid, Context.ConnectionId);
+        var replacedConnection = Connections.Register(request.MachineGuid, Context.ConnectionId);
         ClientVersions[request.MachineGuid] = request.ClientVersion;
 
         var isNew = pc is null;
@@ -149,7 +149,9 @@ public class ClubHub : Hub
         // Just came online (first contact, or back from an offline gap / server restart): tell it
         // what it should actually be showing right now, instead of waiting for the next admin action
         // (SPEC 4 "Offline rule", SPEC 5 "Power cuts / restarts").
-        if (isNew || !wasOnline)
+        // A client that reconnected within the heartbeat timeout (a short network blip) is still "online" here,
+        // but anything sent to its old connection was lost - so a replaced connection needs the resync too.
+        if (isNew || !wasOnline || replacedConnection is not null)
         {
             // Settings first: they carry the unlock-password hash the client caches for offline use,
             // and a freshly booted client otherwise only has built-in defaults until the admin saves Settings.

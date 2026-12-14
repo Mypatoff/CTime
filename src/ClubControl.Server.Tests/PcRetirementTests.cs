@@ -109,6 +109,24 @@ public class PcRetirementTests : SessionTestBase
     }
 
     [Fact]
+    public async Task A_PC_a_session_was_moved_away_from_is_kept_so_the_moved_session_keeps_its_first_segment()
+    {
+        using (var db = NewDb())
+            await ServiceFor(db).StartPostpayAsync(Pc1);
+        using (var db = NewDb())
+            await ServiceFor(db).MoveSessionAsync(Pc1, Pc2);
+
+        using (var db = NewDb())
+        {
+            var pc = await db.Pcs.SingleAsync(p => p.MachineGuid == Pc1);
+            Assert.Equal(PcRetirement.Outcome.Retired, await PcRetirement.RemoveAsync(db, pc));
+        }
+
+        using var check = NewDb();
+        Assert.Equal(2, await check.SessionSegments.CountAsync()); // one on the old PC, one on the new
+    }
+
+    [Fact]
     public async Task Deleting_twice_is_refused_and_a_named_resource_keeps_its_name()
     {
         Guid table = Guid.NewGuid();
@@ -160,6 +178,7 @@ public class PcRetirementTests : SessionTestBase
         Assert.Equal(oldBefore.TariffId, taken.TariffId);
         Assert.Equal("NEW-HOST", taken.Hostname);
         Assert.Null(taken.AuthTokenHash);
+        Assert.False(taken.IsOnline); // so the next heartbeat resyncs the new client
         Assert.Equal(1, await check.Sessions.CountAsync(s => s.PcId == taken.Id)); // reports keep working
 
         // The next heartbeat of the new machine lands on the old row, not on a fresh "New PC".

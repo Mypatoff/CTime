@@ -308,3 +308,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       and every robocopy has `/R:5 /W:2`. Server update is unchanged (no mutex name). The script is written by the OLD client,
       so PCs need one more update with the previous behaviour before they get this protection. Script text covered by
       `ClientUpdateScriptTests` (296 pass on Linux); never run in real PowerShell - try "Update client" on a spare PC.
+- [x] Post-phase-6 fixes (code review round 1, client/server robustness): client ends its process if startup fails (so the 1-minute task
+      restarts it instead of a zombie holding the mutex with no lock screen), retries creating the server connection, restarts it if SignalR
+      reports `Closed`, runs the update's hash/unzip off the UI thread, re-installs its keyboard hook every 30 s while locked, re-arms auto-shutdown
+      after a self-lock, and falls back to the NIC address when there is no default gateway; the hub resyncs a client whose connection was
+      replaced (short network blip); deleting a PC keeps it when a moved session still has segments on it; a Windows-reinstall takeover leaves the
+      row offline so the next heartbeat resyncs; one failing session no longer aborts a whole monitor tick. Windows-only code: not compiled here.

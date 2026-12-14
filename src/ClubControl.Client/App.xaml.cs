@@ -72,7 +72,21 @@ public partial class App : Application
         // for any reason, taking the lock screen and keyboard block down with it.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        MainWindow = new MainWindow();
+        try
+        {
+            MainWindow = new MainWindow();
+        }
+        catch (Exception ex)
+        {
+            // The MainWindow constructor locks the PC. If it fails, this process would stay alive
+            // holding the single-instance mutex with no lock windows - and the 1-minute scheduled
+            // relaunch would exit on that mutex, so the PC would stay open. End the process instead;
+            // the scheduled task then starts a fresh client.
+            ClientLog.Error("App.OnStartup (MainWindow)", ex);
+            ReleaseSingleInstanceMutex();
+            Environment.Exit(1);
+            return;
+        }
 
         // After the single-instance check, so the 1-minute relaunches that exit right away do not each start PowerShell.
         StartupTaskRepair.RunInBackground();
@@ -103,9 +117,17 @@ public partial class App : Application
 #if DEBUG
         _debugExitHook?.Dispose();
 #endif
-        if (_ownsSingleInstanceMutex)
-            _singleInstanceMutex!.ReleaseMutex();
+        ReleaseSingleInstanceMutex();
 
         base.OnExit(e);
+    }
+
+    private void ReleaseSingleInstanceMutex()
+    {
+        if (!_ownsSingleInstanceMutex)
+            return;
+
+        _ownsSingleInstanceMutex = false;
+        _singleInstanceMutex!.ReleaseMutex();
     }
 }

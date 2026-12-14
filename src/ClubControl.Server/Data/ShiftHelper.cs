@@ -72,6 +72,10 @@ public static class ShiftHelper
         if (nowUtc - lastActivity < IdleCloseAfter)
             return null;
 
+        // Looked again right before closing: a session that started while the checks above ran would otherwise end up in a closed shift.
+        if (await CountRunningSessionsAsync(db) > 0)
+            return null;
+
         shift.ClosedUtc = lastActivity;
         db.EventLogEntries.Add(new EventLogEntry
         {

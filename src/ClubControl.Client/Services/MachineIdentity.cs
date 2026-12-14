@@ -46,9 +46,25 @@ public static class MachineIdentity
 
     public static string GetLocalIpAddress()
     {
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        socket.Connect("8.8.8.8", 65530);
-        return (socket.LocalEndPoint as IPEndPoint)?.Address.ToString() ?? "127.0.0.1";
+        try
+        {
+            // Connecting a UDP socket sends nothing; it only makes Windows choose the address it would use to reach the internet.
+            using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            socket.Connect("8.8.8.8", 65530);
+            if ((socket.LocalEndPoint as IPEndPoint)?.Address is { } address)
+                return address.ToString();
+        }
+        catch (SocketException)
+        {
+            // A club LAN with no default gateway (no route to 8.8.8.8): use the address of the first working adapter instead.
+        }
+
+        var fallback = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+            .Select(a => a.Address)
+            .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
+        return fallback?.ToString() ?? "127.0.0.1";
     }
 
     public static string GetMacAddress()

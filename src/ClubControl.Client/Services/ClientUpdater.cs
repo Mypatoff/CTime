@@ -30,7 +30,16 @@ public static class ClientUpdater
     // is about to exit anyway. Reset only when an attempt fails, so the admin can try again.
     private static int _updateInProgress;
 
-    public static async Task ApplyUpdateAsync(string serverIp, int port, ClientCommand command)
+    /// <summary>
+    /// Called on the UI thread, so everything heavy (hashing the zip, writing it, deleting and extracting
+    /// folders) is moved to a worker thread here. Done on the UI thread it would freeze the window for
+    /// seconds, and Windows removes a low-level keyboard hook whose thread does not answer in time.
+    /// Only the final shutdown goes back to the UI thread.
+    /// </summary>
+    public static Task ApplyUpdateAsync(string serverIp, int port, ClientCommand command) =>
+        Task.Run(() => ApplyUpdateOnWorkerAsync(serverIp, port, command));
+
+    private static async Task ApplyUpdateOnWorkerAsync(string serverIp, int port, ClientCommand command)
     {
         if (Interlocked.CompareExchange(ref _updateInProgress, 1, 0) != 0)
             return;
