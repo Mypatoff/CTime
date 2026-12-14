@@ -317,3 +317,8 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       DbContext (no longer saves unchecked edits), Save is guarded and shows errors. `SaleClickGuard` stops a double click recording two
       sales; one power action at a time; CSV export reports a locked file; the hidden main window no longer refreshes every second;
       shutdown waits (max 10 s) for the host. Windows-only code: compiled by the GitHub build only, not click-tested.
+- [x] Post-phase-6 change: the postpay payment window and the prepay stop window read their numbers again every second
+      (`PostpayPaymentWindow` timer, `StopPrepayWindow` + `StopPrepayData` reload callback), so the amount on screen keeps rising
+      (postpay) or the refund keeps shrinking (prepay) while the admin counts cash; Paid / Stop end the session at the moment of
+      what is on screen (`EndSessionEarlyAsync(guid, atUtc)`), so there is no unbilled waiting time and no mismatch.
+      Windows-only code: compiled by the GitHub build only, not click-tested.

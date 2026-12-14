@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Documents;
+using System.Windows.Threading;
 using ClubControl.Server.Resources;
 using ClubControl.Server.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,8 +22,11 @@ public partial class PostpayPaymentWindow : Window
     private readonly List<PcRow> _targets;
 
     // The moment each PC's amount on screen was computed. Paid ends the session at exactly that moment, so the amount
-    // recorded is the amount the admin saw and collected (not a bigger one for the seconds spent counting cash).
-    private readonly Dictionary<Guid, DateTime> _shownAt = new();
+    // recorded is the amount the admin saw and collected. The amount is read again every second, so what is on screen
+    // (and what Paid records) keeps up with the cost while the admin counts the cash.
+    private Dictionary<Guid, DateTime> _shownAt = new();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _loading;
 
     public PostpayPaymentWindow(IServiceProvider services, List<PcRow> targets)
     {
@@ -36,11 +40,38 @@ public partial class PostpayPaymentWindow : Window
         CancelButton.Content = Strings.Get("Cancel");
         PaidButton.Content = Strings.Get("ButtonPaid");
 
-        Loaded += async (_, _) => await LoadAmountsDueAsync();
+        Loaded += async (_, _) =>
+        {
+            await LoadAmountsDueAsync();
+            _timer.Tick += async (_, _) => await LoadAmountsDueAsync();
+            _timer.Start();
+        };
+        Closed += (_, _) => _timer.Stop();
     }
 
     private async Task LoadAmountsDueAsync()
     {
+        if (_loading)
+            return;
+
+        _loading = true;
+        try
+        {
+            await LoadAmountsDueCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Error("PostpayPaymentWindow.LoadAmountsDue", ex); // keep the numbers on screen (and their moment) as they are
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAmountsDueCoreAsync()
+    {
+        var shownAt = new Dictionary<Guid, DateTime>();
         using var scope = _services.CreateScope();
         var sessionService = scope.ServiceProvider.GetRequiredService<SessionService>();
 
@@ -53,7 +84,7 @@ public partial class PostpayPaymentWindow : Window
             if (snapshot is null)
                 continue;
 
-            _shownAt[target.MachineGuid] = snapshot.AtUtc;
+            shownAt[target.MachineGuid] = snapshot.AtUtc;
             var items = await sessionService.GetExtrasAsync(target.MachineGuid);
             total += snapshot.AmountOrCostUzs + items.Sum(i => i.AmountUzs);
 
@@ -81,11 +112,14 @@ public partial class PostpayPaymentWindow : Window
         }
 
         AmountText.Text = $"{total:N0} UZS";
+        _shownAt = shownAt; // set together with the text, so Paid always ends at the moment of what is on screen
         PaidButton.IsEnabled = true;
     }
 
     private async void OnPaid(object sender, RoutedEventArgs e)
     {
+        _timer.Stop(); // what is on screen now is what gets recorded
+        PaidButton.IsEnabled = false;
         using var scope = _services.CreateScope();
         var sessionService = scope.ServiceProvider.GetRequiredService<SessionService>();
         var failures = new List<string>();
@@ -106,7 +140,14 @@ public partial class PostpayPaymentWindow : Window
             MessageBox.Show(string.Join("\n", failures), Strings.Get("SomeFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
         if (failures.Count < _targets.Count)
+        {
             DialogResult = true;
+            return;
+        }
+
+        // Nothing could be paid: stay open, with the numbers moving again.
+        PaidButton.IsEnabled = true;
+        _timer.Start();
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;

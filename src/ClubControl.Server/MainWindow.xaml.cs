@@ -1096,9 +1096,20 @@ public partial class MainWindow : Window
             using var scope = Services.CreateScope();
             var sessionService = scope.ServiceProvider.GetRequiredService<SessionService>();
 
-            var (lines, totalMoney, itemsDueUzs, shownAt) = await BuildStopPrepayLinesAsync(sessionService, targets);
-            if (new StopPrepayWindow(lines, totalMoney, itemsDueUzs) { Owner = this }.ShowDialog() != true)
+            var first = await BuildStopPrepayDataAsync(sessionService, targets);
+
+            // The window reads the numbers again every second, in a scope of its own each time.
+            async Task<StopPrepayData> ReadStopDataAsync()
+            {
+                using var reloadScope = Services.CreateScope();
+                return await BuildStopPrepayDataAsync(reloadScope.ServiceProvider.GetRequiredService<SessionService>(), targets);
+            }
+
+            var stopWindow = new StopPrepayWindow(first, ReadStopDataAsync) { Owner = this };
+            if (stopWindow.ShowDialog() != true)
                 return;
+
+            var shownAt = stopWindow.ShownAt;
 
             var failures = new List<string>();
 
@@ -1131,7 +1142,7 @@ public partial class MainWindow : Window
     /// What the stop dialog shows for prepay: for each PC, how much of its prepaid money is still unused
     /// and how much time that is, plus the total. Only the time used is recorded as income; the rest is handed back (SPEC 5).
     /// </summary>
-    private static async Task<(List<StopPrepayLine> Lines, string TotalMoney, int ItemsDueUzs, Dictionary<Guid, DateTime> ShownAt)> BuildStopPrepayLinesAsync(
+    private static async Task<StopPrepayData> BuildStopPrepayDataAsync(
         SessionService sessionService, List<PcRow> targets)
     {
         var lines = new List<StopPrepayLine>();
@@ -1159,7 +1170,7 @@ public partial class MainWindow : Window
                 Strings.Format("StopStartedFormat", TimeText.StartedAt(snapshot.StartUtc), TimeText.Duration(snapshot.AtUtc - snapshot.StartUtc))));
         }
 
-        return (lines, $"{totalUzs:N0} UZS", itemsDueUzs, shownAt);
+        return new StopPrepayData(lines, $"{totalUzs:N0} UZS", itemsDueUzs, shownAt);
     }
 
     /// <summary>mm:ss under an hour, h:mm:ss from an hour up (a plain mm:ss would show 90 minutes as 30:00).</summary>
