@@ -277,7 +277,7 @@ public class SessionServiceTests : SessionTestBase
         await ServiceFor(db).EndSessionEarlyAsync(Pc1, shownAt);
 
         var session = await GetOnlySessionAsync();
-        Assert.InRange(session.AmountUzs, 1_600, 1_700); // 10 minutes at 10 000/h, not the 5 000 of 29.5 minutes
+        Assert.InRange(session.AmountUzs, 1_600, 2_000); // 10 minutes at 10 000/h (the bill is rounded up), not the 5 000 of 29.5 minutes
         Assert.Equal(shownAt, session.ActualEndUtc);
     }
 
