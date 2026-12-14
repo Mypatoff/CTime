@@ -288,17 +288,14 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       `/PcName` keeps it; the startup task is created and uninstall removes it. NOT checked: the interactive wizard page, the card in a
       running admin panel, a client and server talking to each other, and `/DIR=` (it was not honoured for the client in one run that
       also had a test-script quoting bug - unclear whether that is old behaviour).
-- [x] Post-phase-6 change: the launcher / "client as Windows shell" feature is removed again (it caused too many bugs). Reverted:
-      `LauncherWindow`, `LauncherManageWindow`, `ShellSwitcher`, the toolbar "Turn launcher on/off" button, `SetLauncherModeAsync`,
-      `ClientSettingsDto.LauncherMode`, the `Shell`-registry rule exception (rule is back to "never change Windows policies/registry
-      shell") and the README/SPEC sections. `Setting.LauncherMode` and migration `AddLauncherMode` STAY on purpose (the column is
-      unused, like `OfflineUnlockWaitSeconds`): databases already ran that migration, and removing it would need a new one.
-      One thing remains for PCs that had the launcher ON: `LegacyShellCleanup` (client, runs once per start) deletes the account's
-      `Shell` value if it still points to the client exe and starts explorer.exe if none is running, so such a PC gets its normal
-      desktop back after "Update client" (the update restarts the client). Pure matching rule in Shared (`LegacyShell`, tested).
-      Old client builds that still have the launcher stay as they are (the new server no longer sends them any switch) - update
-      them. Leftover files `launcher-icons.json` / `shell-switch.txt` in ProgramData are harmless. Not compiled here (WPF): build
-      on Windows; try one PC that has launcher mode on.
+- [x] Post-phase-6 change: the launcher / "client as Windows shell" feature is erased completely (it caused too many bugs, the owner is not
+      doing it). Gone: the launcher windows and code, `ShellSwitcher`, the toolbar button, `ClientSettingsDto.LauncherMode`, the
+      `LegacyShellCleanup` / `LegacyShell` clean-up that used to remove a leftover `Shell` registry value, and the README/SPEC sections.
+      `Setting.LauncherMode` is dropped by migration `RemoveLauncherMode` (`AddLauncherMode` stays in the history, so old databases still
+      upgrade; covered by `DatabaseUpgradeTests`). The client never touches the `Shell` registry value any more. A PC that was ever run
+      in launcher mode (only the v0.2.0-test1 test build had it) and still has no desktop needs its per-user `Shell` value removed by
+      hand: delete `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell` for the player account. Leftover files
+      `launcher-icons.json` / `shell-switch.txt` in ProgramData are harmless. Not compiled here (WPF): the GitHub build checks it.
 - [x] Post-phase-6 fix: "Update client" raced the scheduled task that relaunches the client every minute. In the gap between the
       old client exiting and the new files being copied, the task could start the OLD build, which locked its files (robocopy
       had no retry limit, so the script could hang), exited the new build on the single-instance mutex and still wrote the

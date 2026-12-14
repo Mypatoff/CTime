@@ -90,7 +90,6 @@ public partial class App : Application
 
         // After the single-instance check, so the 1-minute relaunches that exit right away do not each start PowerShell.
         StartupTaskRepair.RunInBackground();
-        LegacyShellCleanup.RunInBackground(); // PCs that had the removed launcher on get their desktop back
 
 #if DEBUG
         // Test-only escape hatch: the lock screen blocks Alt+F4 and friends, so without this a

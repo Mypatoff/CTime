@@ -43,6 +43,14 @@ public class DatabaseUpgradeTests : IDisposable
         command.ExecuteNonQuery();
     }
 
+    private bool SettingsHasColumn(string name)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Settings') WHERE name = $name";
+        command.Parameters.AddWithValue("$name", name);
+        return (long)command.ExecuteScalar()! > 0;
+    }
+
     /// <summary>A Settings row written by an old build: every required column filled with an empty value (the schema is read, so this keeps working as columns are added).</summary>
     private void InsertEmptySettingsRow()
     {
@@ -204,7 +212,7 @@ public class DatabaseUpgradeTests : IDisposable
     }
 
     [Fact]
-    public async Task The_launcher_mode_setting_is_added_and_starts_off()
+    public async Task A_database_from_before_the_launcher_was_added_and_removed_upgrades_and_keeps_its_data()
     {
         using (var old = NewDb())
             await old.GetService<IMigrator>().MigrateAsync(BeforeLauncherModeMigration);
@@ -220,7 +228,7 @@ public class DatabaseUpgradeTests : IDisposable
         using var upgraded = NewDb();
         Assert.Empty(await upgraded.Database.GetPendingMigrationsAsync());
         Assert.Equal(1, (await upgraded.Pcs.AsNoTracking().SingleAsync()).Number);
-        Assert.False((await SettingsHelper.GetOrCreateAsync(upgraded)).LauncherMode); // nothing changes until the admin presses the button
+        Assert.False(SettingsHasColumn("LauncherMode")); // added by one migration, dropped again by a later one
         Assert.Single(Directory.GetFiles(_backupDirectory, "club_before-upgrade_*.db"));
     }
 

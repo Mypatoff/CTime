@@ -45,10 +45,4 @@ public class Setting
     /// Unpaid chip, "From the bar" in Add item, Reports > Bar). Nothing is deleted, so turning it on shows everything again.
     /// </summary>
     public bool BarEnabled { get; set; } = true;
-
-    /// <summary>
-    /// NOT USED any more: the launcher feature was removed. The column stays (like OfflineUnlockWaitSeconds) because databases
-    /// already ran migration AddLauncherMode; dropping it would need a new migration for no benefit.
-    /// </summary>
-    public bool LauncherMode { get; set; }
 }

@@ -393,9 +393,6 @@ namespace ClubControl.Server.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("LauncherMode")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("LockScreenLanguage")
                         .HasColumnType("INTEGER");
 
