@@ -80,7 +80,7 @@ public partial class StartSessionWindow : Window
             }
             catch (Exception ex)
             {
-                failures.Add($"#{target.Number}: {ex.Message}");
+                failures.Add($"{target.Label}: {ex.Message}");
             }
         }
 
@@ -104,7 +104,9 @@ public partial class StartSessionWindow : Window
             DialogResult = true;
     }
 
-    private static int ParseInt(string text) => int.TryParse(text, out var value) ? value : 0;
+    /// <summary>"10 000" (typed or pasted with a space or a non-breaking space) counts as 10000, like in the other money boxes.</summary>
+    private static int ParseInt(string text) =>
+        int.TryParse(text.Replace(" ", "").Replace("\u00A0", ""), out var value) ? value : 0;
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
 }

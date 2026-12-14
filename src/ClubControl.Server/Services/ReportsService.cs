@@ -42,7 +42,9 @@ public class ReportsService
 
     /// <summary>
     /// The bar for one working shift (smena). Income is the money that came in during the shift: counter sales,
-    /// sales added to a PC's bill (also inside the sessions report's "Items sold"), and debts paid in the shift.
+    /// sales made at a PC that the client already paid at the bar (not on the session's bill, so not in the sessions
+    /// report's "Items sold"), and debts paid in the shift. An unpaid sale at a PC is on that session's bill (it is an
+    /// "Items sold" line there) and is counted here as credit given, then as a debt paid once it is collected.
     /// CreditGivenUzs is what was handed out on credit during the shift - not income until it is paid.
     /// Cancelled sales count for nothing.
     /// </summary>

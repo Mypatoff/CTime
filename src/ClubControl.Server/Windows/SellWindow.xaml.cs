@@ -84,7 +84,24 @@ public partial class SellWindow : Window
         TotalText.Text = Strings.Format("BarTotalFormat", $"{total:N0}");
     }
 
+    private readonly SaleClickGuard _sellGuard = new();
+
     private async void OnSell(object sender, RoutedEventArgs e)
+    {
+        if (!_sellGuard.TryEnter())
+            return; // a double click: the first one is the sale
+
+        try
+        {
+            await SellAsync();
+        }
+        finally
+        {
+            _sellGuard.Exit();
+        }
+    }
+
+    private async Task SellAsync()
     {
         ErrorText.Text = "";
         ResultText.Text = "";

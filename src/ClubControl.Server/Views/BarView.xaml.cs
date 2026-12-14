@@ -311,7 +311,24 @@ public partial class BarView : UserControl
         TotalText.Text = Strings.Format("BarTotalFormat", $"{total:N0}");
     }
 
+    private readonly SaleClickGuard _sellGuard = new();
+
     private async void OnSell(object sender, RoutedEventArgs e)
+    {
+        if (!_sellGuard.TryEnter())
+            return; // a double click: the first one is the sale
+
+        try
+        {
+            await SellAsync();
+        }
+        finally
+        {
+            _sellGuard.Exit();
+        }
+    }
+
+    private async Task SellAsync()
     {
         if (_selected is null)
         {
@@ -466,8 +483,16 @@ public partial class BarView : UserControl
         if (SelectedManagedProduct() is not { } p)
             return;
 
-        using (var scope = Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<BarService>().SetArchivedAsync(p.Id, !p.Archived);
+        try
+        {
+            using (var scope = Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<BarService>().SetArchivedAsync(p.Id, !p.Archived);
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Error("BarView.OnArchive", ex);
+            MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
 
         await RefreshAsync();
     }
@@ -490,8 +515,10 @@ public partial class BarView : UserControl
             await RefreshAsync();
             MessageBox.Show(Strings.Get("BarCupPriceSaved"), Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
+            if (ex is not InvalidOperationException)
+                ServerLog.Error("BarView.OnSaveCupPrice", ex);
             MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

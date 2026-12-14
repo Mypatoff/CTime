@@ -38,10 +38,17 @@ public partial class MainWindow : Window
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += async (_, _) =>
         {
-            if (!_refreshing) // the previous refresh is still loading: skip this tick
+            // Skipped while the previous refresh is still loading, and while the window is hidden in the tray
+            // (nobody sees it; it refreshes once as soon as it is shown again).
+            if (IsVisible && !_refreshing)
                 await RefreshAsync();
         };
         _refreshTimer.Start();
+        IsVisibleChanged += async (_, _) =>
+        {
+            if (IsVisible && !_refreshing)
+                await RefreshAsync();
+        };
     }
 
     // ---- the event log at the bottom: drag the bar above it to resize, down to the edge to hide it ----
@@ -481,6 +488,12 @@ public partial class MainWindow : Window
         catch (InvalidOperationException ex)
         {
             // E.g. a session was started while the confirmation was open.
+            MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            // Anything else (a busy database): show it, or the admin sees nothing happen.
+            ServerLog.Error("MainWindow.OnShiftToggle", ex);
             MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -1172,7 +1185,32 @@ public partial class MainWindow : Window
     private async void OnUpdateClient(object sender, RoutedEventArgs e) =>
         await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true);
 
+    private bool _powerBusy;
+
+    /// <summary>
+    /// "Update client" sends one PC every few seconds, so a whole club takes minutes. A second click meanwhile would send
+    /// every PC the command again (and queue a second download), so only one power action runs at a time.
+    /// </summary>
     private async Task RunPowerActionAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
+    {
+        if (_powerBusy)
+        {
+            MessageBox.Show(Strings.Get("PowerActionBusy"), Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _powerBusy = true;
+        try
+        {
+            await RunPowerActionCoreAsync(action, checkActiveSessions);
+        }
+        finally
+        {
+            _powerBusy = false;
+        }
+    }
+
+    private async Task RunPowerActionCoreAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
     {
         var selected = PcList.SelectedItems.Cast<PcRow>().ToList();
         List<PcRow> targets;
@@ -1183,7 +1221,7 @@ public partial class MainWindow : Window
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
-            targets = PcList.ItemsSource.Cast<PcRow>().Where(p => p.Enabled).ToList();
+            targets = (PcList.ItemsSource as IEnumerable<PcRow> ?? Enumerable.Empty<PcRow>()).Where(p => p.Enabled).ToList();
         }
         else
         {

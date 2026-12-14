@@ -166,7 +166,7 @@ public partial class SettingsWindow : Window
         _tariffs.Add(tariff);
     }
 
-    private void OnDeleteTariff(object sender, RoutedEventArgs e)
+    private async void OnDeleteTariff(object sender, RoutedEventArgs e)
     {
         if (TariffGrid.SelectedItem is not Tariff tariff)
         {
@@ -189,6 +189,14 @@ public partial class SettingsWindow : Window
         if (MessageBox.Show(Strings.Get("DeleteTariffConfirm"), Strings.Get("ConfirmTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
+
+        // Deleted computers kept only for the reports ("*Old PC 6") are not in the grid but still point at their tariff, and the
+        // database refuses to delete a tariff that something points at. They do not need it any more: let go of it
+        // (their income stays in the reports, only the tariff name next to it is gone). Only the retired ones are touched -
+        // a PC in the grid that was edited here but not saved yet must keep what the admin chose.
+        var retired = await _db.Pcs.Where(p => p.Name.StartsWith(Pc.RetiredPrefix) && p.TariffId == tariff.Id).ToListAsync();
+        foreach (var old in retired)
+            old.TariffId = null;
 
         _db.Tariffs.Remove(tariff);
         _tariffs.Remove(tariff);
@@ -229,15 +237,29 @@ public partial class SettingsWindow : Window
 
         // One with session history is not erased (that would wipe it from past reports): it is renamed "*Old PC 6",
         // loses its number and is hidden. One without any history is removed completely.
+        // In its own scope and DbContext: RemoveAsync saves, and saving this window's context would also write every other
+        // edit made here so far (an unfinished new tariff, a half-typed number) that "Save" has not checked yet.
         try
         {
-            await PcRetirement.RemoveAsync(_db, pc);
+            using var scope = _services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ClubDbContext>();
+            var fresh = await db.Pcs.SingleAsync(p => p.Id == pc.Id);
+            await PcRetirement.RemoveAsync(db, fresh);
         }
         catch (InvalidOperationException ex)
         {
             MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        catch (DbUpdateException ex)
+        {
+            ServerLog.Error("SettingsWindow.OnDeleteResource", ex);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // This window still tracks the old row; forget it so a later Save cannot write its stale values over the deleted one.
+        _db.Entry(pc).State = EntityState.Detached;
 
         _pcs = await LoadPcsAsync();
         PcGrid.ItemsSource = _pcs;
@@ -269,6 +291,29 @@ public partial class SettingsWindow : Window
     }
 
     private async void OnSave(object sender, RoutedEventArgs e)
+    {
+        if (_pcs is null)
+            return; // still loading
+
+        // One save at a time (the button is the dialog's default button, so Enter pressed twice would run it twice), and a
+        // failure (database busy, a constraint) is shown here instead of vanishing into the global handler.
+        SaveButton.IsEnabled = false;
+        try
+        {
+            await SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Error("SettingsWindow.OnSave", ex);
+            ErrorText.Text = ex.InnerException?.Message ?? ex.Message;
+        }
+        finally
+        {
+            SaveButton.IsEnabled = true;
+        }
+    }
+
+    private async Task SaveAsync()
     {
         var reinstalled = AskAboutReinstalledPcs();
         if (reinstalled is null)

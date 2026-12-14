@@ -416,12 +416,24 @@ public partial class App : Application
         return login.ShowDialog() == true;
     }
 
-    protected override async void OnExit(ExitEventArgs e)
+    protected override void OnExit(ExitEventArgs e)
     {
         _trayIcon?.Dispose();
 
+        // Waited for here (not awaited in an async void): the process ends when OnExit returns, so an await could let it
+        // exit before the hosted services stopped. Run on a worker thread so a service that wants the UI thread to
+        // finish cannot deadlock this wait; and never longer than 10 seconds.
         if (_host is not null)
-            await _host.StopAsync();
+        {
+            try
+            {
+                Task.Run(() => _host.StopAsync()).Wait(TimeSpan.FromSeconds(10));
+            }
+            catch (Exception ex)
+            {
+                ServerLog.Error("App.OnExit (host stop)", ex);
+            }
+        }
 
         // No ReleaseMutex: it must run on the owning thread, and Windows frees the mutex when the
         // process exits anyway.
