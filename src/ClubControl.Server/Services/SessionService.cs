@@ -432,7 +432,7 @@ public class SessionService
             // One session failing (a busy database, a client that cannot be reached) must not stop the others from ending.
             try
             {
-                if (BillingCalculator.IsPrepayExpired(session.PlannedEndUtc!.Value, now))
+                if (BillingCalculator.IsPrepayExpired(session.PlannedEndUtc!.Value, now) && await StillActiveOnSamePcAsync(session))
                     await CloseSessionAsync(session, session.PlannedEndUtc.Value, "Prepay session time ran out");
             }
             catch (Exception ex)
@@ -481,6 +481,13 @@ public class SessionService
 
                 if (BillingCalculator.HasReachedLimit(cost, tariff.MaxPaymentUzs))
                 {
+                    // The admin may have paid or moved this session since the list above was read: look again before locking.
+                    if (!await StillActiveOnSamePcAsync(session))
+                        continue;
+                    await _db.Entry(pc).ReloadAsync();
+                    if (pc.State != PcState.PostpaySession)
+                        continue;
+
                     openSegment.EndUtc = now; // frozen - no more time counts once locked, waiting for the admin
                     pc.State = PcState.LimitReached;
 
@@ -806,6 +813,18 @@ public class SessionService
             PricePerHourUzs = openSegment?.PricePerHourUzs ?? 0,
             MinPaymentUzs = tariff.MinPaymentUzs
         };
+    }
+
+    /// <summary>
+    /// The ticks read their sessions, then change them a moment later, while an admin action (Paid, Stop, Move) can happen in
+    /// between on another DbContext. Reads the session row again; false means it has ended or moved to another PC since,
+    /// so the tick must leave it alone (the next tick sees the new situation with fresh data).
+    /// </summary>
+    private async Task<bool> StillActiveOnSamePcAsync(Session session)
+    {
+        var pcId = session.PcId;
+        await _db.Entry(session).ReloadAsync();
+        return session.Status == SessionStatus.Active && session.PcId == pcId;
     }
 
     private async Task CloseSessionAsync(Session session, DateTime endUtc, string reason)
