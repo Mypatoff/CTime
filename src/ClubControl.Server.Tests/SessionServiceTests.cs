@@ -267,6 +267,49 @@ public class SessionServiceTests : SessionTestBase
     }
 
     [Fact]
+    public async Task Postpay_paid_at_the_moment_the_window_showed_records_the_amount_that_was_shown()
+    {
+        await StartPostpayThenBackdateAsync(Pc1, AlmostThirtyMinutes); // already 29.5 minutes old when the admin presses Paid
+        var started = (await GetOnlySessionAsync()).StartUtc;
+        var shownAt = started.AddMinutes(10);                          // ...but the window showed the cost after 10 minutes
+
+        using var db = NewDb();
+        await ServiceFor(db).EndSessionEarlyAsync(Pc1, shownAt);
+
+        var session = await GetOnlySessionAsync();
+        Assert.InRange(session.AmountUzs, 1_600, 1_700); // 10 minutes at 10 000/h, not the 5 000 of 29.5 minutes
+        Assert.Equal(shownAt, session.ActualEndUtc);
+    }
+
+    [Fact]
+    public async Task A_shown_moment_in_the_future_or_before_the_last_segment_is_corrected()
+    {
+        await StartPostpayThenBackdateAsync(Pc1, TimeSpan.FromMinutes(10));
+        var started = (await GetOnlySessionAsync()).StartUtc;
+
+        using var db = NewDb();
+        await ServiceFor(db).EndSessionEarlyAsync(Pc1, started.AddMinutes(-5)); // before the session began: ends at its start
+
+        var session = await GetOnlySessionAsync();
+        Assert.Equal(started, session.ActualEndUtc);
+        Assert.All(session.Segments, seg => Assert.True(seg.EndUtc >= seg.StartUtc));
+    }
+
+    [Fact]
+    public async Task Prepay_stopped_at_the_moment_the_window_showed_records_the_refund_that_was_shown()
+    {
+        using (var before = NewDb())
+            await ServiceFor(before).StartPrepayByMoneyAsync(Pc1, 10_000); // 60 min at 10 000/h
+        await BackdateSessionAsync(TimeSpan.FromMinutes(30));              // 30 min used when the admin presses Stop
+        var started = (await GetOnlySessionAsync()).StartUtc;
+
+        using var db = NewDb();
+        await ServiceFor(db).EndSessionEarlyAsync(Pc1, started.AddMinutes(10)); // the window showed 10 min used, 50 min unused
+
+        Assert.InRange((await GetOnlySessionAsync()).AmountUzs, 1_600, 1_800); // income 1 667, not the 5 000 of 30 minutes
+    }
+
+    [Fact]
     public async Task Postpay_reaching_the_maximum_locks_the_pc_and_waits_for_the_admin()
     {
         await StartPostpayThenBackdateAsync(Pc1, TimeSpan.FromHours(6)); // 60 000 UZS, above the 50 000 maximum

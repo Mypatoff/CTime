@@ -140,8 +140,11 @@ public class SessionService
     /// <summary>
     /// The one "Stop"/"Paid" action for any active session: prepay is recorded as only the time really
     /// used (the unused money is handed back), postpay's final cost is computed now, free stays at 0.
+    /// <paramref name="atUtc"/> is the moment the admin's window computed the amount it showed: pass it so
+    /// the recorded amount is exactly what was shown and collected, even if the admin clicked a bit later.
+    /// Null means "now" (the session ends at this moment).
     /// </summary>
-    public async Task EndSessionEarlyAsync(Guid machineGuid)
+    public async Task EndSessionEarlyAsync(Guid machineGuid, DateTime? atUtc = null)
     {
         var pc = await GetPcAsync(machineGuid);
         if (pc.State is not (PcState.PrepaySession or PcState.PostpaySession or PcState.LimitReached))
@@ -150,7 +153,7 @@ public class SessionService
         var session = await GetActiveSessionAsync(pc.Id)
             ?? throw new InvalidOperationException("No active session found.");
 
-        var now = DateTime.UtcNow;
+        var now = EndMoment(session, atUtc);
 
         if (session.Type == SessionType.Postpay)
         {
@@ -182,6 +185,22 @@ public class SessionService
         await BarService.SettleSessionSalesAsync(_db, session.Id);
 
         await CloseSessionAsync(session, now, reason);
+    }
+
+    /// <summary>
+    /// The moment a session ends: the one the admin's window showed (<paramref name="shownAtUtc"/>), or now.
+    /// Never in the future, and never before the session's latest segment began (a PC move while the
+    /// window was open), so no segment gets a negative length.
+    /// </summary>
+    private static DateTime EndMoment(Session session, DateTime? shownAtUtc)
+    {
+        var now = DateTime.UtcNow;
+        if (shownAtUtc is null)
+            return now;
+
+        var moment = shownAtUtc.Value < now ? shownAtUtc.Value : now;
+        var latestStart = session.Segments.Select(s => s.StartUtc).DefaultIfEmpty(moment).Max();
+        return moment < latestStart ? latestStart : moment;
     }
 
     // ---- staff unlock (Ctrl+Shift+F12 on the PC) ----
@@ -541,7 +560,7 @@ public class SessionService
     /// prepay payment (0 for other sessions) - shown when the admin stops a prepay session early.
     /// </summary>
     public record ActiveSessionSnapshot(int SessionId, SessionType Type, DateTime StartUtc, DateTime? PlannedEndUtc,
-        int AmountOrCostUzs, int RemainingSeconds, bool IsFree, int ConsumedUzs, int CapUzs, int RemainingMoneyUzs = 0, string? Note = null, int ExtrasUzs = 0);
+        int AmountOrCostUzs, int RemainingSeconds, bool IsFree, int ConsumedUzs, int CapUzs, int RemainingMoneyUzs = 0, string? Note = null, int ExtrasUzs = 0, DateTime AtUtc = default);
 
     public async Task<Dictionary<int, ActiveSessionSnapshot>> GetActiveSessionSnapshotsAsync()
     {
@@ -570,12 +589,15 @@ public class SessionService
     {
         var pc = await GetPcAsync(machineGuid);
         var session = await GetActiveSessionAsync(pc.Id);
-        return session is null ? null : await BuildSnapshotAsync(pc, session);
+        return session is null ? null : await BuildSnapshotAsync(pc, session, atUtc: DateTime.UtcNow);
     }
 
-    private async Task<ActiveSessionSnapshot> BuildSnapshotAsync(Pc pc, Session session, Dictionary<int, Tariff>? tariffs = null)
+    /// <param name="atUtc">The moment every number in the snapshot is computed for (null = now). The snapshot keeps it in
+    /// <see cref="ActiveSessionSnapshot.AtUtc"/>, so a window can later end the session at that same moment.</param>
+    private async Task<ActiveSessionSnapshot> BuildSnapshotAsync(Pc pc, Session session, Dictionary<int, Tariff>? tariffs = null, DateTime? atUtc = null)
     {
-        var info = await BuildSessionInfoAsync(pc, session, tariffs);
+        var at = atUtc ?? DateTime.UtcNow;
+        var info = await BuildSessionInfoAsync(pc, session, tariffs, at);
         var amountOrCost = session.Type == SessionType.Prepay ? session.AmountUzs : info.CurrentCostUzs;
 
         int consumedUzs;
@@ -612,7 +634,7 @@ public class SessionService
         }
 
         return new ActiveSessionSnapshot(session.Id, session.Type, session.StartUtc, session.PlannedEndUtc,
-            amountOrCost, info.RemainingSeconds, session.IsFree, consumedUzs, capUzs, remainingMoneyUzs, session.Note, session.Extras.Sum(x => x.AmountUzs));
+            amountOrCost, info.RemainingSeconds, session.IsFree, consumedUzs, capUzs, remainingMoneyUzs, session.Note, session.Extras.Sum(x => x.AmountUzs), at);
     }
 
     /// <summary>The ApplySettings command carrying the current General settings; sent on connect and whenever settings are saved.</summary>
@@ -738,15 +760,16 @@ public class SessionService
         };
     }
 
-    private async Task<SessionInfo> BuildSessionInfoAsync(Pc pc, Session session, Dictionary<int, Tariff>? tariffs = null)
+    private async Task<SessionInfo> BuildSessionInfoAsync(Pc pc, Session session, Dictionary<int, Tariff>? tariffs = null, DateTime? atUtc = null)
     {
+        var now = atUtc ?? DateTime.UtcNow;
+
         if (session.Type == SessionType.Prepay)
         {
-            var remaining = Math.Max(0, (int)(session.PlannedEndUtc!.Value - DateTime.UtcNow).TotalSeconds);
+            var remaining = Math.Max(0, (int)(session.PlannedEndUtc!.Value - now).TotalSeconds);
             return new SessionInfo { Type = SessionType.Prepay, RemainingSeconds = remaining };
         }
 
-        var now = DateTime.UtcNow;
         var elapsedPerSegment = session.Segments
             .Select(seg => (ElapsedSeconds: (int)((seg.EndUtc ?? now) - seg.StartUtc).TotalSeconds, seg.PricePerHourUzs))
             .ToList();
