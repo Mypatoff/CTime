@@ -49,7 +49,15 @@ public class ServerConnection : IAsyncDisposable
             // "what should this PC be doing right now" command back without that lag.
             await SendHeartbeatAsync(CancellationToken.None);
         };
-        _connection.Closed += _ => { StateChanged?.Invoke(_connection.State); return Task.CompletedTask; };
+        _connection.Closed += async _ =>
+        {
+            StateChanged?.Invoke(_connection.State);
+
+            // Closed means automatic reconnect is over (the server closed the connection for good). This PC must still
+            // come back, so start again; the heartbeat loop that is already running carries on by itself.
+            if (!_disposed)
+                await StartWithRetryAsync();
+        };
 
         _connection.On<ClientCommand>(HubMethodNames.ReceiveCommand, command =>
         {
@@ -69,25 +77,34 @@ public class ServerConnection : IAsyncDisposable
 
     public async Task ConnectAsync()
     {
-        // The very first connect is not covered by automatic reconnect, so retry it here as well:
-        // the server may be mid-restart at the moment this PC boots (SPEC section 2: reconnect forever).
-        while (true)
+        await StartWithRetryAsync();
+
+        StateChanged?.Invoke(_connection.State);
+
+        _heartbeatCts = new CancellationTokenSource();
+        _ = RunHeartbeatLoopAsync(_heartbeatCts.Token);
+    }
+
+    private bool _disposed;
+
+    /// <summary>
+    /// The very first connect is not covered by automatic reconnect, so retry it here as well:
+    /// the server may be mid-restart at the moment this PC boots (SPEC section 2: reconnect forever).
+    /// </summary>
+    private async Task StartWithRetryAsync()
+    {
+        while (!_disposed)
         {
             try
             {
                 await _connection.StartAsync();
-                break;
+                return;
             }
             catch (Exception)
             {
                 await Task.Delay(ReconnectForeverPolicy.SteadyDelay);
             }
         }
-
-        StateChanged?.Invoke(_connection.State);
-
-        _heartbeatCts = new CancellationTokenSource();
-        _ = RunHeartbeatLoopAsync(_heartbeatCts.Token);
     }
 
     private async Task RunHeartbeatLoopAsync(CancellationToken cancellationToken)
@@ -120,10 +137,11 @@ public class ServerConnection : IAsyncDisposable
             // just-installed update has to do to count as healthy (see ClientUpdateScript.Build).
             MarkHealthyOnce();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // auto-reconnect will restore the connection; the next tick (or the next Reconnected
-            // event) tries again.
+            // event) tries again. Logged (at most once a minute) so a heartbeat that always fails leaves a trace.
+            ClientLog.ErrorThrottled("ServerConnection.SendHeartbeat", ex);
         }
     }
 
@@ -167,6 +185,7 @@ public class ServerConnection : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         _heartbeatCts?.Cancel();
         await _connection.DisposeAsync();
     }

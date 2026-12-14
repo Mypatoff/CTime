@@ -410,8 +410,16 @@ public class SessionService
 
         foreach (var session in expiring)
         {
-            if (BillingCalculator.IsPrepayExpired(session.PlannedEndUtc!.Value, now))
-                await CloseSessionAsync(session, session.PlannedEndUtc.Value, "Prepay session time ran out");
+            // One session failing (a busy database, a client that cannot be reached) must not stop the others from ending.
+            try
+            {
+                if (BillingCalculator.IsPrepayExpired(session.PlannedEndUtc!.Value, now))
+                    await CloseSessionAsync(session, session.PlannedEndUtc.Value, "Prepay session time ran out");
+            }
+            catch (Exception ex)
+            {
+                ServerLog.Error($"EndExpiredPrepaySessions (session {session.Id})", ex);
+            }
         }
     }
 
@@ -432,46 +440,54 @@ public class SessionService
         var tariffs = sessions.Count > 0 ? await LoadTariffsAsync() : new Dictionary<int, Tariff>();
         foreach (var session in sessions)
         {
-            var pc = session.Pc;
-            if (pc is null || pc.State == PcState.LimitReached || !pc.TariffId.HasValue)
-                continue;
-
-            var openSegment = session.Segments.FirstOrDefault(s => s.EndUtc == null);
-            if (openSegment is null)
-                continue;
-
-            var tariff = tariffs.GetValueOrDefault(pc.TariffId.Value);
-            if (tariff is null ||!BillingCalculator.IsValidTariff(tariff.PricePerHourUzs, tariff.MinPaymentUzs, tariff.MaxPaymentUzs))
-                continue; // misconfigured tariff: freeze this one session's cost rather than mis-bill it or crash the tick for every other PC
-
-            var elapsedPerSegment = session.Segments
-                .Select(seg => (ElapsedSeconds: (int)((seg.EndUtc ?? now) - seg.StartUtc).TotalSeconds, seg.PricePerHourUzs))
-                .ToList();
-            var totalElapsed = elapsedPerSegment.Sum(s => s.ElapsedSeconds);
-            var cost = Math.Max(BillingCalculator.SumPostpaySegments(elapsedPerSegment), tariff.MinPaymentUzs);
-
-            if (BillingCalculator.HasReachedLimit(cost, tariff.MaxPaymentUzs))
+            try
             {
-                openSegment.EndUtc = now; // frozen - no more time counts once locked, waiting for the admin
-                pc.State = PcState.LimitReached;
+                var pc = session.Pc;
+                if (pc is null || pc.State == PcState.LimitReached || !pc.TariffId.HasValue)
+                    continue;
 
-                await using (var transaction = await _db.Database.BeginTransactionAsync())
+                var openSegment = session.Segments.FirstOrDefault(s => s.EndUtc == null);
+                if (openSegment is null)
+                    continue;
+
+                var tariff = tariffs.GetValueOrDefault(pc.TariffId.Value);
+                if (tariff is null ||!BillingCalculator.IsValidTariff(tariff.PricePerHourUzs, tariff.MinPaymentUzs, tariff.MaxPaymentUzs))
+                    continue; // misconfigured tariff: freeze this one session's cost rather than mis-bill it or crash the tick for every other PC
+
+                var elapsedPerSegment = session.Segments
+                    .Select(seg => (ElapsedSeconds: (int)((seg.EndUtc ?? now) - seg.StartUtc).TotalSeconds, seg.PricePerHourUzs))
+                    .ToList();
+                var totalElapsed = elapsedPerSegment.Sum(s => s.ElapsedSeconds);
+                var cost = Math.Max(BillingCalculator.SumPostpaySegments(elapsedPerSegment), tariff.MinPaymentUzs);
+
+                if (BillingCalculator.HasReachedLimit(cost, tariff.MaxPaymentUzs))
                 {
-                    await _db.SaveChangesAsync();
-                    LogEvent(EventType.LimitReached, pc.Id, session.Id, $"PC #{pc.Number} reached the tariff maximum");
-                    await _db.SaveChangesAsync();
-                    await transaction.CommitAsync();
+                    openSegment.EndUtc = now; // frozen - no more time counts once locked, waiting for the admin
+                    pc.State = PcState.LimitReached;
+
+                    await using (var transaction = await _db.Database.BeginTransactionAsync())
+                    {
+                        await _db.SaveChangesAsync();
+                        LogEvent(EventType.LimitReached, pc.Id, session.Id, $"PC #{pc.Number} reached the tariff maximum");
+                        await _db.SaveChangesAsync();
+                        await transaction.CommitAsync();
+                    }
+
+                    await SendCommandAsync(pc, new ClientCommand { Type = CommandType.Lock, Lock = await BuildLockInfoAsync(pc, limitReached: true) });
                 }
-
-                await SendCommandAsync(pc, new ClientCommand { Type = CommandType.Lock, Lock = await BuildLockInfoAsync(pc, limitReached: true) });
-            }
-            else if (shouldSendUpdate is null || shouldSendUpdate(session.Id, now))
-            {
-                await SendCommandAsync(pc, new ClientCommand
+                else if (shouldSendUpdate is null || shouldSendUpdate(session.Id, now))
                 {
-                    Type = CommandType.UpdateSession,
-                    Session = BuildPostpayInfo(session, now, totalElapsed, cost, tariff)
-                });
+                    await SendCommandAsync(pc, new ClientCommand
+                    {
+                        Type = CommandType.UpdateSession,
+                        Session = BuildPostpayInfo(session, now, totalElapsed, cost, tariff)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                // One PC failing (busy database, unreachable client) must not stop the cost tick for every other PC.
+                ServerLog.Error($"TickPostpayCosts (session {session.Id})", ex);
             }
         }
     }

@@ -146,6 +146,7 @@ public class AppController
         HideTimerWindow();
         ShowLockWindows();
         UpdateHook();
+        UpdateAutoShutdownTimer(); // a lock the client made by itself (session ended while the server is down) must arm it too
     }
 
     private void EnterUnlockedIdle()
@@ -218,10 +219,36 @@ public class AppController
 
     // ---- local countdown/elapsed between server updates ----
 
+    private int _ticksSinceHookRefresh;
+
     private void OnTick()
     {
         if (_state is PcState.PrepaySession or PcState.PostpaySession)
             RenderTimer();
+
+        // Windows silently removes a low-level keyboard hook whose thread answered too slowly, and nothing tells us.
+        // While locked the hook is what blocks Win / Alt+Tab, so it is put in again about every 30 seconds.
+        if (++_ticksSinceHookRefresh >= 30)
+        {
+            _ticksSinceHookRefresh = 0;
+            RefreshHook();
+        }
+    }
+
+    private void RefreshHook()
+    {
+        if (_blockingHook is null)
+            return;
+
+        try
+        {
+            _blockingHook.Uninstall();
+            _blockingHook.Install();
+        }
+        catch (Exception ex)
+        {
+            ClientLog.ErrorThrottled("AppController.RefreshHook", ex); // the next refresh tries again
+        }
     }
 
     private void RenderTimer()

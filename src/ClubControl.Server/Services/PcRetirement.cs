@@ -30,7 +30,11 @@ public static class PcRetirement
         if (await db.Sessions.AnyAsync(s => s.PcId == pc.Id && s.Status == SessionStatus.Active))
             throw new InvalidOperationException("A session is still running on it. Stop the session first.");
 
-        if (!await db.Sessions.AnyAsync(s => s.PcId == pc.Id))
+        // A session that was moved to another PC no longer has this PcId, but its first time segments still point here
+        // (and would be deleted with the PC), so those count as history too.
+        var hasHistory = await db.Sessions.AnyAsync(s => s.PcId == pc.Id)
+                         || await db.SessionSegments.AnyAsync(seg => seg.PcId == pc.Id);
+        if (!hasHistory)
         {
             db.Pcs.Remove(pc);
             await db.SaveChangesAsync();
@@ -90,7 +94,6 @@ public static class PcRetirement
         var ip = newPc.IpAddress;
         var mac = newPc.MacAddress;
         var host = newPc.Hostname;
-        var online = newPc.IsOnline;
         var heartbeat = newPc.LastHeartbeatUtc;
 
         // The machine id is unique, so the empty row has to go before the old row can take its id.
@@ -101,7 +104,9 @@ public static class PcRetirement
         oldPc.IpAddress = ip;
         oldPc.MacAddress = mac;
         oldPc.Hostname = host;
-        oldPc.IsOnline = online;
+        // Not "online": the old row may have a session running, and only a heartbeat that finds the PC offline makes the
+        // hub send the new client its settings and what it should show (lock screen or timer).
+        oldPc.IsOnline = false;
         oldPc.LastHeartbeatUtc = heartbeat;
         oldPc.AuthTokenHash = null;
 

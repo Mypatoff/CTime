@@ -30,6 +30,7 @@ public static class ServerDiscoveryClient
                 // coming up (DHCP not finished, slow link negotiation) when the client starts at
                 // logon would otherwise be missed forever, since the interface snapshot taken on
                 // the very first try would never be retaken once that NIC actually comes up.
+                var tryStarted = DateTime.UtcNow;
                 using var sockets = new BroadcastSockets();
                 await sockets.SendAsync(requestBytes);
 
@@ -39,6 +40,21 @@ public static class ServerDiscoveryClient
                 var response = await sockets.ReceiveOneAsync(timeoutCts.Token);
                 if (response is not null)
                     return response;
+
+                // The receive also ends early when every socket failed at once (an interface that went down, a reset
+                // from an unreachable port). Wait out the rest of this try, or the loop would spin at full speed.
+                var remaining = perTryTimeout - (DateTime.UtcNow - tryStarted);
+                if (remaining > TimeSpan.Zero)
+                {
+                    try
+                    {
+                        await Task.Delay(remaining, cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Caller cancelled - the loop condition ends the search.
+                    }
+                }
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
