@@ -19,7 +19,7 @@ public static class UnlockPasswordStore
         {
             return File.Exists(FilePath) ? File.ReadAllText(FilePath).Trim() : null;
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -39,7 +39,7 @@ public static class UnlockPasswordStore
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, hash);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Cannot persist right now - the in-memory copy still works until the next restart.
         }

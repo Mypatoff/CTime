@@ -14,8 +14,18 @@ public static class TokenStore
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ClubControl", "client-token.dat");
 
-    public static string? Load() =>
-        File.Exists(FilePath) ? File.ReadAllText(FilePath).Trim() : null;
+    /// <summary>The saved token, or null when there is none or the file cannot be read right now (locked, no access).</summary>
+    public static string? Load()
+    {
+        try
+        {
+            return File.Exists(FilePath) ? File.ReadAllText(FilePath).Trim() : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public static void Save(string token)
     {
