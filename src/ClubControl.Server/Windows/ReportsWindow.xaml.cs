@@ -356,7 +356,15 @@ public partial class ReportsWindow : Window
         if (dialog.ShowDialog() != true)
             return;
 
-        File.WriteAllText(dialog.FileName, BuildCsv(_lastReport), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        try
+        {
+            File.WriteAllText(dialog.FileName, BuildCsv(_lastReport), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Most often the file is still open in Excel. Without this the admin would think it was saved.
+            MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private string BuildCsv(ReportsService.Report report)
@@ -397,7 +405,8 @@ public partial class ReportsWindow : Window
         foreach (var r in report.ByType)
             WriteRow(Strings.SessionTypeName(r.Type, r.Type == SessionType.Free), r.IncomeUzs, r.SessionCount, r.Hours.ToString("F1", CultureInfo.InvariantCulture));
 
-        if (_barShifts.Count > 0)
+        // Only with the Computers view: the bar report is the same whichever view is open, so Other would repeat it.
+        if (_kind == ResourceKind.Computer && _barShifts.Count > 0)
         {
             // The bar is always listed per shift, whatever period the sessions above cover.
             sb.AppendLine();

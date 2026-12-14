@@ -20,6 +20,10 @@ public partial class PostpayPaymentWindow : Window
     private readonly IServiceProvider _services;
     private readonly List<PcRow> _targets;
 
+    // The moment each PC's amount on screen was computed. Paid ends the session at exactly that moment, so the amount
+    // recorded is the amount the admin saw and collected (not a bigger one for the seconds spent counting cash).
+    private readonly Dictionary<Guid, DateTime> _shownAt = new();
+
     public PostpayPaymentWindow(IServiceProvider services, List<PcRow> targets)
     {
         InitializeComponent();
@@ -49,12 +53,13 @@ public partial class PostpayPaymentWindow : Window
             if (snapshot is null)
                 continue;
 
+            _shownAt[target.MachineGuid] = snapshot.AtUtc;
             var items = await sessionService.GetExtrasAsync(target.MachineGuid);
             total += snapshot.AmountOrCostUzs + items.Sum(i => i.AmountUzs);
 
             // "PC #3: 10 000 UZS", when it started and how long it ran, then one indented line per item.
             lines.Add(new ItemLineDisplay($"{target.Label}: {snapshot.AmountOrCostUzs:N0} UZS", false));
-            lines.Add(new ItemLineDisplay("    " + Strings.Format("StopStartedFormat", TimeText.StartedAt(snapshot.StartUtc), TimeText.Duration(DateTime.UtcNow - snapshot.StartUtc)), false));
+            lines.Add(new ItemLineDisplay("    " + Strings.Format("StopStartedFormat", TimeText.StartedAt(snapshot.StartUtc), TimeText.Duration(snapshot.AtUtc - snapshot.StartUtc)), false));
             lines.AddRange(items.Select(i => new ItemLineDisplay($"    {i.Description}: {i.AmountUzs:N0} UZS", i.IsUnpaid)));
         }
 
@@ -89,11 +94,11 @@ public partial class PostpayPaymentWindow : Window
         {
             try
             {
-                await sessionService.EndSessionEarlyAsync(target.MachineGuid);
+                await sessionService.EndSessionEarlyAsync(target.MachineGuid, _shownAt.TryGetValue(target.MachineGuid, out var shownAt) ? shownAt : null);
             }
             catch (Exception ex)
             {
-                failures.Add($"#{target.Number}: {ex.Message}");
+                failures.Add($"{target.Label}: {ex.Message}");
             }
         }
 

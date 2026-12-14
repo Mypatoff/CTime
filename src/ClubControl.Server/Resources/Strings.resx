@@ -178,6 +178,9 @@
   <data name="SelectedHaveActiveSessionConfirm" xml:space="preserve">
     <value>One or more selected PCs have an active session. Continue anyway?</value>
   </data>
+  <data name="PowerActionBusy" xml:space="preserve">
+    <value>Another power command is still being sent to the PCs. Wait until it has finished.</value>
+  </data>
   <data name="NoEligiblePcs" xml:space="preserve">
     <value>No eligible PCs.</value>
   </data>

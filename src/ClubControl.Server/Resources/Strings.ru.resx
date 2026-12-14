@@ -178,6 +178,9 @@
   <data name="SelectedHaveActiveSessionConfirm" xml:space="preserve">
     <value>У одного или нескольких выбранных ПК есть активная сессия. Продолжить?</value>
   </data>
+  <data name="PowerActionBusy" xml:space="preserve">
+    <value>Предыдущая команда всё ещё отправляется компьютерам. Подождите, пока она закончится.</value>
+  </data>
   <data name="NoEligiblePcs" xml:space="preserve">
     <value>Нет подходящих ПК.</value>
   </data>

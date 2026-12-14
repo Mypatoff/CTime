@@ -314,3 +314,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       after a self-lock, and falls back to the NIC address when there is no default gateway; the hub resyncs a client whose connection was
       replaced (short network blip); deleting a PC keeps it when a moved session still has segments on it; a Windows-reinstall takeover leaves the
       row offline so the next heartbeat resyncs; one failing session no longer aborts a whole monitor tick. Windows-only code: not compiled here.
+- [x] Post-phase-6 fixes (code review round 1, admin panel): Stop / Paid end the session at the moment the window computed its amount
+      (`ActiveSessionSnapshot.AtUtc` -> `EndSessionEarlyAsync(guid, atUtc)`), so the recorded amount/refund is what the admin saw and
+      collected. Settings: deleting a tariff lets go of deleted ("*Old PC") rows that still pointed at it, Delete PC runs in its own
+      DbContext (no longer saves unchecked edits), Save is guarded and shows errors. `SaleClickGuard` stops a double click recording two
+      sales; one power action at a time; CSV export reports a locked file; the hidden main window no longer refreshes every second;
+      shutdown waits (max 10 s) for the host. Windows-only code: compiled by the GitHub build only, not click-tested.

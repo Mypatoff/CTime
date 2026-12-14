@@ -164,7 +164,24 @@ public partial class AddItemWindow : Window
         NameBox.Focus();
     }
 
+    private readonly SaleClickGuard _sellGuard = new();
+
     private async Task AddBarProductAsync()
+    {
+        if (!_sellGuard.TryEnter())
+            return; // a double click: the first one is the sale
+
+        try
+        {
+            await SellBarProductAsync();
+        }
+        finally
+        {
+            _sellGuard.Exit();
+        }
+    }
+
+    private async Task SellBarProductAsync()
     {
         if (ProductBox.SelectedItem is not ProductItem product)
         {

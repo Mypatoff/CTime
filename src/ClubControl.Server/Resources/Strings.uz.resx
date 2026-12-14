@@ -178,6 +178,9 @@
   <data name="SelectedHaveActiveSessionConfirm" xml:space="preserve">
     <value>Tanlangan kompyuterlardan birida yoki bir nechtasida faol sessiya bor. Davom etasizmi?</value>
   </data>
+  <data name="PowerActionBusy" xml:space="preserve">
+    <value>Oldingi buyruq hali kompyuterlarga yuborilmoqda. Tugashini kuting.</value>
+  </data>
   <data name="NoEligiblePcs" xml:space="preserve">
     <value>Mos kompyuter topilmadi.</value>
   </data>

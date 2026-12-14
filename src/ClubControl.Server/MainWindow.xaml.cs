@@ -38,10 +38,17 @@ public partial class MainWindow : Window
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += async (_, _) =>
         {
-            if (!_refreshing) // the previous refresh is still loading: skip this tick
+            // Skipped while the previous refresh is still loading, and while the window is hidden in the tray
+            // (nobody sees it; it refreshes once as soon as it is shown again).
+            if (IsVisible && !_refreshing)
                 await RefreshAsync();
         };
         _refreshTimer.Start();
+        IsVisibleChanged += async (_, _) =>
+        {
+            if (IsVisible && !_refreshing)
+                await RefreshAsync();
+        };
     }
 
     // ---- the event log at the bottom: drag the bar above it to resize, down to the edge to hide it ----
@@ -481,6 +488,12 @@ public partial class MainWindow : Window
         catch (InvalidOperationException ex)
         {
             // E.g. a session was started while the confirmation was open.
+            MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            // Anything else (a busy database): show it, or the admin sees nothing happen.
+            ServerLog.Error("MainWindow.OnShiftToggle", ex);
             MessageBox.Show(ex.Message, Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -1083,7 +1096,7 @@ public partial class MainWindow : Window
             using var scope = Services.CreateScope();
             var sessionService = scope.ServiceProvider.GetRequiredService<SessionService>();
 
-            var (lines, totalMoney, itemsDueUzs) = await BuildStopPrepayLinesAsync(sessionService, targets);
+            var (lines, totalMoney, itemsDueUzs, shownAt) = await BuildStopPrepayLinesAsync(sessionService, targets);
             if (new StopPrepayWindow(lines, totalMoney, itemsDueUzs) { Owner = this }.ShowDialog() != true)
                 return;
 
@@ -1093,11 +1106,12 @@ public partial class MainWindow : Window
             {
                 try
                 {
-                    await sessionService.EndSessionEarlyAsync(target.MachineGuid);
+                    // Ended at the moment the window computed its numbers, so the refund recorded is the refund shown.
+                    await sessionService.EndSessionEarlyAsync(target.MachineGuid, shownAt.TryGetValue(target.MachineGuid, out var at) ? at : null);
                 }
                 catch (Exception ex)
                 {
-                    failures.Add($"#{target.Number}: {ex.Message}");
+                    failures.Add($"{target.Label}: {ex.Message}");
                 }
             }
 
@@ -1117,18 +1131,21 @@ public partial class MainWindow : Window
     /// What the stop dialog shows for prepay: for each PC, how much of its prepaid money is still unused
     /// and how much time that is, plus the total. Only the time used is recorded as income; the rest is handed back (SPEC 5).
     /// </summary>
-    private static async Task<(List<StopPrepayLine> Lines, string TotalMoney, int ItemsDueUzs)> BuildStopPrepayLinesAsync(
+    private static async Task<(List<StopPrepayLine> Lines, string TotalMoney, int ItemsDueUzs, Dictionary<Guid, DateTime> ShownAt)> BuildStopPrepayLinesAsync(
         SessionService sessionService, List<PcRow> targets)
     {
         var lines = new List<StopPrepayLine>();
         var totalUzs = 0;
         var itemsDueUzs = 0;
+        var shownAt = new Dictionary<Guid, DateTime>();
 
         foreach (var target in targets)
         {
             var snapshot = await sessionService.GetActiveSessionSnapshotAsync(target.MachineGuid);
             if (snapshot is null)
                 continue;
+
+            shownAt[target.MachineGuid] = snapshot.AtUtc;
 
             var items = await sessionService.GetExtrasAsync(target.MachineGuid);
             itemsDueUzs += items.Sum(i => i.AmountUzs);
@@ -1139,10 +1156,10 @@ public partial class MainWindow : Window
                 $"{Strings.Get("ColumnRemaining")}: {FormatTimeLeft(snapshot.RemainingSeconds)}",
                 Strings.Get("StopPrepayUnused"),
                 items.Select(i => new ItemLineDisplay($"{i.Description}: {i.AmountUzs:N0} UZS", i.IsUnpaid)).ToList(),
-                Strings.Format("StopStartedFormat", TimeText.StartedAt(snapshot.StartUtc), TimeText.Duration(DateTime.UtcNow - snapshot.StartUtc))));
+                Strings.Format("StopStartedFormat", TimeText.StartedAt(snapshot.StartUtc), TimeText.Duration(snapshot.AtUtc - snapshot.StartUtc))));
         }
 
-        return (lines, $"{totalUzs:N0} UZS", itemsDueUzs);
+        return (lines, $"{totalUzs:N0} UZS", itemsDueUzs, shownAt);
     }
 
     /// <summary>mm:ss under an hour, h:mm:ss from an hour up (a plain mm:ss would show 90 minutes as 30:00).</summary>
@@ -1168,7 +1185,32 @@ public partial class MainWindow : Window
     private async void OnUpdateClient(object sender, RoutedEventArgs e) =>
         await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true);
 
+    private bool _powerBusy;
+
+    /// <summary>
+    /// "Update client" sends one PC every few seconds, so a whole club takes minutes. A second click meanwhile would send
+    /// every PC the command again (and queue a second download), so only one power action runs at a time.
+    /// </summary>
     private async Task RunPowerActionAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
+    {
+        if (_powerBusy)
+        {
+            MessageBox.Show(Strings.Get("PowerActionBusy"), Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _powerBusy = true;
+        try
+        {
+            await RunPowerActionCoreAsync(action, checkActiveSessions);
+        }
+        finally
+        {
+            _powerBusy = false;
+        }
+    }
+
+    private async Task RunPowerActionCoreAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
     {
         var selected = PcList.SelectedItems.Cast<PcRow>().ToList();
         List<PcRow> targets;
@@ -1179,7 +1221,7 @@ public partial class MainWindow : Window
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
-            targets = PcList.ItemsSource.Cast<PcRow>().Where(p => p.Enabled).ToList();
+            targets = (PcList.ItemsSource as IEnumerable<PcRow> ?? Enumerable.Empty<PcRow>()).Where(p => p.Enabled).ToList();
         }
         else
         {
