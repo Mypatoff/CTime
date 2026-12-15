@@ -111,6 +111,17 @@ public partial class BarView : UserControl
         ImportButton.Content = Strings.Get("BarImportButton");
     }
 
+    /// <summary>
+    /// Staff sell, cancel and collect unpaid sales, but only the admin manages products: the Products tab (prices, archive,
+    /// cup price, import of the old shop) is hidden for staff. Called by MainWindow.ApplyRole after every login.
+    /// </summary>
+    public void ApplyRole(bool isAdmin)
+    {
+        ProductsTab.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
+        if (!isAdmin && ProductsTab.IsSelected)
+            SalesTab.IsSelected = true;
+    }
+
     // ---- loading ----
 
     /// <summary>Everything one refresh reads from the database (raw data; the rows are built on the UI thread because the texts need its language).</summary>

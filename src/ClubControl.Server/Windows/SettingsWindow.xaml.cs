@@ -107,6 +107,11 @@ public partial class SettingsWindow : Window
         IpColumn.Header = Strings.Get("ColumnIp");
         MacColumn.Header = Strings.Get("ColumnMac");
         OnlineColumn.Header = Strings.Get("ColumnOnline");
+
+        StaffTab.Header = Strings.Get("TabStaff");
+        StaffHintText.Text = Strings.Format("StaffHint", StaffAccount.AdminLogin);
+        StaffLoginLabel.Text = Strings.Get("LabelStaffLogin");
+        StaffPasswordLabel.Text = Strings.Get("LabelStaffPassword");
     }
 
     private async Task LoadAsync()
@@ -153,6 +158,10 @@ public partial class SettingsWindow : Window
         ProcessListBox.Text = _setting.ProcessListCsv;
         AutoShutdownBox.Text = _setting.AutoShutdownAfterMinutes.ToString();
         BarEnabledCheck.IsChecked = _setting.BarEnabled;
+
+        StaffLoginBox.Text = _setting.StaffLogin;
+        StaffStatusText.Text = Strings.Get(StaffAccount.Exists(_setting.StaffLogin, _setting.StaffPasswordHash)
+            ? "StaffStatusSet" : "StaffStatusNone");
 
         TariffGrid.ItemsSource = _tariffs;
         TariffColumn.ItemsSource = _tariffs;
@@ -367,6 +376,17 @@ public partial class SettingsWindow : Window
             }
         }
 
+        // The staff account: an empty login removes it; an empty password box keeps the current password.
+        var staffLogin = StaffAccount.Clean(StaffLoginBox.Text);
+        var staffPassword = StaffPasswordBox.Password;
+        var staffError = StaffAccount.Validate(staffLogin, staffPassword, hasPassword: _setting.StaffPasswordHash is not null);
+        if (staffError is not null)
+        {
+            ErrorText.Text = Strings.Format(staffError, StaffAccount.AdminLogin, StaffAccount.MaxLoginLength);
+            StaffTab.IsSelected = true;
+            return;
+        }
+
         // A PC whose number was just cleared is being unassigned/repurposed - its auth token (if
         // any) no longer vouches for whatever ends up at that MachineGuid next, so require
         // re-provisioning (see ClubHub.Heartbeat) rather than letting a stale token keep trusting
@@ -396,6 +416,12 @@ public partial class SettingsWindow : Window
 
         _setting.AutoShutdownAfterMinutes = ParseInt(AutoShutdownBox.Text, _setting.AutoShutdownAfterMinutes);
         _setting.BarEnabled = BarEnabledCheck.IsChecked == true;
+
+        _setting.StaffLogin = staffLogin;
+        if (staffLogin == "")
+            _setting.StaffPasswordHash = null; // no login = no staff account; a new one needs a new password
+        else if (staffPassword.Length > 0)
+            _setting.StaffPasswordHash = PasswordHasher.Hash(staffPassword);
 
         foreach (var tariff in _tariffs)
             tariff.Name = tariff.Name.Trim();

@@ -7,6 +7,10 @@
     <StackPanel Margin="24">
         <TextBlock x:Name="TitleText" FontSize="14" FontWeight="Bold" Margin="0,0,0,12" />
 
+        <!-- Only shown once a staff account exists (Settings > Staff); the admin then types "admin" here. -->
+        <TextBlock x:Name="LoginLabel" Margin="0,0,0,4" />
+        <TextBox x:Name="LoginBox" Margin="0,0,0,8" />
+
         <TextBlock x:Name="PasswordLabel" Margin="0,0,0,4" />
         <PasswordBox x:Name="PasswordBox" Margin="0,0,0,8" />
 

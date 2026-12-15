@@ -322,3 +322,18 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (postpay) or the refund keeps shrinking (prepay) while the admin counts cash; Paid / Stop end the session at the moment of
       what is on screen (`EndSessionEarlyAsync(guid, atUtc)`), so there is no unbilled waiting time and no mismatch.
       Windows-only code: compiled by the GitHub build only, not click-tested.
+- [x] Post-phase-6 feature: **admin and staff** (SPEC 7b). One shared staff account in Settings > Staff (admin only):
+      `Setting.StaffLogin` / `Setting.StaffPasswordHash` + migration `AddStaffAccount` (hand-written, snapshot updated). Rules in
+      `StaffAccount` (Shared: `Authenticate`, `Validate`, reserved login `admin`, 32 chars), current role in `Security/CurrentUser`.
+      Once a staff account exists the login window has a Login box (`admin` or the staff login; no staff account = password only,
+      as before). Staff get no Settings / Update server / Update client (hidden by `MainWindow.ApplyRole`, plus guards in the
+      handlers), no Bar Products tab (`BarView.ApplyRole`), and Reports show only the newest shift (`ReportsWindow(currentShiftOnly)`,
+      also the Bar tab and the CSV). Staff may cancel bar sales and remove items (owner's decision). "Log out (Admin/Staff)" button:
+      hides the panel and asks the next login (`App.LogOutAsync`, `LoginMode.SwitchUser`); the server keeps running; tray "Open panel"
+      asks for a login while logged out. Each login writes an `EventType.LoggedIn` line; the event log is still emptied only at server
+      start. New test `Every_model_change_has_a_migration` (`HasPendingModelChanges`; proven to fail with the old snapshot). Checked on
+      Linux: `ClubControl.Tests` 248 pass (`StaffAccountTests`); the whole Server compiled with 0 errors/warnings against the WPF
+      reference assemblies with generated XAML stubs, and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 193 pass on
+      an ASP.NET Core 8.0.33 runtime. The XAML (Login, Settings > Staff, Log out button) was NOT compiled or click-tested - on Windows:
+      log in as admin with no staff account (no Login box), create a staff account, log out, log in as staff (no Settings / Update /
+      Products, Reports = one shift), log out, cancel, reopen from the tray.

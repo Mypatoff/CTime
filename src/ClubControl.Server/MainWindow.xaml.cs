@@ -14,6 +14,7 @@ using ClubControl.Server.Data;
 using ClubControl.Server.Data.Models;
 using ClubControl.Server.Hubs;
 using ClubControl.Server.Resources;
+using ClubControl.Server.Security;
 using ClubControl.Server.Services;
 using ClubControl.Server.Windows;
 using ClubControl.Shared;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ApplyLocalization();
+        ApplyRole();
         RestoreLogHeight();
 
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -230,6 +232,29 @@ public partial class MainWindow : Window
         ShowPage(bar: false);
 
     }
+
+    /// <summary>
+    /// Shows what the logged-in user may use. Staff do the day-to-day work (sessions, bar sales, power, shifts) but get no
+    /// Settings, Update server / Update client or bar product editing, and Reports show them only the current shift.
+    /// Called when the window is made and after every login (App.LogInAgainAsync).
+    /// </summary>
+    public void ApplyRole()
+    {
+        var admin = CurrentUser.IsAdmin;
+        var adminOnly = admin ? Visibility.Visible : Visibility.Collapsed;
+
+        SettingsButton.Visibility = adminOnly;
+        UpdateServerButton.Visibility = adminOnly;
+        UpdateClientButton.Visibility = adminOnly;
+        CtxUpdateClient.Visibility = adminOnly;
+        BarPage.ApplyRole(admin);
+
+        var who = Strings.Get(admin ? "RoleAdmin" : "RoleStaff");
+        SetToolbarLabel(LogOutButton, "🚪", Strings.Format("LogOutFormat", who));
+        FitToolbar(); // buttons appeared or disappeared
+    }
+
+    private async void OnLogOut(object sender, RoutedEventArgs e) => await ((App)Application.Current).LogOutAsync();
 
     private bool _allowClose;
 
@@ -1192,9 +1217,14 @@ public partial class MainWindow : Window
         await RunPowerActionAsync((power, pcs) => power.ShutdownAsync(pcs), checkActiveSessions: true);
 
     // The client briefly drops its lock screen while it swaps files and restarts itself - treat it
-    // like Restart/Shutdown and ask first if a PC is mid-session.
-    private async void OnUpdateClient(object sender, RoutedEventArgs e) =>
+    // like Restart/Shutdown and ask first if a PC is mid-session. Admin only (hidden for staff).
+    private async void OnUpdateClient(object sender, RoutedEventArgs e)
+    {
+        if (!CurrentUser.IsAdmin)
+            return;
+
         await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true);
+    }
 
     private bool _powerBusy;
 
@@ -1262,6 +1292,9 @@ public partial class MainWindow : Window
 
     private async void OnSettings(object sender, RoutedEventArgs e)
     {
+        if (!CurrentUser.IsAdmin)
+            return; // the button is hidden for staff; this is only the second lock
+
         var window = new SettingsWindow(Services) { Owner = this };
         var saved = window.ShowDialog() == true;
 
@@ -1274,8 +1307,11 @@ public partial class MainWindow : Window
             await RefreshAsync();
     }
 
-    private void OnUpdateServer(object sender, RoutedEventArgs e) =>
-        new ServerUpdateWindow { Owner = this }.ShowDialog();
+    private void OnUpdateServer(object sender, RoutedEventArgs e)
+    {
+        if (CurrentUser.IsAdmin)
+            new ServerUpdateWindow { Owner = this }.ShowDialog();
+    }
 
     // ---- the two main pages ----
 
@@ -1331,7 +1367,8 @@ public partial class MainWindow : Window
 
     private void OnReports(object sender, RoutedEventArgs e)
     {
-        var window = new ReportsWindow(Services) { Owner = this };
+        // Staff see the current shift only (to hand over the cash), not the club's day / week / month income.
+        var window = new ReportsWindow(Services, currentShiftOnly: !CurrentUser.IsAdmin) { Owner = this };
         window.ShowDialog();
     }
 }

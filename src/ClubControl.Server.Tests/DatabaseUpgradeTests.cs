@@ -29,6 +29,9 @@ public class DatabaseUpgradeTests : IDisposable
     // The last schema before the Bar switch (AddBarEnabled).
     private const string BeforeBarEnabledMigration = "20261207153511_AddLauncherMode";
 
+    // The last schema before the staff account (AddStaffAccount).
+    private const string BeforeStaffAccountMigration = "20261214131514_RemoveLauncherMode";
+
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly string _backupDirectory = Path.Combine(Path.GetTempPath(), "clubcontrol-upgrade-" + Guid.NewGuid());
 
@@ -246,6 +249,51 @@ public class DatabaseUpgradeTests : IDisposable
         using var upgraded = NewDb();
         Assert.Empty(await upgraded.Database.GetPendingMigrationsAsync());
         Assert.True((await SettingsHelper.GetOrCreateAsync(upgraded)).BarEnabled);
+    }
+
+    // A model change (new column, new table) without its migration once sent the server into a crash loop. Migrations are
+    // sometimes written by hand here, so check that they (their snapshot) describe exactly the model in the code.
+    [Fact]
+    public void Every_model_change_has_a_migration()
+    {
+        using var db = NewDb();
+        Assert.False(db.Database.HasPendingModelChanges(), "The EF model has changes that no migration adds - add a migration.");
+    }
+
+    [Fact]
+    public async Task An_upgraded_database_has_no_staff_account_so_the_admin_logs_in_as_before()
+    {
+        using (var old = NewDb())
+            await old.GetService<IMigrator>().MigrateAsync(BeforeStaffAccountMigration);
+
+        InsertEmptySettingsRow();
+
+        using (var db = NewDb())
+            await DatabaseUpgrade.MigrateAsync(db, _backupDirectory);
+
+        using var upgraded = NewDb();
+        Assert.Empty(await upgraded.Database.GetPendingMigrationsAsync());
+        var setting = await SettingsHelper.GetOrCreateAsync(upgraded);
+        Assert.Equal("", setting.StaffLogin);
+        Assert.Null(setting.StaffPasswordHash);
+        Assert.False(StaffAccount.Exists(setting.StaffLogin, setting.StaffPasswordHash)); // the login window asks only the password
+    }
+
+    [Fact]
+    public async Task The_staff_account_is_saved_and_read_back()
+    {
+        using (var db = NewDb())
+        {
+            await DatabaseUpgrade.MigrateAsync(db, _backupDirectory);
+            var setting = await SettingsHelper.GetOrCreateAsync(db);
+            setting.StaffLogin = "kassa";
+            setting.StaffPasswordHash = ClubControl.Shared.Security.PasswordHasher.Hash("shift1");
+            await db.SaveChangesAsync();
+        }
+
+        using var reread = NewDb();
+        var saved = await SettingsHelper.GetOrCreateAsync(reread);
+        Assert.Equal(UserRole.Staff, StaffAccount.Authenticate("kassa", "shift1", saved.AdminPasswordHash, saved.StaffLogin, saved.StaffPasswordHash));
     }
 
     [Fact]

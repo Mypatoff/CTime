@@ -92,7 +92,7 @@ One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same 
 
 ## 7. Admin panel (Server app UI)
 
-- On open: admin password prompt (single admin account). First run asks to create the password (stored hashed, PBKDF2).
+- On open: login prompt. First run asks to create the admin password (stored hashed, PBKDF2). Until a staff account exists it asks only for the admin password; after that it asks for a login and a password (admin or staff, section 7b).
 - Password reset: if a file named `reset-password` exists next to the exe at startup, allow setting a new password, then delete the file.
 - **Main window = one screen, GameClass style:**
   - Toolbar: Start, Stop, Move | Turn on, Restart, Shut down (each with "selected / all").
@@ -116,11 +116,23 @@ A small shop for drinks and snacks, in the same `club.db` (a port of the useful 
 - **History is kept for one month** (`BarCleanupService`): once a day (first run 5 minutes after the server starts, so the day's backup exists) bar sales older than 30 days are deleted together with any stock-log lines left over from older versions. Never deleted: a sale that is still owed, and a debt paid or a sale cancelled within the last 30 days (that is when its money counts). A line in the event log says what was removed. The daily backups (30 kept) still hold the older data.
 - **Import:** Products tab, "Import old shop database": reads a ShopKeeper v1.3 `shop.db` (schema version 5, read-only) and copies products, sales and the cup price (stock levels and the old stock log are not imported) into an empty bar. Makes a copy of `club.db` first (`club_before-bar-import_*.db`), runs in one transaction, and refuses a second import.
 
+## 7b. Admin and staff
+
+One admin and at most one shared staff account. Rules in `StaffAccount` (Shared), tests in `StaffAccountTests`.
+
+- **Setting it up:** Settings > Staff (only the admin can open Settings) holds the staff login and password (`Setting.StaffLogin`, `Setting.StaffPasswordHash`, PBKDF2; migration `AddStaffAccount`). An empty login means no staff account. An empty password box keeps the current password. The login `admin` is reserved, and a login is at most 32 characters.
+- **Logging in:** once a staff account exists, the login window also asks for a login: `admin` with the admin password, or the staff login with the staff password. Logins ignore upper/lower case and spaces around them; passwords do not. Both share the login lockout (5 tries, then 30 s, doubling). Without a staff account the window asks only for the admin password, as before. Every login writes a `LoggedIn` line to the event log.
+- **Log out:** the "Log out (Admin / Staff)" button at the right end of the action bar hides the panel and shows the login window for the next user. The server keeps serving the PCs the whole time. Cancel leaves the panel in the tray, and "Open panel" then asks for a login first. The event log is emptied only when the server starts, not at a Log out.
+- **Staff can:** Start, Stop, Move, Add item (and remove items), Sell, the Bar page (selling, cancelling sales, Unpaid: mark paid / cancel), Turn on / Restart / Shut down, Open / Close shift, and Reports for the current shift.
+- **Admin only:** Settings, Update server, Update client, the Bar's Products tab (products, prices, cup price, import of the old shop), Reports for days / weeks / months and older shifts, and tray Exit (admin password, as before). The buttons are hidden for staff (`MainWindow.ApplyRole`, `BarView.ApplyRole`).
+- **Reports for staff:** only the newest shift (the open one, or the one just closed, to hand over its cash). There are no Day / Week / Month buttons and no arrows, the Bar tab lists only that shift, and the CSV export has only that shift.
+
 ## 8. Settings
 
 - **Computers:** number, class (Standard / VIP), enabled switch (disabled PCs stay locked and are hidden from "all"), IP/MAC/hostname shown read-only.
 - **Tariffs:** one per class: price per hour, minimum payment, maximum payment.
 - **General:** club name, lock-screen text, lock-screen language (Uzbek / Russian / English), admin panel language (Russian / Uzbek), warning minutes, after-session action (close process list / restart), process list, PC unlock password, change admin password (current + new + confirm; empty = unchanged).
+- **Staff:** the staff login and password (section 7b).
 
 ## 9. Reports
 
@@ -129,6 +141,7 @@ A small shop for drinks and snacks, in the same `club.db` (a port of the useful 
 - Sessions list (first tab, newest first): one row per session with the PC / other resource, start, end ("running" if not ended), duration, type, tariff, amount, items and note. Also in the CSV export.
 - Breakdown per PC, per class (Standard / VIP), per session type (prepay / postpay).
 - The Reports window opens from the toolbar button (top right, next to Settings) or the right-click menu on the main panel.
+- Staff see only the current shift (section 7b).
 - The stop window (prepay) and the payment window (postpay) show, for each PC, when the session started and how long it has run.
 
 ## 10. Reliability

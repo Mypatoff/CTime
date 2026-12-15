@@ -149,6 +149,8 @@
                         <Button x:Name="UpdateServerButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnUpdateServer" />
                         <Button x:Name="SettingsButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnSettings" />
                         <Button x:Name="ReportsButton" Style="{StaticResource SecondaryButtonStyle}" Click="OnReports" />
+                        <!-- Says who is logged in (admin / staff); hides the panel and asks for the next login. -->
+                        <Button x:Name="LogOutButton" Margin="14,0,0,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnLogOut" />
                     </StackPanel>
                     <StackPanel x:Name="ActionLeft" Orientation="Horizontal">
                         <Button x:Name="StartButton" Margin="0,2,6,2" Style="{StaticResource SuccessButtonStyle}" Click="OnStart" />

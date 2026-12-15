@@ -888,4 +888,49 @@ Mark it as paid?</value>
   <data name="AdminPasswordChangedNotice" xml:space="preserve">
     <value>Admin password changed.</value>
   </data>
+  <data name="LoginLabel" xml:space="preserve">
+    <value>Login:</value>
+  </data>
+  <data name="TitleLogInUser" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="WrongLoginOrPassword" xml:space="preserve">
+    <value>Wrong login or password.</value>
+  </data>
+  <data name="RoleAdmin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="RoleStaff" xml:space="preserve">
+    <value>Staff</value>
+  </data>
+  <data name="LogOutFormat" xml:space="preserve">
+    <value>Log out ({0})</value>
+  </data>
+  <data name="TabStaff" xml:space="preserve">
+    <value>Staff</value>
+  </data>
+  <data name="StaffHint" xml:space="preserve">
+    <value>Staff log in with the login and password below. They can start, stop and move sessions, add items, sell at the bar, turn PCs on, restart and shut them down, and open or close the shift. They cannot open Settings, update the server or the gaming PCs, change bar products or prices, or exit the server, and Reports show them only the current shift. The admin logs in with the login "{0}".</value>
+  </data>
+  <data name="StaffStatusSet" xml:space="preserve">
+    <value>A staff account is set up.</value>
+  </data>
+  <data name="StaffStatusNone" xml:space="preserve">
+    <value>There is no staff account yet: only the admin can log in.</value>
+  </data>
+  <data name="LabelStaffLogin" xml:space="preserve">
+    <value>Staff login (leave empty to remove the staff account):</value>
+  </data>
+  <data name="LabelStaffPassword" xml:space="preserve">
+    <value>Staff password (leave empty to keep the current one):</value>
+  </data>
+  <data name="StaffLoginReserved" xml:space="preserve">
+    <value>The login "{0}" belongs to the admin. Choose another staff login.</value>
+  </data>
+  <data name="StaffLoginTooLong" xml:space="preserve">
+    <value>The staff login can be at most {1} characters long.</value>
+  </data>
+  <data name="StaffPasswordRequired" xml:space="preserve">
+    <value>Type a password for the staff account.</value>
+  </data>
 </root>

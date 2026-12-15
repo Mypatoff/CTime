@@ -888,4 +888,49 @@
   <data name="AdminPasswordChangedNotice" xml:space="preserve">
     <value>Пароль администратора изменён.</value>
   </data>
+  <data name="LoginLabel" xml:space="preserve">
+    <value>Логин:</value>
+  </data>
+  <data name="TitleLogInUser" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="WrongLoginOrPassword" xml:space="preserve">
+    <value>Неверный логин или пароль.</value>
+  </data>
+  <data name="RoleAdmin" xml:space="preserve">
+    <value>Админ</value>
+  </data>
+  <data name="RoleStaff" xml:space="preserve">
+    <value>Сотрудник</value>
+  </data>
+  <data name="LogOutFormat" xml:space="preserve">
+    <value>Выйти ({0})</value>
+  </data>
+  <data name="TabStaff" xml:space="preserve">
+    <value>Сотрудник</value>
+  </data>
+  <data name="StaffHint" xml:space="preserve">
+    <value>Сотрудник входит с логином и паролем ниже. Он может запускать, останавливать и переносить сеансы, добавлять товары, продавать в баре, включать, перезагружать и выключать компьютеры, открывать и закрывать смену. Он не может открыть настройки, обновить сервер или игровые компьютеры, менять товары и цены бара, закрыть сервер, а в отчётах видит только текущую смену. Администратор входит с логином «{0}».</value>
+  </data>
+  <data name="StaffStatusSet" xml:space="preserve">
+    <value>Учётная запись сотрудника создана.</value>
+  </data>
+  <data name="StaffStatusNone" xml:space="preserve">
+    <value>Учётной записи сотрудника пока нет: войти может только администратор.</value>
+  </data>
+  <data name="LabelStaffLogin" xml:space="preserve">
+    <value>Логин сотрудника (оставьте пустым, чтобы удалить учётную запись):</value>
+  </data>
+  <data name="LabelStaffPassword" xml:space="preserve">
+    <value>Пароль сотрудника (оставьте пустым, чтобы не менять):</value>
+  </data>
+  <data name="StaffLoginReserved" xml:space="preserve">
+    <value>Логин «{0}» занят администратором. Выберите другой логин для сотрудника.</value>
+  </data>
+  <data name="StaffLoginTooLong" xml:space="preserve">
+    <value>Логин сотрудника может быть не длиннее {1} символов.</value>
+  </data>
+  <data name="StaffPasswordRequired" xml:space="preserve">
+    <value>Введите пароль для учётной записи сотрудника.</value>
+  </data>
 </root>

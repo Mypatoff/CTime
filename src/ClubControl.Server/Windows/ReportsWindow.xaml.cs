@@ -33,11 +33,24 @@ public partial class ReportsWindow : Window
     private sealed record BarShiftRow(int ShiftId, string ShiftDisplay, string CounterDisplay, string BillsDisplay, string DebtsDisplay,
         string TotalDisplay, string CreditDisplay, int Units);
 
-    public ReportsWindow(IServiceProvider services)
+    // Staff: only the newest shift (the open one, or the one just closed, to hand over its cash). No Day / Week / Month,
+    // no arrows to older shifts, and the bar tab lists only that shift.
+    private readonly bool _currentShiftOnly;
+
+    public ReportsWindow(IServiceProvider services, bool currentShiftOnly = false)
     {
         InitializeComponent();
         _services = services;
+        _currentShiftOnly = currentShiftOnly;
         ApplyLocalization();
+
+        if (currentShiftOnly)
+        {
+            _period = Period.Shift;
+            foreach (var button in new[] { PreviousButton, NextButton, DailyButton, WeeklyButton, MonthlyButton })
+                button.Visibility = Visibility.Collapsed;
+            BarNoteText.Visibility = Visibility.Collapsed; // it talks about the last month of shifts
+        }
 
         Loaded += async (_, _) =>
         {
@@ -221,7 +234,8 @@ public partial class ReportsWindow : Window
         // What the loading needs, read here on the UI thread.
         var period = _period;
         var kind = _kind;
-        var wantedShiftIndex = _shiftIndex;
+        var currentShiftOnly = _currentShiftOnly;
+        var wantedShiftIndex = currentShiftOnly ? 0 : _shiftIndex;
         var (fromLocal, toLocalExclusive) = period == Period.Shift ? default : CurrentRange();
 
         // The queries run on a worker thread: SQLite reads are synchronous, so a month of sessions would freeze the window.
@@ -243,6 +257,8 @@ public partial class ReportsWindow : Window
             var db = scope.ServiceProvider.GetRequiredService<ClubDbContext>();
             var barEnabled = await db.Settings.AsNoTracking().Select(s => (bool?)s.BarEnabled).FirstOrDefaultAsync() ?? true;
             var barShifts = barEnabled ? await reports.GetBarShiftHistoryAsync(DateTime.UtcNow) : new List<ReportsService.BarShiftReport>();
+            if (currentShiftOnly)
+                barShifts = barShifts.Where(b => shifts.Count > 0 && b.ShiftId == shifts[shiftIndex].Id).ToList(); // also what the CSV gets
             var unpaidNow = barEnabled ? await reports.GetUnpaidNowAsync() : 0;
             return (shifts, shiftIndex, built, barShifts, unpaidNow, barEnabled);
         });

@@ -8,6 +8,7 @@ using ClubControl.Server.Data.Models;
 using ClubControl.Server.Hubs;
 using ClubControl.Server.Native;
 using ClubControl.Server.Resources;
+using ClubControl.Server.Security;
 using ClubControl.Server.Services;
 using ClubControl.Server.Windows;
 using ClubControl.Shared;
@@ -304,10 +305,15 @@ public partial class App : Application
             return;
         }
 
-        // The event log starts empty at every admin log-on (billing records are not in it: sessions and
-        // reports are untouched). Done before the host starts, so no client event is lost by it.
+        // The event log starts empty when the server starts (billing records are not in it: sessions and
+        // reports are untouched). Done before the host starts, so no client event is lost by it. A later
+        // Log out / log in keeps the log, so the next user still sees what happened before.
         using (var scope = _host.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<ClubDbContext>().EventLogEntries.ExecuteDeleteAsync();
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClubDbContext>();
+            await db.EventLogEntries.ExecuteDeleteAsync();
+            await LogLoggedInAsync(db);
+        }
 
         await _host.StartAsync();
 
@@ -319,7 +325,10 @@ public partial class App : Application
         _startedUp = true;
     }
 
-    /// <summary>Admin password prompt on open, first-run password creation, and the reset-password file (SPEC section 7).</summary>
+    /// <summary>
+    /// Login prompt on open (admin, or staff once a staff account exists), first-run admin password creation, and the
+    /// reset-password file (SPEC section 7). Sets <see cref="CurrentUser"/>.
+    /// </summary>
     private async Task<bool> LogInAsync()
     {
         using var scope = _host!.Services.CreateScope();
@@ -333,7 +342,7 @@ public partial class App : Application
             : setting.AdminPasswordHash is null ? LoginMode.CreatePassword
             : LoginMode.Login;
 
-        var login = new LoginWindow(mode, setting.AdminPasswordHash);
+        var login = new LoginWindow(mode, setting.AdminPasswordHash, setting.StaffLogin, setting.StaffPasswordHash);
         if (login.ShowDialog() != true)
             return false;
 
@@ -346,13 +355,99 @@ public partial class App : Application
         if (resetRequested)
             File.Delete(resetFilePath);
 
+        CurrentUser.Role = login.Role;
         return true;
+    }
+
+    /// <summary>
+    /// One line in the event log for each login, so the admin can see when staff were using the panel. Only a note: if the
+    /// database is busy the line is lost (written to server-log.txt instead), the login itself still counts.
+    /// </summary>
+    private static async Task LogLoggedInAsync(ClubDbContext db)
+    {
+        try
+        {
+            db.EventLogEntries.Add(new EventLogEntry
+            {
+                Type = EventType.LoggedIn,
+                Message = CurrentUser.IsAdmin ? "Admin logged in" : "Staff logged in"
+            });
+            await db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            ServerLog.Error("App.LogLoggedInAsync", ex);
+        }
+    }
+
+    // Set by "Log out" until someone logs in again: the panel then only opens through the login window.
+    private bool _loggedOut;
+    private LoginWindow? _openLogin;
+
+    /// <summary>
+    /// "Log out" in the panel: it hides and the login window asks who is next (admin or staff). The server keeps serving
+    /// the gaming PCs the whole time - only the panel is locked.
+    /// </summary>
+    public async Task LogOutAsync()
+    {
+        _loggedOut = true;
+        MainWindow?.Hide();
+        await LogInAgainAsync();
+    }
+
+    /// <summary>
+    /// Asks for a login after "Log out". On success the panel opens with that user's buttons; on Cancel it stays in the
+    /// tray and "Open panel" asks again. Only one login window at a time (the tray can be double-clicked while it is open).
+    /// </summary>
+    private async Task LogInAgainAsync()
+    {
+        if (_openLogin is not null)
+        {
+            _openLogin.Activate();
+            return;
+        }
+
+        using var scope = _host!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ClubDbContext>();
+        var setting = await SettingsHelper.GetOrCreateAsync(db);
+
+        var login = new LoginWindow(LoginMode.SwitchUser, setting.AdminPasswordHash, setting.StaffLogin, setting.StaffPasswordHash);
+        _openLogin = login;
+        bool? result;
+        try
+        {
+            result = login.ShowDialog();
+        }
+        finally
+        {
+            _openLogin = null;
+        }
+
+        if (result != true)
+            return;
+
+        // The panel's buttons follow the new user before it is shown again (a staff login must never see the admin's buttons).
+        CurrentUser.Role = login.Role;
+        _loggedOut = false;
+        (MainWindow as MainWindow)?.ApplyRole();
+        ShowMainWindow();
+
+        await LogLoggedInAsync(db);
+    }
+
+    /// <summary>Tray "Open panel" / double-click: straight to the panel, or through the login window after "Log out".</summary>
+    private async void OpenPanelFromTray()
+    {
+        if (_loggedOut)
+            await LogInAgainAsync();
+        else
+            ShowMainWindow();
     }
 
     private void CreateTrayIcon()
     {
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Open panel", null, (_, _) => ShowMainWindow());
+        menu.Items.Add("Open panel", null, (_, _) => OpenPanelFromTray());
         menu.Items.Add("Exit", null, (_, _) => RequestExit());
 
         _trayIcon = new System.Windows.Forms.NotifyIcon
@@ -364,7 +459,7 @@ public partial class App : Application
             Visible = true,
             ContextMenuStrip = menu
         };
-        _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
+        _trayIcon.DoubleClick += (_, _) => OpenPanelFromTray();
     }
 
     /// <summary>

@@ -48,7 +48,15 @@ public enum EventType
     ShiftOpened,
     ShiftClosed,
     BarSale,
-    BarPaid
+    BarPaid,
+    LoggedIn
+}
+
+/// <summary>Who is using the admin panel (see <see cref="StaffAccount"/>).</summary>
+public enum UserRole
+{
+    Admin,
+    Staff
 }
 
 public enum LockScreenLanguage

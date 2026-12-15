@@ -410,6 +410,13 @@ namespace ClubControl.Server.Data.Migrations
                     b.Property<Guid>("ServerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("StaffLogin")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StaffPasswordHash")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("UiTheme")
                         .HasColumnType("INTEGER");
 

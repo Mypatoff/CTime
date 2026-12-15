@@ -14,33 +14,52 @@ public enum LoginMode
     CreatePassword,
     ResetPassword,
     VerifyForExit,
-    VerifyForUpdate
+    VerifyForUpdate,
+    /// <summary>"Log out" in the panel: the same as Login, but it can be cancelled (the panel then stays in the tray).</summary>
+    SwitchUser
 }
 
 /// <summary>
-/// One window for every admin-password flow in SPEC section 7: the normal login prompt, the
+/// One window for every password flow in SPEC section 7: the normal login prompt (admin or staff), the
 /// first-run "create a password" form, the reset-password form (triggered by the reset-password
-/// file), and the password check before Exit from the tray.
+/// file), and the admin password check before Exit from the tray or Update server.
 /// </summary>
 public partial class LoginWindow : Window
 {
     private readonly LoginMode _mode;
     private readonly string? _currentHash;
+    private readonly string? _staffLogin;
+    private readonly string? _staffPasswordHash;
+    private readonly bool _asksLogin;
     private readonly DispatcherTimer _lockoutTimer;
 
     /// <summary>Set when Create/Reset succeeds - the caller is responsible for saving it.</summary>
     public string? NewPasswordHash { get; private set; }
 
-    public LoginWindow(LoginMode mode, string? currentHash)
+    /// <summary>Who logged in. Every mode except Login / SwitchUser is about the admin password only.</summary>
+    public UserRole Role { get; private set; } = UserRole.Admin;
+
+    /// <param name="currentHash">The admin password hash.</param>
+    /// <param name="staffLogin">The staff account (Settings > Staff). Only Login / SwitchUser use it, and only when it exists.</param>
+    public LoginWindow(LoginMode mode, string? currentHash, string? staffLogin = null, string? staffPasswordHash = null)
     {
         InitializeComponent();
         _mode = mode;
         _currentHash = currentHash;
+        _staffLogin = staffLogin;
+        _staffPasswordHash = staffPasswordHash;
 
+        // Without a staff account only the admin can log in, so there is nothing to ask but the password (as before).
+        _asksLogin = (mode is LoginMode.Login or LoginMode.SwitchUser) && StaffAccount.Exists(staffLogin, staffPasswordHash);
+
+        LoginLabel.Text = Strings.Get("LoginLabel");
         PasswordLabel.Text = Strings.Get("PasswordLabel");
         ConfirmLabel.Text = Strings.Get("ConfirmPasswordLabel");
         CancelButton.Content = Strings.Get("Cancel");
         OkButton.Content = Strings.Get("Ok");
+
+        LoginLabel.Visibility = _asksLogin ? Visibility.Visible : Visibility.Collapsed;
+        LoginBox.Visibility = _asksLogin ? Visibility.Visible : Visibility.Collapsed;
 
         var needsConfirm = mode is LoginMode.CreatePassword or LoginMode.ResetPassword;
         ConfirmLabel.Visibility = needsConfirm ? Visibility.Visible : Visibility.Collapsed;
@@ -55,7 +74,7 @@ public partial class LoginWindow : Window
             LoginMode.ResetPassword => Strings.Get("TitleResetPassword"),
             LoginMode.VerifyForExit => Strings.Get("TitleVerifyForExit"),
             LoginMode.VerifyForUpdate => Strings.Get("TitleVerifyForUpdate"),
-            _ => Strings.Get("TitleLogin")
+            _ => Strings.Get(_asksLogin ? "TitleLogInUser" : "TitleLogin")
         };
 
         _lockoutTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -63,7 +82,10 @@ public partial class LoginWindow : Window
 
         Loaded += (_, _) =>
         {
-            PasswordBox.Focus();
+            if (_asksLogin)
+                LoginBox.Focus();
+            else
+                PasswordBox.Focus();
             RefreshLockoutState();
         };
     }
@@ -75,7 +97,7 @@ public partial class LoginWindow : Window
     /// </summary>
     private void RefreshLockoutState()
     {
-        if (_mode is not (LoginMode.Login or LoginMode.VerifyForExit or LoginMode.VerifyForUpdate))
+        if (_mode is not (LoginMode.Login or LoginMode.SwitchUser or LoginMode.VerifyForExit or LoginMode.VerifyForUpdate))
             return;
 
         if (LoginAttemptGuard.IsLockedOut(out var remaining))
@@ -84,12 +106,14 @@ public partial class LoginWindow : Window
             ErrorText.Text = Strings.Format("LoginLockedOut", secondsLeft);
             OkButton.IsEnabled = false;
             PasswordBox.IsEnabled = false;
+            LoginBox.IsEnabled = false;
             _lockoutTimer.Start();
         }
         else
         {
             OkButton.IsEnabled = true;
             PasswordBox.IsEnabled = true;
+            LoginBox.IsEnabled = true;
             _lockoutTimer.Stop();
         }
     }
@@ -125,19 +149,26 @@ public partial class LoginWindow : Window
         if (!OkButton.IsEnabled)
             return;
 
-        if (_currentHash is not null && PasswordHasher.Verify(password, _currentHash))
+        // With no login box only the admin password counts (also for Exit / Update, which are admin-only anyway).
+        var role = _asksLogin
+            ? StaffAccount.Authenticate(LoginBox.Text, password, _currentHash, _staffLogin, _staffPasswordHash)
+            : StaffAccount.Authenticate(StaffAccount.AdminLogin, password, _currentHash, null, null);
+
+        if (role is { } loggedIn)
         {
             LoginAttemptGuard.RecordSuccess();
+            Role = loggedIn;
             DialogResult = true;
             return;
         }
 
+        // Staff and admin share one throttle: guessing either password counts against the same lockout.
         LoginAttemptGuard.RecordFailure();
         RefreshLockoutState();
 
         if (OkButton.IsEnabled)
         {
-            ErrorText.Text = Strings.Get("WrongPassword");
+            ErrorText.Text = Strings.Get(_asksLogin ? "WrongLoginOrPassword" : "WrongPassword");
             PasswordBox.Clear();
             PasswordBox.Focus();
         }

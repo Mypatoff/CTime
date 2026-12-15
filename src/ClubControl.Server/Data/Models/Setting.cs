@@ -45,4 +45,14 @@ public class Setting
     /// Unpaid chip, "From the bar" in Add item, Reports > Bar). Nothing is deleted, so turning it on shows everything again.
     /// </summary>
     public bool BarEnabled { get; set; } = true;
+
+    /// <summary>
+    /// The one staff account (Settings > Staff, admin only): staff log in with this login and do the day-to-day work but
+    /// cannot open Settings, update, change bar prices or see more than the current shift in Reports. Empty = no staff
+    /// account (see <see cref="ClubControl.Shared.StaffAccount"/>).
+    /// </summary>
+    public string StaffLogin { get; set; } = "";
+
+    /// <summary>PBKDF2 hash of the staff password. Null = no staff account.</summary>
+    public string? StaffPasswordHash { get; set; }
 }

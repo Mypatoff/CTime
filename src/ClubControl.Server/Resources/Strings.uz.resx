@@ -888,4 +888,49 @@ To'langan deb belgilansinmi?</value>
   <data name="AdminPasswordChangedNotice" xml:space="preserve">
     <value>Administrator paroli o'zgartirildi.</value>
   </data>
+  <data name="LoginLabel" xml:space="preserve">
+    <value>Login:</value>
+  </data>
+  <data name="TitleLogInUser" xml:space="preserve">
+    <value>Kirish</value>
+  </data>
+  <data name="WrongLoginOrPassword" xml:space="preserve">
+    <value>Login yoki parol xato.</value>
+  </data>
+  <data name="RoleAdmin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="RoleStaff" xml:space="preserve">
+    <value>Xodim</value>
+  </data>
+  <data name="LogOutFormat" xml:space="preserve">
+    <value>Chiqish ({0})</value>
+  </data>
+  <data name="TabStaff" xml:space="preserve">
+    <value>Xodim</value>
+  </data>
+  <data name="StaffHint" xml:space="preserve">
+    <value>Xodim quyidagi login va parol bilan kiradi. U seanslarni boshlashi, toʻxtatishi va koʻchirishi, mahsulot qoʻshishi, barda sotishi, kompyuterlarni yoqishi, qayta ishga tushirishi va oʻchirishi, smenani ochishi va yopishi mumkin. U sozlamalarni ocha olmaydi, serverni yoki oʻyin kompyuterlarini yangilay olmaydi, bar mahsulotlari va narxlarini oʻzgartira olmaydi, serverdan chiqa olmaydi, hisobotlarda esa faqat joriy smenani koʻradi. Administrator «{0}» logini bilan kiradi.</value>
+  </data>
+  <data name="StaffStatusSet" xml:space="preserve">
+    <value>Xodim hisobi yaratilgan.</value>
+  </data>
+  <data name="StaffStatusNone" xml:space="preserve">
+    <value>Xodim hisobi hali yoʻq: faqat administrator kira oladi.</value>
+  </data>
+  <data name="LabelStaffLogin" xml:space="preserve">
+    <value>Xodim logini (xodim hisobini oʻchirish uchun boʻsh qoldiring):</value>
+  </data>
+  <data name="LabelStaffPassword" xml:space="preserve">
+    <value>Xodim paroli (oʻzgartirmaslik uchun boʻsh qoldiring):</value>
+  </data>
+  <data name="StaffLoginReserved" xml:space="preserve">
+    <value>«{0}» logini administratorniki. Xodim uchun boshqa login tanlang.</value>
+  </data>
+  <data name="StaffLoginTooLong" xml:space="preserve">
+    <value>Xodim logini {1} ta belgidan uzun boʻlmasligi kerak.</value>
+  </data>
+  <data name="StaffPasswordRequired" xml:space="preserve">
+    <value>Xodim hisobi uchun parol kiriting.</value>
+  </data>
 </root>

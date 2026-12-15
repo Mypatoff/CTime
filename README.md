@@ -65,6 +65,22 @@ To bring over the data of the old ShopKeeper program: Bar > Products > **Import 
 `shop.db` (it sits next to `ShopKeeper.exe`; use ShopKeeper 1.3 or newer). It works once, on an empty bar,
 and makes a copy of `club.db` first.
 
+## Admin and staff
+
+Workers can use the admin panel without the admin password. In **Settings > Staff**, type a login (for example
+`kassa`) and a password for the staff, then Save. From then on the login window asks for a **login** and a password:
+
+- The admin logs in with the login **`admin`** and the admin password.
+- Staff log in with the staff login and password. They can start, stop and move sessions, add items, sell at the bar
+  (and cancel a sale), turn PCs on, restart and shut them down, and open and close the shift. Reports show them only the
+  current shift, to hand over its cash.
+- Only the admin can open Settings, use Update server and Update client, change bar products and prices (the Bar's
+  Products tab), see reports for days, weeks, months and older shifts, and exit the server from the tray.
+
+The **Log out** button (right end of the toolbar, it shows who is logged in) hides the panel and asks for the next login.
+The server keeps running for the gaming PCs meanwhile. To remove the staff account, clear the login in Settings > Staff
+and Save. Each login writes a line in the event log.
+
 ## Building without the setup
 
 ```
