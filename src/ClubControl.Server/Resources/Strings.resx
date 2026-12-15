@@ -933,4 +933,55 @@ Mark it as paid?</value>
   <data name="StaffPasswordRequired" xml:space="preserve">
     <value>Type a password for the staff account.</value>
   </data>
+  <data name="ProcessesMenu" xml:space="preserve">
+    <value>Processes</value>
+  </data>
+  <data name="ProcessesTitleFormat" xml:space="preserve">
+    <value>Processes on {0}</value>
+  </data>
+  <data name="ProcessesShowBackground" xml:space="preserve">
+    <value>Show background processes</value>
+  </data>
+  <data name="ProcessesColName" xml:space="preserve">
+    <value>Process</value>
+  </data>
+  <data name="ProcessesColWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="ProcessesColMemory" xml:space="preserve">
+    <value>Memory, MB</value>
+  </data>
+  <data name="ProcessesRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ProcessesEnd" xml:space="preserve">
+    <value>End process</value>
+  </data>
+  <data name="ProcessesLoading" xml:space="preserve">
+    <value>Asking the PC...</value>
+  </data>
+  <data name="ProcessesStatusFormat" xml:space="preserve">
+    <value>Apps: {0}, all processes: {1} (updated at {2})</value>
+  </data>
+  <data name="ProcessesNotConnected" xml:space="preserve">
+    <value>This PC is not connected right now, so its processes cannot be shown.</value>
+  </data>
+  <data name="ProcessesNoAnswer" xml:space="preserve">
+    <value>The PC did not answer in time. Press Refresh to try again.</value>
+  </data>
+  <data name="ProcessesOldClient" xml:space="preserve">
+    <value>The PC could not answer. If its client was installed before this window existed, update it first (Update client).</value>
+  </data>
+  <data name="ProcessesEndConfirmFormat" xml:space="preserve">
+    <value>End "{0}" on {1}? Anything not saved in it is lost.</value>
+  </data>
+  <data name="ProcessesEndNotRunning" xml:space="preserve">
+    <value>It had already closed.</value>
+  </data>
+  <data name="ProcessesEndProtected" xml:space="preserve">
+    <value>This is a Windows or ClubControl process and cannot be ended.</value>
+  </data>
+  <data name="ProcessesEndFailed" xml:space="preserve">
+    <value>Windows did not let the process be ended, or it did not close within 5 seconds.</value>
+  </data>
 </root>

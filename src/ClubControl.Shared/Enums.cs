@@ -49,7 +49,20 @@ public enum EventType
     ShiftClosed,
     BarSale,
     BarPaid,
-    LoggedIn
+    LoggedIn,
+    ProcessEnded
+}
+
+/// <summary>What a gaming PC answers to "end this process" (<see cref="HubMethodNames.EndProcess"/>).</summary>
+public enum EndProcessResult
+{
+    Ended,
+    /// <summary>Not running any more (it closed by itself, or the id now belongs to another program).</summary>
+    NotRunning,
+    /// <summary>Windows-critical or ClubControl itself: refused.</summary>
+    Protected,
+    /// <summary>Windows refused, or it did not close within a few seconds.</summary>
+    Failed
 }
 
 /// <summary>Who is using the admin panel (see <see cref="StaffAccount"/>).</summary>

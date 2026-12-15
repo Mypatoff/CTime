@@ -206,7 +206,14 @@ public partial class App : Application
         // information-disclosure risk in production. Unhandled hub exceptions are still logged
         // server-side regardless (ASP.NET Core's default logging providers), just not echoed to
         // the caller.
-        builder.Services.AddSignalR(options => options.EnableDetailedErrors = builder.Environment.IsDevelopment());
+        builder.Services.AddSignalR(options =>
+        {
+            options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+            // A PC's answer to "Processes" (RemoteProcessService) is about 120 bytes per process: a PC with 300-400 processes
+            // is over SignalR's default 32 KB, and a message over the limit closes that PC's connection. 512 KB is room for
+            // about 4000 processes; heartbeats and the other messages are far smaller.
+            options.MaximumReceiveMessageSize = 512 * 1024;
+        });
         builder.Services.AddScoped<SessionService>();
         builder.Services.AddScoped<BarService>();
         builder.Services.AddScoped<BarImportService>();
@@ -215,6 +222,7 @@ public partial class App : Application
         builder.Services.AddSingleton<AuthRejectionTracker>();
         builder.Services.AddSingleton<HeartbeatTracker>();
         builder.Services.AddScoped<PowerService>();
+        builder.Services.AddScoped<RemoteProcessService>();
         builder.Services.AddScoped<ReportsService>();
         builder.Services.AddHostedService<OfflineMonitorService>();
         builder.Services.AddHostedService<ClientMissingMonitorService>();

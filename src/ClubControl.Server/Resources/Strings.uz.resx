@@ -933,4 +933,55 @@ To'langan deb belgilansinmi?</value>
   <data name="StaffPasswordRequired" xml:space="preserve">
     <value>Xodim hisobi uchun parol kiriting.</value>
   </data>
+  <data name="ProcessesMenu" xml:space="preserve">
+    <value>Jarayonlar</value>
+  </data>
+  <data name="ProcessesTitleFormat" xml:space="preserve">
+    <value>{0} dagi jarayonlar</value>
+  </data>
+  <data name="ProcessesShowBackground" xml:space="preserve">
+    <value>Fon jarayonlarini koʻrsatish</value>
+  </data>
+  <data name="ProcessesColName" xml:space="preserve">
+    <value>Jarayon</value>
+  </data>
+  <data name="ProcessesColWindow" xml:space="preserve">
+    <value>Oyna</value>
+  </data>
+  <data name="ProcessesColMemory" xml:space="preserve">
+    <value>Xotira, MB</value>
+  </data>
+  <data name="ProcessesRefresh" xml:space="preserve">
+    <value>Yangilash</value>
+  </data>
+  <data name="ProcessesEnd" xml:space="preserve">
+    <value>Jarayonni tugatish</value>
+  </data>
+  <data name="ProcessesLoading" xml:space="preserve">
+    <value>Kompyuterdan soʻralmoqda...</value>
+  </data>
+  <data name="ProcessesStatusFormat" xml:space="preserve">
+    <value>Ilovalar: {0}, jami jarayonlar: {1} ({2} da yangilandi)</value>
+  </data>
+  <data name="ProcessesNotConnected" xml:space="preserve">
+    <value>Bu kompyuter hozir ulanmagan, shuning uchun uning jarayonlarini koʻrsatib boʻlmaydi.</value>
+  </data>
+  <data name="ProcessesNoAnswer" xml:space="preserve">
+    <value>Kompyuter oʻz vaqtida javob bermadi. Qayta urinish uchun «Yangilash» ni bosing.</value>
+  </data>
+  <data name="ProcessesOldClient" xml:space="preserve">
+    <value>Kompyuter javob bera olmadi. Agar uning klienti bu oyna paydo boʻlishidan oldin oʻrnatilgan boʻlsa, avval uni yangilang («Klientni yangilash»).</value>
+  </data>
+  <data name="ProcessesEndConfirmFormat" xml:space="preserve">
+    <value>{1} dagi «{0}» tugatilsinmi? Undagi saqlanmagan narsalar yoʻqoladi.</value>
+  </data>
+  <data name="ProcessesEndNotRunning" xml:space="preserve">
+    <value>U allaqachon yopilgan.</value>
+  </data>
+  <data name="ProcessesEndProtected" xml:space="preserve">
+    <value>Bu Windows yoki ClubControl jarayoni, uni tugatib boʻlmaydi.</value>
+  </data>
+  <data name="ProcessesEndFailed" xml:space="preserve">
+    <value>Windows jarayonni tugatishga ruxsat bermadi yoki u 5 soniya ichida yopilmadi.</value>
+  </data>
 </root>

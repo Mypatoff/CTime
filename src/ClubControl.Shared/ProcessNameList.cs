@@ -23,6 +23,21 @@ public static class ProcessNameList
     };
 
     /// <summary>
+    /// True for a process the admin panel's "End process" must never end: the same Windows-critical names (and ClubControl
+    /// itself) as <see cref="ProtectedProcessNames"/>. Takes the name Windows reports ("svchost"); a trailing ".exe" is
+    /// ignored. Only ".exe" is stripped, not any dot: "Microsoft.Photos" is a whole process name.
+    /// </summary>
+    public static bool IsProtected(string? processName)
+    {
+        var name = (processName ?? "").Trim();
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4];
+
+        // A process with no name cannot be checked, so it is not touched either.
+        return name.Length == 0 || ProtectedProcessNames.Contains(name);
+    }
+
+    /// <summary>
     /// Turns the admin-configured CSV into safe, de-duplicated executable names to target: trims
     /// whitespace, drops empty/invalid entries, strips any path and extension down to just the
     /// file name (so "C:\Games\csgo.exe" and "csgo.exe" are treated the same, and an exact-name

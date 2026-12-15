@@ -24,4 +24,13 @@ public static class HubMethodNames
 
     // Server -> client
     public const string ReceiveCommand = "ReceiveCommand";
+
+    // Server -> client questions that wait for the PC's answer (SignalR "client results"). The PC only answers; it can
+    // never call these itself, so the hub still exposes nothing but Heartbeat and ReportManualUnlock to the PCs.
+
+    /// <summary>Answer: the processes running on this PC (a list of <see cref="Dto.ProcessInfo"/>).</summary>
+    public const string GetProcesses = "GetProcesses";
+
+    /// <summary>Arguments: process id and name. Answer: an <see cref="EndProcessResult"/>.</summary>
+    public const string EndProcess = "EndProcess";
 }

@@ -221,6 +221,7 @@ public partial class MainWindow : Window
         CtxTurnOn.Header = Strings.Get("ToolbarTurnOn");
         CtxRestart.Header = Strings.Get("ToolbarRestart");
         CtxShutDown.Header = Strings.Get("ToolbarShutDown");
+        CtxProcesses.Header = "📋 " + Strings.Get("ProcessesMenu");
         CtxUpdateClient.Header = Strings.Get("ToolbarUpdateClient");
         CtxReports.Header = "📊 " + Strings.Get("ToolbarReports");
 
@@ -1224,6 +1225,22 @@ public partial class MainWindow : Window
             return;
 
         await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true);
+    }
+
+    /// <summary>Right-click > Processes: what runs on one connected PC, and ending one (a frozen game). Staff may use it too.</summary>
+    private void OnProcesses(object sender, RoutedEventArgs e)
+    {
+        if (GetSingleSelectedPc() is not { } pc)
+            return;
+
+        // Only a computer running the client can answer (not a manual PC or an Other resource, not one that is off).
+        if (pc.IsManual || pc.Kind != ResourceKind.Computer || !pc.IsOnline)
+        {
+            MessageBox.Show(Strings.Get("ProcessesNotConnected"), Strings.Get("ConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        new ProcessesWindow(Services, pc) { Owner = this }.ShowDialog();
     }
 
     private bool _powerBusy;

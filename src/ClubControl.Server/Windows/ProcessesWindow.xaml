@@ -1,0 +1,46 @@
+<Window x:Class="ClubControl.Server.Windows.ProcessesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Processes" Width="780" Height="540" MinWidth="560" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Window.Resources>
+        <!-- A process that cannot be ended (Windows or ClubControl itself) is grey. The theme colours cells itself, so the cells follow their row. -->
+        <Style x:Key="ProcessRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsProtected}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RowColourCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="20">
+        <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" FontSize="18" FontWeight="Bold" Margin="0,0,0,6" />
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <CheckBox x:Name="ShowBackgroundCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                      Checked="OnShowBackgroundToggled" Unchecked="OnShowBackgroundToggled" />
+            <TextBlock x:Name="StatusText" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+
+        <TextBlock x:Name="ErrorText" DockPanel.Dock="Bottom" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="RefreshButton" Height="38" Margin="0,0,10,0" Padding="16,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnRefresh" />
+            <Button x:Name="EndButton" Height="38" Margin="0,0,10,0" Padding="16,0" Style="{StaticResource DangerButtonStyle}" Click="OnEndProcess" />
+            <Button x:Name="CloseButton" Width="110" Height="38" Style="{StaticResource SecondaryButtonStyle}" IsCancel="True" Click="OnClose" />
+        </StackPanel>
+
+        <!-- Apps first, biggest first (ProcessListView); the Memory column sorts by the number, not the text -->
+        <DataGrid x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single"
+                  BorderThickness="0" RowStyle="{StaticResource ProcessRowStyle}" CellStyle="{StaticResource RowColourCellStyle}"
+                  SelectionChanged="OnSelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn x:Name="NameColumn" Binding="{Binding Name}" Width="180" />
+                <DataGridTextColumn x:Name="WindowColumn" Binding="{Binding WindowTitle}" Width="*" />
+                <DataGridTextColumn x:Name="MemoryColumn" Binding="{Binding MemoryMb, StringFormat=N0}" Width="110" />
+                <DataGridTextColumn x:Name="PidColumn" Binding="{Binding Id}" Width="80" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

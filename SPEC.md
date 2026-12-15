@@ -61,6 +61,8 @@ One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same 
 
 **Commands from server:** Lock, Unlock, StartSession, UpdateSession, EndSession, Shutdown, Restart, ApplySettings.
 
+**Questions from server (the PC answers):** its running processes, and "end this process" (section 7c).
+
 **After session ends:** depending on settings, either (a) close processes whose names are in a configurable list (e.g. steam.exe, game exes), or (b) restart the PC. Then lock.
 
 ## 5. Sessions and billing (server-side logic, unit-tested)
@@ -123,9 +125,18 @@ One admin and at most one shared staff account. Rules in `StaffAccount` (Shared)
 - **Setting it up:** Settings > Staff (only the admin can open Settings) holds the staff login and password (`Setting.StaffLogin`, `Setting.StaffPasswordHash`, PBKDF2; migration `AddStaffAccount`). An empty login means no staff account. An empty password box keeps the current password. The login `admin` is reserved, and a login is at most 32 characters.
 - **Logging in:** once a staff account exists, the login window also asks for a login: `admin` with the admin password, or the staff login with the staff password. Logins ignore upper/lower case and spaces around them; passwords do not. Both share the login lockout (5 tries, then 30 s, doubling). Without a staff account the window asks only for the admin password, as before. Every login writes a `LoggedIn` line to the event log.
 - **Log out:** the "Log out (Admin / Staff)" button at the right end of the action bar hides the panel and shows the login window for the next user. The server keeps serving the PCs the whole time. Cancel leaves the panel in the tray, and "Open panel" then asks for a login first. The event log is emptied only when the server starts, not at a Log out.
-- **Staff can:** Start, Stop, Move, Add item (and remove items), Sell, the Bar page (selling, cancelling sales, Unpaid: mark paid / cancel), Turn on / Restart / Shut down, Open / Close shift, and Reports for the current shift.
+- **Staff can:** Start, Stop, Move, Add item (and remove items), Sell, the Bar page (selling, cancelling sales, Unpaid: mark paid / cancel), Turn on / Restart / Shut down, Processes (section 7c), Open / Close shift, and Reports for the current shift.
 - **Admin only:** Settings, Update server, Update client, the Bar's Products tab (products, prices, cup price, import of the old shop), Reports for days / weeks / months and older shifts, and tray Exit (admin password, as before). The buttons are hidden for staff (`MainWindow.ApplyRole`, `BarView.ApplyRole`).
 - **Reports for staff:** only the newest shift (the open one, or the one just closed, to hand over its cash). There are no Day / Week / Month buttons and no arrows, the Bar tab lists only that shift, and the CSV export has only that shift.
+
+## 7c. Processes on a PC
+
+Right-click a connected computer > **Processes**: a window like Task Manager for that PC (`ProcessesWindow`), for both admin and staff.
+
+- **List:** the PC answers with its running processes (`RunningProcesses.List` on the client): name, main window title, memory, process id. By default only apps (a visible window on the player's desktop) are listed, biggest first. "Show background processes" lists all (`ProcessListView`). Refresh asks again.
+- **End process:** ends the selected process after a Yes/No question (`RunningProcesses.End`, `Process.Kill`). The PC refuses Windows-critical processes and ClubControl itself (the `ProcessNameList.ProtectedProcessNames` list, which includes explorer); those rows are grey and the button is off. The id must still belong to a process of the same name, because Windows reuses process ids. The answer is Ended, NotRunning, Protected or Failed (Windows refused, or it did not close within 5 s). An ended process writes a `ProcessEnded` line to the event log.
+- **How:** SignalR client results. The server asks (`RemoteProcessService`, `IHubContext.Clients.Client(id).InvokeCoreAsync`) and waits at most 10 s for the PC's answer. The PCs cannot call anything new, so the hub still exposes only `Heartbeat` and `ReportManualUnlock` to them. The server's SignalR message limit is 512 KB (the default 32 KB is smaller than a full process list, and an over-limit answer would close the PC's connection).
+- **Errors** are shown in the window: PC not connected, PC did not answer in 10 s, or a client from before this feature, which answers "Client didn't provide a result" (then use Update client on that PC).
 
 ## 8. Settings
 

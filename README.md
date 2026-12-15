@@ -81,6 +81,16 @@ The **Log out** button (right end of the toolbar, it shows who is logged in) hid
 The server keeps running for the gaming PCs meanwhile. To remove the staff account, clear the login in Settings > Staff
 and Save. Each login writes a line in the event log.
 
+## Seeing and ending processes on a PC
+
+Right-click a PC card > **Processes**. The window lists what runs on that PC, games and other apps first and biggest first.
+Tick "Show background processes" to see everything. Select a frozen game and click **End process** to close it without
+restarting the PC. Anything not saved in it is lost. Windows processes and ClubControl itself are grey and cannot be
+ended. Staff can use this too. Each ended process gets a line in the event log.
+
+The gaming PCs need a client build that has this window: use **Update client** once. An older client cannot answer,
+and the window says so.
+
 ## Building without the setup
 
 ```

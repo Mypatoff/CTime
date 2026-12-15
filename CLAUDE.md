@@ -337,3 +337,20 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       an ASP.NET Core 8.0.33 runtime. The XAML (Login, Settings > Staff, Log out button) was NOT compiled or click-tested - on Windows:
       log in as admin with no staff account (no Login box), create a staff account, log out, log in as staff (no Settings / Update /
       Products, Reports = one shift), log out, cancel, reopen from the tray.
+- [x] Post-phase-6 feature: **Processes on a PC** (SPEC 7c). Right-click a connected computer > Processes (`ProcessesWindow`, admin and
+      staff): the PC's processes (apps by default, "Show background processes" for all; `ProcessListView` in Shared) and "End process"
+      for the selected one (Yes/No, then the list reloads; `ProcessEnded` event-log line). Uses SignalR **client results** - the server asks
+      and waits (`RemoteProcessService.AskAsync`, 10 s; `HubMethodNames.GetProcesses` / `EndProcess`), the client answers
+      (`ServerConnection` handlers -> `RunningProcesses`); no new hub method, PCs still can only call Heartbeat / ReportManualUnlock. The
+      client refuses `ProcessNameList.IsProtected` names (same list as the after-session closer, incl. explorer) and itself, and checks
+      that the id still has the same name (Windows reuses ids). No migration. Two bugs found by a real end-to-end run and fixed: (1)
+      SignalR's default 32 KB message limit is smaller than a full list (~120 bytes per process, ~48 KB for 400) and an over-limit
+      answer closes the PC's connection -> `MaximumReceiveMessageSize` = 512 KB in `App`; (2) SignalR reports its own timeout as
+      `HubException("Invocation canceled by the server")`, so `AskAsync` turns it into `TimeoutException`. An old client answers at once
+      with `HubException("Client didn't provide a result.")` -> the window says to update the client. Checked on Linux: Server and
+      Client compiled (WPF reference assemblies + XAML stubs, 0 errors/warnings); `ClubControl.Tests` 265 pass (`ProcessListViewTests`),
+      `ClubControl.Server.Tests` 193 pass; and a scratch end-to-end run (real Kestrel SignalR server, the real `RemoteProcessService`,
+      .NET SignalR clients with the same handlers running the real `RunningProcesses`) passed 15/15: list of 401 processes, protected
+      self, PID-reuse refusal, end + event-log line, not connected, old client, timeout. NOT checked: Windows-only parts (`MainWindowHandle`
+      / window titles, which processes Windows lets an elevated client end) and the XAML window - on Windows, Update client on one PC, then
+      Processes on it, End a game, try a grey one, and open Processes on a PC with the old client.

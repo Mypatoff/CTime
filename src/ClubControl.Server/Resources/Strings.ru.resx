@@ -933,4 +933,55 @@
   <data name="StaffPasswordRequired" xml:space="preserve">
     <value>Введите пароль для учётной записи сотрудника.</value>
   </data>
+  <data name="ProcessesMenu" xml:space="preserve">
+    <value>Процессы</value>
+  </data>
+  <data name="ProcessesTitleFormat" xml:space="preserve">
+    <value>Процессы на {0}</value>
+  </data>
+  <data name="ProcessesShowBackground" xml:space="preserve">
+    <value>Показывать фоновые процессы</value>
+  </data>
+  <data name="ProcessesColName" xml:space="preserve">
+    <value>Процесс</value>
+  </data>
+  <data name="ProcessesColWindow" xml:space="preserve">
+    <value>Окно</value>
+  </data>
+  <data name="ProcessesColMemory" xml:space="preserve">
+    <value>Память, МБ</value>
+  </data>
+  <data name="ProcessesRefresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="ProcessesEnd" xml:space="preserve">
+    <value>Завершить процесс</value>
+  </data>
+  <data name="ProcessesLoading" xml:space="preserve">
+    <value>Запрос к компьютеру...</value>
+  </data>
+  <data name="ProcessesStatusFormat" xml:space="preserve">
+    <value>Приложений: {0}, всего процессов: {1} (обновлено в {2})</value>
+  </data>
+  <data name="ProcessesNotConnected" xml:space="preserve">
+    <value>Этот компьютер сейчас не подключён, поэтому его процессы показать нельзя.</value>
+  </data>
+  <data name="ProcessesNoAnswer" xml:space="preserve">
+    <value>Компьютер не ответил вовремя. Нажмите «Обновить», чтобы попробовать ещё раз.</value>
+  </data>
+  <data name="ProcessesOldClient" xml:space="preserve">
+    <value>Компьютер не смог ответить. Если его клиент установлен до появления этого окна, сначала обновите его («Обновить клиент»).</value>
+  </data>
+  <data name="ProcessesEndConfirmFormat" xml:space="preserve">
+    <value>Завершить «{0}» на {1}? Всё несохранённое в нём пропадёт.</value>
+  </data>
+  <data name="ProcessesEndNotRunning" xml:space="preserve">
+    <value>Он уже закрылся.</value>
+  </data>
+  <data name="ProcessesEndProtected" xml:space="preserve">
+    <value>Это процесс Windows или ClubControl, его нельзя завершить.</value>
+  </data>
+  <data name="ProcessesEndFailed" xml:space="preserve">
+    <value>Windows не дал завершить процесс, или он не закрылся за 5 секунд.</value>
+  </data>
 </root>

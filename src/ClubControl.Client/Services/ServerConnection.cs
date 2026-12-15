@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using ClubControl.Client.Native;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -73,6 +75,13 @@ public class ServerConnection : IAsyncDisposable
 
             CommandReceived?.Invoke(command);
         });
+
+        // The admin panel's "Processes" window asks these and waits for the answer (SignalR client results). Run on a
+        // worker thread: listing processes takes a moment, and ending one waits up to a few seconds for it to close.
+        _connection.On<List<ProcessInfo>>(HubMethodNames.GetProcesses,
+            () => Task.Run(RunningProcesses.List));
+        _connection.On<int, string, EndProcessResult>(HubMethodNames.EndProcess,
+            (id, name) => Task.Run(() => RunningProcesses.End(id, name)));
     }
 
     public async Task ConnectAsync()

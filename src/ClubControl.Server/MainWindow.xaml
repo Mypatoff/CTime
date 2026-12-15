@@ -191,6 +191,7 @@
                             <MenuItem x:Name="CtxTurnOn" Click="OnTurnOn" />
                             <MenuItem x:Name="CtxRestart" Click="OnRestart" />
                             <MenuItem x:Name="CtxShutDown" Click="OnShutDown" />
+                            <MenuItem x:Name="CtxProcesses" Click="OnProcesses" />
                             <MenuItem x:Name="CtxUpdateClient" Click="OnUpdateClient" />
                             <Separator />
                             <MenuItem x:Name="CtxReports" Click="OnReports" />
