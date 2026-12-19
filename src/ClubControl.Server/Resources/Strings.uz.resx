@@ -448,6 +448,15 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
   <data name="PeriodMonthly" xml:space="preserve">
     <value>Oylik</value>
   </data>
+  <data name="PeriodFilter" xml:space="preserve">
+    <value>Filtr</value>
+  </data>
+  <data name="FilterFrom" xml:space="preserve">
+    <value>Dan</value>
+  </data>
+  <data name="FilterTo" xml:space="preserve">
+    <value>Gacha</value>
+  </data>
   <data name="TotalIncome" xml:space="preserve">
     <value>Umumiy daromad</value>
   </data>

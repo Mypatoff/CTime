@@ -448,6 +448,15 @@
   <data name="PeriodMonthly" xml:space="preserve">
     <value>Месяц</value>
   </data>
+  <data name="PeriodFilter" xml:space="preserve">
+    <value>Фильтр</value>
+  </data>
+  <data name="FilterFrom" xml:space="preserve">
+    <value>С</value>
+  </data>
+  <data name="FilterTo" xml:space="preserve">
+    <value>По</value>
+  </data>
   <data name="TotalIncome" xml:space="preserve">
     <value>Доход</value>
   </data>

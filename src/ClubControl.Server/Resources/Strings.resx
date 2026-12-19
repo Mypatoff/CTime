@@ -448,6 +448,15 @@ No: cancel, so you can choose another number.</value>
   <data name="PeriodMonthly" xml:space="preserve">
     <value>Monthly</value>
   </data>
+  <data name="PeriodFilter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="FilterFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="FilterTo" xml:space="preserve">
+    <value>To</value>
+  </data>
   <data name="TotalIncome" xml:space="preserve">
     <value>Total income</value>
   </data>

@@ -20,11 +20,13 @@ namespace ClubControl.Server.Windows;
 public partial class ReportsWindow : Window
 {
     private readonly IServiceProvider _services;
-    private enum Period { Shift, Day, Week, Month }
+    private enum Period { Shift, Day, Week, Month, Custom }
 
     private ResourceKind _kind = ResourceKind.Computer;
     private Period _period = Period.Day;
     private DateTime _day = DateTime.Today; // the day shown in Day mode; the arrows move it
+    private DateTime _filterFrom = DateTime.Today.AddDays(-6);               // Filter mode: first moment shown (local time)...
+    private DateTime _filterTo = DateTime.Today.AddDays(1).AddMinutes(-1);   // ...and the last minute shown (23:59 by default), included
     private List<ReportsService.ShiftInfo> _shifts = new(); // newest first
     private int _shiftIndex;                                // the shift shown in Shift mode; the arrows move it
     private ReportsService.Report? _lastReport;
@@ -47,7 +49,7 @@ public partial class ReportsWindow : Window
         if (currentShiftOnly)
         {
             _period = Period.Shift;
-            foreach (var button in new[] { PreviousButton, NextButton, DailyButton, WeeklyButton, MonthlyButton })
+            foreach (var button in new[] { PreviousButton, NextButton, DailyButton, WeeklyButton, MonthlyButton, FilterButton })
                 button.Visibility = Visibility.Collapsed;
             BarNoteText.Visibility = Visibility.Collapsed; // it talks about the last month of shifts
         }
@@ -73,6 +75,10 @@ public partial class ReportsWindow : Window
         DailyButton.Content = Strings.Get("PeriodDaily");
         WeeklyButton.Content = Strings.Get("PeriodWeekly");
         MonthlyButton.Content = Strings.Get("PeriodMonthly");
+        FilterButton.Content = "🔎 " + Strings.Get("PeriodFilter");
+        FilterFromLabel.Text = Strings.Get("FilterFrom");
+        FilterToLabel.Text = Strings.Get("FilterTo");
+        ShowFilterValues();
         ExportButton.Content = Strings.Get("Export");
         CloseButton.Content = Strings.Get("Close");
 
@@ -130,6 +136,7 @@ public partial class ReportsWindow : Window
     {
         Period.Week => (DateTime.Today.AddDays(-6), DateTime.Today.AddDays(1)),
         Period.Month => (new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today.AddDays(1)),
+        Period.Custom => (_filterFrom, _filterTo.AddMinutes(1)),
         _ => (_day, _day.AddDays(1)),
     };
 
@@ -159,6 +166,8 @@ public partial class ReportsWindow : Window
         DailyButton.FontWeight = _period == Period.Day ? FontWeights.Bold : FontWeights.Normal;
         WeeklyButton.FontWeight = _period == Period.Week ? FontWeights.Bold : FontWeights.Normal;
         MonthlyButton.FontWeight = _period == Period.Month ? FontWeights.Bold : FontWeights.Normal;
+        FilterButton.FontWeight = _period == Period.Custom ? FontWeights.Bold : FontWeights.Normal;
+        FilterPanel.Visibility = _period == Period.Custom ? Visibility.Visible : Visibility.Collapsed;
         ComputersKindButton.FontWeight = _kind == ResourceKind.Computer ? FontWeights.Bold : FontWeights.Normal;
         OtherKindButton.FontWeight = _kind == ResourceKind.Other ? FontWeights.Bold : FontWeights.Normal;
 
@@ -171,6 +180,12 @@ public partial class ReportsWindow : Window
         }
 
         PreviousButton.IsEnabled = NextButton.IsEnabled = _period == Period.Day;
+
+        if (_period == Period.Custom)
+        {
+            PeriodText.Text = $"{_filterFrom:dd.MM.yyyy HH:mm} – {_filterTo:dd.MM.yyyy HH:mm}";
+            return;
+        }
 
         var (from, toExclusive) = CurrentRange();
         var last = toExclusive.AddDays(-1);
@@ -222,6 +237,71 @@ public partial class ReportsWindow : Window
     {
         _period = Period.Month;
         await RefreshAsync();
+    }
+
+    // Filter: the admin picks the first and the last day; both days are included.
+    private async void OnFilter(object sender, RoutedEventArgs e)
+    {
+        _period = Period.Custom;
+        await RefreshAsync();
+    }
+
+    private bool _settingFilterValues; // true while the code (not the admin) changes a box
+
+    private void ShowFilterValues()
+    {
+        _settingFilterValues = true;
+        FilterFromPicker.SelectedDate = _filterFrom.Date;
+        FilterFromTimeBox.Text = _filterFrom.ToString("HH:mm");
+        FilterToPicker.SelectedDate = _filterTo.Date;
+        FilterToTimeBox.Text = _filterTo.ToString("HH:mm");
+        _settingFilterValues = false;
+    }
+
+    private async void OnFilterDateChanged(object? sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        await ApplyFilterAsync(sender);
+
+    // The time is applied when the admin leaves the box or presses Enter.
+    private async void OnFilterTimeLostFocus(object sender, RoutedEventArgs e) => await ApplyFilterAsync(sender);
+
+    private async void OnFilterTimeKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+            await ApplyFilterAsync(sender);
+    }
+
+    /// <summary>"5:00" or "05:00" (24-hour clock).</summary>
+    private static bool TryParseTime(string text, out TimeSpan time) =>
+        TimeSpan.TryParseExact(text.Trim(), new[] { @"h\:mm", @"hh\:mm" }, CultureInfo.InvariantCulture, out time);
+
+    /// <summary>Reads the two dates and two times; what is not valid goes back to the last good value.</summary>
+    private async Task ApplyFilterAsync(object? changed)
+    {
+        if (_settingFilterValues)
+            return;
+
+        var from = _filterFrom;
+        var to = _filterTo;
+        if (FilterFromPicker.SelectedDate is { } fromDate && TryParseTime(FilterFromTimeBox.Text, out var fromTime))
+            from = fromDate.Date + fromTime;
+        if (FilterToPicker.SelectedDate is { } toDate && TryParseTime(FilterToTimeBox.Text, out var toTime))
+            to = toDate.Date + toTime;
+
+        // "To" before "From" makes no sense: move the one that was not just changed.
+        if (to < from)
+        {
+            if (ReferenceEquals(changed, FilterFromPicker) || ReferenceEquals(changed, FilterFromTimeBox))
+                to = from;
+            else
+                from = to;
+        }
+
+        var same = from == _filterFrom && to == _filterTo;
+        _filterFrom = from;
+        _filterTo = to;
+        ShowFilterValues(); // also puts a mistyped time back
+        if (!same && _period == Period.Custom)
+            await RefreshAsync();
     }
 
     // Each refresh gets a number; a slow one that finishes after a newer click must not overwrite the newer result.
@@ -367,7 +447,9 @@ public partial class ReportsWindow : Window
             Filter = "CSV (*.csv)|*.csv",
             FileName = _period == Period.Shift && _shifts.Count > 0
                 ? $"ClubControl-report-shift-{_shifts[_shiftIndex].Id}.csv"
-                : $"ClubControl-report-{DateTime.Today:yyyy-MM-dd}.csv"
+                : _period == Period.Custom
+                    ? $"ClubControl-report-{_filterFrom:yyyy-MM-dd_HHmm}_to_{_filterTo:yyyy-MM-dd_HHmm}.csv"
+                    : $"ClubControl-report-{DateTime.Today:yyyy-MM-dd}.csv"
         };
         if (dialog.ShowDialog() != true)
             return;

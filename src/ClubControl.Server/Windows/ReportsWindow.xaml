@@ -6,6 +6,7 @@
     <DockPanel Margin="16">
         <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource DividerBrush}"
                 BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+            <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="ComputersKindButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnComputersKind" />
                 <Button x:Name="OtherKindButton" Margin="0,0,16,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnOtherKind" />
@@ -18,9 +19,23 @@
                 <Button x:Name="DailyButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnDaily" />
                 <Button x:Name="WeeklyButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnWeekly" />
                 <Button x:Name="MonthlyButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnMonthly" />
+                <Button x:Name="FilterButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnFilter" />
                 <Button x:Name="NextButton" Content="→" Width="40" Margin="0,0,16,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnNext" />
 
                 <TextBlock x:Name="PeriodText" VerticalAlignment="Center" FontWeight="SemiBold" />
+            </StackPanel>
+
+            <!-- Filter: any first and last moment, a day plus a time (HH:mm) each; the last minute is included. Shown only while Filter is the chosen period. -->
+            <StackPanel x:Name="FilterPanel" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="FilterFromLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <DatePicker x:Name="FilterFromPicker" Width="140" Margin="0,0,6,0" SelectedDateChanged="OnFilterDateChanged" />
+                <TextBox x:Name="FilterFromTimeBox" Width="60" Margin="0,0,16,0" VerticalContentAlignment="Center" MaxLength="5"
+                         LostFocus="OnFilterTimeLostFocus" KeyDown="OnFilterTimeKeyDown" />
+                <TextBlock x:Name="FilterToLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <DatePicker x:Name="FilterToPicker" Width="140" Margin="0,0,6,0" SelectedDateChanged="OnFilterDateChanged" />
+                <TextBox x:Name="FilterToTimeBox" Width="60" VerticalContentAlignment="Center" MaxLength="5"
+                         LostFocus="OnFilterTimeLostFocus" KeyDown="OnFilterTimeKeyDown" />
+            </StackPanel>
             </StackPanel>
         </Border>
 
