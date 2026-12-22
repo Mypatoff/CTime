@@ -1,9 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using ClubControl.Client.Native;
 using ClubControl.Client.Resources;
 using ClubControl.Shared;
 
@@ -24,44 +24,12 @@ public partial class TimerWindow : Window
         SizeChanged += (_, _) => PlaceInCorner();
 
         var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        watcher.Tick += (_, _) => Opacity = IsFullScreenProgramInFront() ? 0 : VisibleOpacity;
+        watcher.Tick += (_, _) => Opacity = TopWindows.IsFullScreenProgramInFront() ? 0 : VisibleOpacity;
         Closed += (_, _) => watcher.Stop();
         watcher.Start();
     }
 
     private const double VisibleOpacity = 0.55;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect { public int Left, Top, Right, Bottom; }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public int Flags; }
-
-    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
-    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int max);
-
-    /// <summary>True when the window in front covers a whole monitor (a game, a video) and is not the desktop itself.</summary>
-    private static bool IsFullScreenProgramInFront()
-    {
-        var hwnd = GetForegroundWindow();
-        if (hwnd == IntPtr.Zero || !GetWindowRect(hwnd, out var window))
-            return false;
-
-        var className = new StringBuilder(64);
-        GetClassName(hwnd, className, className.Capacity);
-        if (className.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd")
-            return false; // the desktop / taskbar can be "full screen" too
-
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2 /* nearest */), ref info))
-            return false;
-
-        return window.Left <= info.Monitor.Left && window.Top <= info.Monitor.Top
-            && window.Right >= info.Monitor.Right && window.Bottom >= info.Monitor.Bottom;
-    }
 
     private void PlaceInCorner()
     {

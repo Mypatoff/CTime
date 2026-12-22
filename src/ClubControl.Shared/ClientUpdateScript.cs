@@ -66,10 +66,15 @@ public static class ClientUpdateScript
     /// and keeps it until it starts a client itself. The scheduled task relaunches the client every minute; without the
     /// mutex that relaunch could start the old build in the middle of the swap, lock its files, and even write the health marker.
     /// </para>
+    /// <para>
+    /// <paramref name="companionProcess"/> (client only): the game screen program, which runs from the same folder and would keep
+    /// its files locked. It is ended before files are replaced; the client that starts afterwards brings it back.
+    /// </para>
     /// </summary>
     public static string Build(int clientPid, string sourceDir, string extractDir, string installDir, string exeName,
         string backupDir, string markerPath, int exitWaitSeconds = 60, int healthSeconds = 90,
-        string? databasePath = null, string? databaseCopyPath = null, string? singleInstanceMutexName = null)
+        string? databasePath = null, string? databaseCopyPath = null, string? singleInstanceMutexName = null,
+        string? companionProcess = null)
     {
         var exePath = Path.Combine(installDir, exeName);
         var processName = Path.GetFileNameWithoutExtension(exeName);
@@ -95,10 +100,15 @@ public static class ClientUpdateScript
         if (withGuard)
             lines.AddRange(GuardSteps(singleInstanceMutexName!, processName));
 
+        // After the guard: from here on no client is running that would start it again.
+        if (companionProcess is not null)
+            lines.Add(EndCompanion(companionProcess));
+
         lines.AddRange(new[]
         {
             $"function Restore-OldBuild {{",
             $"    Get-Process -Name {Q(processName)} -ErrorAction SilentlyContinue | Stop-Process -Force",
+            $"    {(companionProcess is null ? "" : EndCompanion(companionProcess))}",
             "    Start-Sleep -Seconds 2",
         });
 
@@ -168,6 +178,12 @@ public static class ClientUpdateScript
         "} catch { }",
         "function Release-Guard { if ($guard) { try { $guard.ReleaseMutex() } catch { }; $guard.Dispose(); $script:guard = $null } }",
     };
+
+    /// <summary>
+    /// Ends the game screen program. With taskkill and not Stop-Process: Windows starts its shell again when it ends with an
+    /// unexpected exit code, and only taskkill's (1) counts as "ended on purpose".
+    /// </summary>
+    private static string EndCompanion(string processName) => $"& taskkill.exe /F /IM {Q(processName + ".exe")} 2>$null | Out-Null";
 
     // The database file plus the files SQLite keeps beside it while the database is open (or after a crash).
     private static readonly string[] DatabaseFileSuffixes = { "", "-wal", "-shm" };

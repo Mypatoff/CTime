@@ -42,7 +42,7 @@ One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same 
 - Borderless fullscreen topmost window on every monitor; re-asserts topmost every 2 s.
 - Shows club name, PC number, class, custom text (never a price). "Limit reached" shows "Please go to the admin".
 - While locked, a low-level keyboard hook (WH_KEYBOARD_LL) blocks: Win keys, Alt+Tab, Alt+Esc, Ctrl+Esc, Alt+F4. Hook is removed when unlocked.
-- Do NOT change Windows policies, registry shell, or Task Manager settings (one planned exception for the shell: the game screen, see CLAUDE.md). Ctrl+Alt+Del cannot be blocked and that is accepted.
+- Do NOT change Windows policies, registry shell, or Task Manager settings (one exception for the shell: the game screen, section 7d). Ctrl+Alt+Del cannot be blocked and that is accepted.
 
 **Session timer (unlocked):**
 - Small always-on-top movable window in a corner.
@@ -137,6 +137,17 @@ Right-click a connected computer > **Processes**: a window like Task Manager for
 - **End process:** ends the selected process after a Yes/No question (`RunningProcesses.End`, `Process.Kill`). The PC refuses Windows-critical processes and ClubControl itself (the `ProcessNameList.ProtectedProcessNames` list, which includes explorer); those rows are grey and the button is off. The id must still belong to a process of the same name, because Windows reuses process ids. The answer is Ended, NotRunning, Protected or Failed (Windows refused, or it did not close within 5 s). An ended process writes a `ProcessEnded` line to the event log.
 - **How:** SignalR client results. The server asks (`RemoteProcessService`, `IHubContext.Clients.Client(id).InvokeCoreAsync`) and waits at most 10 s for the PC's answer. The PCs cannot call anything new, so the hub exposes only `Heartbeat`, `ReportManualUnlock` and `ReportRepairEnded` to them. The server's SignalR message limit is 512 KB (the default 32 KB is smaller than a full process list, and an over-limit answer would close the PC's connection).
 - **Errors** are shown in the window: PC not connected, PC did not answer in 10 s, or a client from before this feature, which answers "Client didn't provide a result" (then use Update client on that PC).
+
+## 7d. Game screen (instead of the Windows desktop)
+For PCs where the admin ticks "Game screen" (Settings > Computers, `Pc.GameScreen`): players see only the games staff chose, not the Windows desktop, and cannot open Windows settings, a browser or a downloaded program.
+- **Program:** `ClubControl.Shell.exe`, installed in the client's folder. Windows starts it at logon instead of explorer.exe, because the client sets the `Shell` value of that Windows account (HKCU only; never HKLM, never policies). It runs with the player's normal rights, so games do too. It shows the games (double-click starts one, "Starting..." appears), and a bar with the open windows, volume, mouse speed and acceleration, keyboard language and clock. It also starts the logon programs explorer would start (Run keys, Startup folders; not RunOnce, not what is switched off in Task Manager).
+- **On / off:** the client writes or removes the `Shell` value at once and restarts the PC when it has been locked and idle for 30 s (or it takes effect at the next normal start). At most one such restart per 10 minutes. All decisions are in `GameScreenPlan`.
+- **Blocking** (`ProgramRules`, `ProgramBlocker`, once a second, only on these PCs, off in Repair): browsers, Settings, Control Panel, Task Manager, regedit, management consoles, script hosts and folder windows are closed; cmd / PowerShell / msiexec / rundll32 only when they have a window (games install things with hidden ones). Any program in Downloads, on the desktop, in Documents or on a USB stick is ended, except the chosen games. More names: Settings > General (`Setting.BlockedProgramsCsv`).
+- **Repair:** Ctrl+Shift+F12 + password opens the real Windows desktop with nothing blocked, and the "Choose games" window. The hotkey again asks "Close repair and restart?", because the desktop only goes away with a restart (explorer.exe is never ended). A session started during the repair makes the PC restart first; the session then continues. After a network failure during a repair the PC is locked and restarts only after 15 minutes.
+- **Mouse:** a player's mouse settings last until the PC locks; then the ones saved in Windows come back.
+- **If it fails:** the client starts the program again when it has been gone for 10 s; after 3 times in 3 minutes, or 2 restarts without it appearing, it gives up: normal desktop, blocking stays on, a line in client-log.txt. It tries again with the next client version or when the tick is turned off and on.
+- **Uninstall** runs `remove-game-screen.ps1` (removes the value for every account on the PC) before files are deleted.
+- **Limits:** Steam's own browser works (Steam needs it). A renamed browser in another folder is not recognised. Logins that open a browser (FACEIT, some launchers) do not work. On an administrator account this keeps players out, not a determined attacker.
 
 ## 8. Settings
 

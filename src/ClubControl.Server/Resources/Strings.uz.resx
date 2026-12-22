@@ -993,4 +993,13 @@ To'langan deb belgilansinmi?</value>
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows jarayonni tugatishga ruxsat bermadi yoki u 5 soniya ichida yopilmadi.</value>
   </data>
+  <data name="LabelBlockedPrograms" xml:space="preserve">
+    <value>O'yinlar ekrani: bu dasturlar ham yopilsin, vergul bilan ajrating (brauzerlar, Windows sozlamalari va buyruq oynalari doim yopiladi)</value>
+  </data>
+  <data name="ColumnGameScreen" xml:space="preserve">
+    <value>O'yinlar ekrani</value>
+  </data>
+  <data name="GameScreenHint" xml:space="preserve">
+    <value>O'yinlar ekrani: o'yinchilar Windows ish stoli o'rniga faqat shu kompyuterda tanlangan o'yinlarni ko'radi. Kompyuter bloklangan va bo'sh paytda bir marta qayta yuklanadi. O'yinlarni tanlash uchun shu kompyuterda Ctrl+Shift+F12 ni bosing.</value>
+  </data>
 </root>

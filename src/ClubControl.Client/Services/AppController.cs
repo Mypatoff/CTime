@@ -59,6 +59,12 @@ public class AppController
     private bool _sendingRepairReports;
     private readonly HotkeyRepeatFilter _hotkeyFilter = new();
 
+    // The game screen instead of the Windows desktop (SPEC 7d); does nothing on a PC that does not have it.
+    private readonly GameScreen _gameScreen = new();
+    private ChooseGamesWindow? _chooseGamesWindow;
+    private ConfirmWindow? _confirmWindow;
+    private DateTime _lastClosedNoticeUtc;
+
     // Saves electricity: an idle PC - locked, waiting for the next customer, nobody mid-payment -
     // shuts itself down after this long. Never runs for LimitReached (someone is still there about
     // to pay) or while in a session. See Setting.AutoShutdownAfterMinutes on the server.
@@ -73,6 +79,8 @@ public class AppController
 
         _autoShutdownTimer = new DispatcherTimer();
         _autoShutdownTimer.Tick += (_, _) => OnAutoShutdownElapsed();
+
+        _gameScreen.ProgramClosed += name => Application.Current.Dispatcher.BeginInvoke(() => ShowProgramClosed(name));
     }
 
     /// <summary>Locks the PC immediately, with or without a server.</summary>
@@ -94,6 +102,17 @@ public class AppController
 
     private void Handle(ClientCommand command)
     {
+        if (_gameScreen.IsRestarting)
+            return; // the server sends it all again when this PC is back
+
+        // A player is about to use this PC, but the whole Windows desktop is still open from a repair. Restart into the game
+        // screen first; the server then sends the session again.
+        if (command.Type is CommandType.StartSession or CommandType.UpdateSession or CommandType.Unlock && _gameScreen.NeedsRestartAfterRepair)
+        {
+            LockAndRestart();
+            return;
+        }
+
         // A manual unlock lasts until the server sends a command that changes what the PC is
         // doing (Lock, Unlock, session...). ApplySettings does not, so it leaves the unlock alone.
         switch (command.Type)
@@ -134,6 +153,8 @@ public class AppController
                         _unlockPasswordHash = _settings.UnlockPasswordHash;
                         UnlockPasswordStore.Save(_unlockPasswordHash);
                     }
+
+                    _gameScreen.ApplySettings(_settings);
                 }
                 RefreshLockWindows();
                 break;
@@ -144,9 +165,14 @@ public class AppController
 
     private void EnterLocked(LockInfo? info)
     {
+        // The next player starts with the club's mouse settings. Not at the cost limit: the same player may go on after paying.
+        if (_gameScreen.IsUsed && info?.LimitReached != true && _state != PcState.Locked)
+            MouseSettings.ResetToSaved();
+
         _state = info?.LimitReached == true ? PcState.LimitReached : PcState.Locked;
         _lastLockInfo = info;
 
+        CloseRepairWindows();
         HideTimerWindow();
         ShowLockWindows();
         UpdateHook();
@@ -158,6 +184,7 @@ public class AppController
         _state = PcState.Free;
 
         CloseUnlockPrompt();
+        CloseRepairWindows();
         HideLockWindows();
         HideTimerWindow();
         UpdateHook();
@@ -196,6 +223,7 @@ public class AppController
         }
 
         CloseUnlockPrompt();
+        CloseRepairWindows();
         HideLockWindows();
         UpdateHook();
         ShowTimerWindow();
@@ -229,6 +257,8 @@ public class AppController
     {
         if (_state is PcState.PrepaySession or PcState.PostpaySession)
             RenderTimer();
+
+        _gameScreen.Tick(_state, isPasswordPromptOpen: _unlockWindow is not null);
 
         // Windows silently removes a low-level keyboard hook whose thread answered too slowly, and nothing tells us.
         // While locked the hook is what blocks Win / Alt+Tab, so it is put in again about every 30 seconds.
@@ -427,19 +457,82 @@ public class AppController
         UpdateAutoShutdownTimer();
 
         ReportRepair(HubMethodNames.ReportManualUnlock);
+
+        _gameScreen.OpenDesktop();
+        if (_gameScreen.IsUsed)
+            ShowChooseGames();
     }
 
     /// <summary>
     /// Staff are done (the hotkey again): lock the PC, no password needed. It goes back to the lock screen it was opened from,
-    /// so a PC that was waiting for payment shows "Limit reached" again.
+    /// so a PC that was waiting for payment shows "Limit reached" again. With the game screen the PC must restart to get rid of
+    /// the Windows desktop, so that is asked first - staff may have an installation running.
     /// </summary>
     private void CloseRepair()
     {
         if (_state != PcState.ManualUnlocked)
             return;
 
+        if (!_gameScreen.NeedsRestartAfterRepair)
+        {
+            EnterLocked(_lastLockInfo);
+            ReportRepair(HubMethodNames.ReportRepairEnded);
+            return;
+        }
+
+        if (_confirmWindow is not null)
+        {
+            _confirmWindow.Activate();
+            return;
+        }
+
+        _confirmWindow = new ConfirmWindow(Strings.Get("CloseRepairTitle"), Strings.Get("CloseRepairMessage"), Strings.Get("CloseRepairOk"));
+        _confirmWindow.Confirmed += LockAndRestart;
+        _confirmWindow.Closed += (_, _) => _confirmWindow = null;
+        _confirmWindow.Show();
+        _confirmWindow.Activate();
+    }
+
+    /// <summary>Lock at once, so nobody uses the open desktop during the seconds until the PC goes down.</summary>
+    private async void LockAndRestart()
+    {
+        var wasRepair = _state == PcState.ManualUnlocked;
         EnterLocked(_lastLockInfo);
-        ReportRepair(HubMethodNames.ReportRepairEnded);
+
+        if (wasRepair)
+        {
+            _repairReports.Enqueue(HubMethodNames.ReportRepairEnded);
+            // The report is lost with the restart, so give it a moment - but never wait for a server that is not there.
+            await Task.WhenAny(SendRepairReportsAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
+        }
+
+        _gameScreen.RestartIntoGameScreen();
+    }
+
+    private void ShowChooseGames()
+    {
+        if (_chooseGamesWindow is not null)
+            return;
+
+        _chooseGamesWindow = new ChooseGamesWindow(_gameScreen.CurrentRules());
+        _chooseGamesWindow.Closed += (_, _) => _chooseGamesWindow = null;
+        _chooseGamesWindow.Show();
+    }
+
+    private void CloseRepairWindows()
+    {
+        _chooseGamesWindow?.Close();
+        _confirmWindow?.Close();
+    }
+
+    /// <summary>Tells the player why a program disappeared; at most every 10 seconds, because a browser is many programs.</summary>
+    private void ShowProgramClosed(string name)
+    {
+        if (IsLocked || _state == PcState.ManualUnlocked || DateTime.UtcNow - _lastClosedNoticeUtc < TimeSpan.FromSeconds(10))
+            return;
+
+        _lastClosedNoticeUtc = DateTime.UtcNow;
+        ShowWarning(Strings.Format("ProgramNotAllowed", name));
     }
 
     private void ReportRepair(string hubMethod)

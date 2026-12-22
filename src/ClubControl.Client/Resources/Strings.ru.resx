@@ -49,4 +49,37 @@
   <data name="WarningCostApproaching" xml:space="preserve">
     <value>Стоимость приближается к максимуму.</value>
   </data>
+  <data name="CloseRepairTitle" xml:space="preserve">
+    <value>Закончить ремонт и перезагрузить?</value>
+  </data>
+  <data name="CloseRepairMessage" xml:space="preserve">
+    <value>ПК сейчас заблокируется и перезагрузится, затем вернётся экран игр. Сначала дождитесь конца установок.</value>
+  </data>
+  <data name="CloseRepairOk" xml:space="preserve">
+    <value>Перезагрузить</value>
+  </data>
+  <data name="ProgramNotAllowed" xml:space="preserve">
+    <value>На этом ПК запрещено: {0}</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="ChooseGamesTitle" xml:space="preserve">
+    <value>Выбор игр</value>
+  </data>
+  <data name="ChooseGamesHint" xml:space="preserve">
+    <value>Отметьте, что игроки видят на экране игр этого ПК, и нажмите «Сохранить».</value>
+  </data>
+  <data name="ChooseGamesAdd" xml:space="preserve">
+    <value>Добавить программу...</value>
+  </data>
+  <data name="ChooseGamesSaved" xml:space="preserve">
+    <value>Сохранено. Игр на экране: {0}</value>
+  </data>
+  <data name="ChooseGamesSaveFailed" xml:space="preserve">
+    <value>Список не сохранён. Подробности в client-log.txt.</value>
+  </data>
+  <data name="ChooseGamesNotAllowed" xml:space="preserve">
+    <value>{0} нельзя добавить: программа в списке запрещённых или это не программа.</value>
+  </data>
 </root>

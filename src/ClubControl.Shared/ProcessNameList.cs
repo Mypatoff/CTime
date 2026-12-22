@@ -19,7 +19,7 @@ public static class ProcessNameList
         "services", "lsass", "lsaiso", "svchost", "dwm", "fontdrvhost", "sihost", "ctfmon",
         "taskhostw", "spoolsv", "conhost", "dllhost", "runtimebroker", "searchindexer",
         "searchui", "searchapp", "shellexperiencehost", "startmenuexperiencehost",
-        "textinputhost", "audiodg", "msmpeng", "securityhealthservice", "clubcontrol.client",
+        "textinputhost", "audiodg", "msmpeng", "securityhealthservice", "clubcontrol.client", "clubcontrol.shell",
     };
 
     /// <summary>

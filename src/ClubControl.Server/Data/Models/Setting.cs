@@ -22,6 +22,9 @@ public class Setting
     public AfterSessionAction AfterSessionAction { get; set; } = AfterSessionAction.CloseProcesses;
     public string ProcessListCsv { get; set; } = "steam.exe";
 
+    /// <summary>More programs to close on PCs with the game screen, on top of the built-in list (<see cref="ProgramRules"/>).</summary>
+    public string BlockedProgramsCsv { get; set; } = "";
+
     /// <summary>
     /// No longer used: PCs no longer unlock themselves after losing the server (replaced by the
     /// unlock hotkey, see <see cref="ClientUnlockPasswordHash"/>). The column is kept so no

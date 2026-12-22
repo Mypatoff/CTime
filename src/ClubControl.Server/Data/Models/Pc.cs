@@ -26,6 +26,9 @@ public class Pc
     public int? TariffId { get; set; }
     public bool Enabled { get; set; } = true;
 
+    /// <summary>Players on this PC get the game screen instead of the Windows desktop (SPEC 7d). Only for networked computers.</summary>
+    public bool GameScreen { get; set; }
+
     public string IpAddress { get; set; } = "";
     public string MacAddress { get; set; } = "";
     public string Hostname { get; set; } = "";

@@ -91,6 +91,57 @@ ended. Staff can use this too. Each ended process gets a line in the event log.
 The gaming PCs need a client build that has this window: use **Update client** once. An older client cannot answer,
 and the window says so.
 
+## Game screen (players see only the games)
+
+Instead of the Windows desktop, players get a screen with the games you chose and a small bar (open windows, volume, mouse,
+keyboard language, clock). Browsers, Windows settings, Task Manager, command windows and folder windows are closed at once, and
+so is every program started from Downloads, the desktop, Documents or a USB stick.
+
+**Turn it on for one PC first:**
+
+1. Update the server, then that PC ("Update client").
+2. On that PC press **Ctrl+Shift+F12**, enter the unlock password, and check that your games have shortcuts on the desktop.
+   Press the keys again to lock it.
+3. On the server: Settings > Computers > tick **Game screen** for that PC > Save. The PC restarts by itself once it has been locked
+   and unused for half a minute (not in the first 3 minutes after the client started). You can also just restart it.
+4. The game screen says that no games are chosen. Press **Ctrl+Shift+F12** and enter the password: the normal Windows desktop opens,
+   and a **Choose games** window. Tick the games, press Save.
+5. Press **Ctrl+Shift+F12** again and choose Restart.
+
+**Repairs, new games, updates:** always through Ctrl+Shift+F12 on that PC. Nothing is blocked while it is open. Finish installations
+before you press the keys again, because the PC restarts.
+
+**Mouse speed for every new player:** set it in the Windows mouse settings during a repair. What a player changes lasts until the PC
+locks.
+
+**Turn it off:** take the tick away. The normal desktop is back after the next restart.
+
+**If a PC only shows a black screen:** wait 30 seconds, the client starts the game screen again. If it stays black, restart the PC. Still
+black: when the lock screen is there, use Ctrl+Shift+F12 and the password, that opens the normal desktop. When there is no lock
+screen either, the client is not running: press Ctrl+Alt+Del > Task Manager > Run new task, run this in one line, then restart:
+`reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f`
+Take the tick away on the server too, or the client turns the game screen on again.
+
+**Know this:** FACEIT and some launchers log in through a browser, so that login does not work on these PCs. Steam's own browser
+keeps working. If the game screen does not work on a PC, it goes back to the normal desktop by itself and writes why to
+`%ProgramData%\ClubControl\client-log.txt`; the admin panel does not show this. The game screen's own log is
+`%LocalAppData%\ClubControl\game-screen-log.txt`.
+
+### Test list for the first PC
+
+- [ ] After the tick the PC restarts once and shows the game screen, not the desktop. No second restart follows.
+- [ ] Steam, a Steam game and CS 1.6 start with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
+- [ ] The bar is hidden in a full-screen game and on the lock screen.
+- [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.
+- [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.
+- [ ] A game that is in a folder on the desktop still runs after it was chosen.
+- [ ] Ctrl+Shift+F12 + password: the real desktop with the taskbar opens, and a browser stays open.
+- [ ] The keys again: the question appears; after Restart the game screen is back.
+- [ ] Start a session on the server while the PC is in Repair: the PC restarts first, then the session runs.
+- [ ] "Update client" with the game screen on: the PC keeps working and the game screen comes back.
+- [ ] Log the Windows account off and on: the game screen and the lock screen come back.
+- [ ] Tick off: the normal desktop is back after a restart. Uninstall during a repair: also after a restart.
+
 ## Building without the setup
 
 ```

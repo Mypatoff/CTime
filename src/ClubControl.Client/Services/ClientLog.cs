@@ -12,7 +12,8 @@ namespace ClubControl.Client.Services;
 /// </summary>
 public static class ClientLog
 {
-    private static readonly string FilePath = Path.Combine(
+    /// <summary>The game screen program writes its own file: it has only the player's rights and may not change the client's.</summary>
+    public static string FilePath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ClubControl", "client-log.txt");
 
     private static readonly object WriteLock = new();

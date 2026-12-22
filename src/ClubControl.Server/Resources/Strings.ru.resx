@@ -993,4 +993,13 @@
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows не дал завершить процесс, или он не закрылся за 5 секунд.</value>
   </data>
+  <data name="LabelBlockedPrograms" xml:space="preserve">
+    <value>Экран игр: закрывать также эти программы, через запятую (браузеры, параметры Windows и командные окна закрываются всегда)</value>
+  </data>
+  <data name="ColumnGameScreen" xml:space="preserve">
+    <value>Экран игр</value>
+  </data>
+  <data name="GameScreenHint" xml:space="preserve">
+    <value>Экран игр: вместо рабочего стола Windows игроки видят только игры, выбранные на этом ПК. ПК один раз перезагрузится, когда будет заблокирован и свободен. Чтобы выбрать игры, нажмите на этом ПК Ctrl+Shift+F12.</value>
+  </data>
 </root>

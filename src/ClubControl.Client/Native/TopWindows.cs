@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace ClubControl.Client.Native;
+
+public readonly record struct TopWindow(IntPtr Handle, int ProcessId, string ClassName, string Title, bool IsMinimized);
+
+/// <summary>Looks at the windows on the screen: which are open, which one covers everything. Also compiled into the game screen program.</summary>
+public static class TopWindows
+{
+    // WPF names its windows "HwndWrapper[<program>;...".
+    private const string GameScreenClass = "HwndWrapper[ClubControl.Shell";
+    private const string ClientClass = "HwndWrapper[ClubControl.Client";
+
+    /// <summary>The normal Windows desktop with its taskbar is there (explorer.exe runs as the shell, not only as a folder window).</summary>
+    public static bool IsDesktopOpen() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
+
+    /// <summary>All visible top-level windows, front to back.</summary>
+    public static List<TopWindow> Visible()
+    {
+        var result = new List<TopWindow>();
+        EnumWindows((hwnd, _) =>
+        {
+            if (IsWindowVisible(hwnd))
+            {
+                GetWindowThreadProcessId(hwnd, out var processId);
+                result.Add(new TopWindow(hwnd, processId, ClassNameOf(hwnd), TitleOf(hwnd), IsIconic(hwnd)));
+            }
+            return true;
+        }, IntPtr.Zero);
+        return result;
+    }
+
+    /// <summary>True when the window in front covers a whole monitor (a game, a video) and is not the desktop itself.</summary>
+    public static bool IsFullScreenProgramInFront()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero)
+            return false;
+
+        var className = ClassNameOf(hwnd);
+        if (className is "Progman" or "WorkerW" or "Shell_TrayWnd" || className.StartsWith(GameScreenClass, StringComparison.Ordinal))
+            return false; // the desktop, the taskbar and the game screen can be "full screen" too
+
+        return CoversMonitor(hwnd);
+    }
+
+    /// <summary>The client's lock screen is showing. Its password window may be in front of it, so all windows are looked at.</summary>
+    public static bool IsLockScreenUp()
+    {
+        foreach (var window in Visible())
+        {
+            if (window.ClassName.StartsWith(ClientClass, StringComparison.Ordinal) && CoversMonitor(window.Handle))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Closes explorer's folder windows the way their X button does. explorer.exe itself is never ended.</summary>
+    public static void CloseFolderWindows(IEnumerable<TopWindow> windows)
+    {
+        foreach (var window in windows)
+        {
+            if (window.ClassName is "CabinetWClass" or "ExploreWClass")
+                PostMessage(window.Handle, WmClose, IntPtr.Zero, IntPtr.Zero);
+        }
+    }
+
+    private static bool CoversMonitor(IntPtr hwnd)
+    {
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        return GetWindowRect(hwnd, out var window)
+            && GetMonitorInfo(MonitorFromWindow(hwnd, 2 /* nearest */), ref info)
+            && window.Left <= info.Monitor.Left && window.Top <= info.Monitor.Top
+            && window.Right >= info.Monitor.Right && window.Bottom >= info.Monitor.Bottom;
+    }
+
+    private static string ClassNameOf(IntPtr hwnd)
+    {
+        var text = new StringBuilder(128);
+        GetClassName(hwnd, text, text.Capacity);
+        return text.ToString();
+    }
+
+    private static string TitleOf(IntPtr hwnd)
+    {
+        var text = new StringBuilder(256);
+        GetWindowText(hwnd, text, text.Capacity);
+        return text.ToString();
+    }
+
+    private const int WmClose = 0x0010;
+
+    private delegate bool EnumWindowsCallback(IntPtr hwnd, IntPtr parameter);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public int Flags; }
+
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr hwnd, out int processId);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string? title);
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(IntPtr hwnd, int message, IntPtr w, IntPtr l);
+}

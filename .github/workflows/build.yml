@@ -39,6 +39,10 @@ jobs:
       - name: Publish client
         run: dotnet publish src/ClubControl.Client/ClubControl.Client.csproj -c Release -r win-x64 --self-contained true -o publish/client
 
+      # Into the client's folder: it uses the same .NET files, and the installer and the update zip take it along from there.
+      - name: Publish game screen
+        run: dotnet publish src/ClubControl.Shell/ClubControl.Shell.csproj -c Release -r win-x64 --self-contained true -o publish/client
+
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 

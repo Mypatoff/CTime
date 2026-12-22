@@ -655,8 +655,11 @@ public class SessionService
             amountOrCost, info.RemainingSeconds, session.IsFree, consumedUzs, capUzs, remainingMoneyUzs, session.Note, session.Extras.Sum(x => x.AmountUzs), at);
     }
 
-    /// <summary>The ApplySettings command carrying the current General settings; sent on connect and whenever settings are saved.</summary>
-    public async Task<ClientCommand> BuildApplySettingsCommandAsync()
+    /// <summary>
+    /// The ApplySettings command carrying the current General settings and this PC's own ones; sent on connect and whenever
+    /// settings are saved.
+    /// </summary>
+    public async Task<ClientCommand> BuildApplySettingsCommandAsync(Pc pc)
     {
         var setting = await SettingsHelper.GetOrCreateAsync(_db);
         return new ClientCommand
@@ -672,7 +675,11 @@ public class SessionService
                 AfterSessionAction = setting.AfterSessionAction,
                 ProcessListCsv = setting.ProcessListCsv,
                 UnlockPasswordHash = setting.ClientUnlockPasswordHash,
-                AutoShutdownAfterMinutes = setting.AutoShutdownAfterMinutes
+                AutoShutdownAfterMinutes = setting.AutoShutdownAfterMinutes,
+                // Not told to a PC that is not set up (yet, or any more): its row starts without the tick, which must not take the
+                // game screen away from a PC that has it.
+                GameScreen = pc.IsConfigured ? pc.GameScreen : null,
+                BlockedProgramsCsv = setting.BlockedProgramsCsv
             }
         };
     }
@@ -680,11 +687,9 @@ public class SessionService
     /// <summary>Pushes the current General settings to every online, configured PC (SPEC section 8).</summary>
     public async Task BroadcastSettingsAsync()
     {
-        var command = await BuildApplySettingsCommandAsync();
-
         var onlinePcs = await _db.Pcs.Where(p => p.IsOnline && p.Number != null).ToListAsync();
         foreach (var pc in onlinePcs)
-            await SendCommandAsync(pc, command);
+            await SendCommandAsync(pc, await BuildApplySettingsCommandAsync(pc));
     }
 
     /// <summary>

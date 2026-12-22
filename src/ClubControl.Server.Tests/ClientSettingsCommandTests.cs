@@ -1,4 +1,5 @@
 using ClubControl.Server.Data;
+using ClubControl.Server.Data.Models;
 using ClubControl.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,37 @@ namespace ClubControl.Server.Tests;
 
 public class ClientSettingsCommandTests : SessionTestBase
 {
+    private Task<Pc> PcAsync(ClubDbContext db) => db.Pcs.SingleAsync(p => p.MachineGuid == Pc1);
+
+    [Fact]
+    public async Task ApplySettingsCommand_CarriesTheGameScreenOfThatPcOnly()
+    {
+        using (var db = NewDb())
+        {
+            (await PcAsync(db)).GameScreen = true;
+            (await SettingsHelper.GetOrCreateAsync(db)).BlockedProgramsCsv = "discord.exe";
+            await db.SaveChangesAsync();
+        }
+
+        using var readDb = NewDb();
+        var other = await readDb.Pcs.SingleAsync(p => p.MachineGuid == Pc2);
+        var mine = (await ServiceFor(readDb).BuildApplySettingsCommandAsync(await PcAsync(readDb))).Settings!;
+
+        Assert.True(mine.GameScreen);
+        Assert.Equal("discord.exe", mine.BlockedProgramsCsv);
+        Assert.False((await ServiceFor(readDb).BuildApplySettingsCommandAsync(other)).Settings!.GameScreen);
+    }
+
+    [Fact]
+    public async Task ApplySettingsCommand_SaysNothingAboutTheGameScreenToAPcThatIsNotSetUp()
+    {
+        using var db = NewDb();
+        var pc = await PcAsync(db);
+        pc.Number = null;
+
+        Assert.Null((await ServiceFor(db).BuildApplySettingsCommandAsync(pc)).Settings!.GameScreen);
+    }
+
     [Fact]
     public async Task ApplySettingsCommand_CarriesTheUnlockPasswordHash()
     {
@@ -17,7 +49,7 @@ public class ClientSettingsCommandTests : SessionTestBase
         }
 
         using var readDb = NewDb();
-        var command = await ServiceFor(readDb).BuildApplySettingsCommandAsync();
+        var command = await ServiceFor(readDb).BuildApplySettingsCommandAsync(await PcAsync(readDb));
 
         Assert.Equal(CommandType.ApplySettings, command.Type);
         Assert.Equal("hash-from-settings", command.Settings!.UnlockPasswordHash);
@@ -66,7 +98,7 @@ public class ClientSettingsCommandTests : SessionTestBase
     public async Task ApplySettingsCommand_WithNoUnlockPasswordSet_HasNoHash()
     {
         using var db = NewDb();
-        var command = await ServiceFor(db).BuildApplySettingsCommandAsync();
+        var command = await ServiceFor(db).BuildApplySettingsCommandAsync(await PcAsync(db));
 
         Assert.Null(command.Settings!.UnlockPasswordHash);
     }

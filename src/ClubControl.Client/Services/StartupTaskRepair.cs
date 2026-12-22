@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Threading.Tasks;
 using ClubControl.Shared;
 
@@ -19,32 +18,17 @@ public static class StartupTaskRepair
     {
         try
         {
-            var script = ClientTaskRepair.BuildScript();
-            var startInfo = new ProcessStartInfo("powershell.exe",
-                $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {ClientTaskRepair.ToEncodedCommand(script)}")
+            if (PowerShellScript.Run(ClientTaskRepair.BuildScript()) is not { } result)
             {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardError = true,
-            };
-
-            using var process = Process.Start(startInfo);
-            if (process is null)
-                return;
-
-            var errors = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(60_000))
-            {
-                process.Kill();
                 ClientLog.Info("StartupTaskRepair", "Timed out; the scheduled task was left as it was.");
                 return;
             }
 
             // Only worth a log line when something happened: this runs on every start.
-            if (process.ExitCode == ClientTaskRepair.ExitCodeUpdated)
+            if (result.ExitCode == ClientTaskRepair.ExitCodeUpdated)
                 ClientLog.Info("StartupTaskRepair", "Scheduled task now re-launches the client every minute.");
-            else if (process.ExitCode != 0)
-                ClientLog.Info("StartupTaskRepair", $"Could not update the scheduled task (exit code {process.ExitCode}): {errors.Result.Trim()}");
+            else if (result.ExitCode != 0)
+                ClientLog.Info("StartupTaskRepair", $"Could not update the scheduled task (exit code {result.ExitCode}): {result.Errors}");
         }
         catch (Exception ex)
         {

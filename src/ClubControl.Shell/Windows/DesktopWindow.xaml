@@ -1,0 +1,63 @@
+<Window x:Class="ClubControl.Shell.Windows.DesktopWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
+        WindowStartupLocation="Manual" FontFamily="Segoe UI" Title="ClubControl">
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#0F1426" Offset="0" />
+            <GradientStop Color="#1D2B54" Offset="1" />
+        </LinearGradientBrush>
+    </Window.Background>
+    <Window.Resources>
+        <Style x:Key="TileStyle" TargetType="Button">
+            <Setter Property="Width" Value="132" />
+            <Setter Property="Height" Value="124" />
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="TileBorder" CornerRadius="10" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TileBorder" Property="Background" Value="#26FFFFFF" />
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="#40FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="Content1" Margin="40,32,40,76">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="ClubNameText" Foreground="#9FB4E8" FontSize="22" FontWeight="SemiBold" Margin="10,0,0,18" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="Games">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource TileStyle}" MouseDoubleClick="OnGameDoubleClick" ToolTip="{Binding Name}">
+                            <StackPanel>
+                                <Image Source="{Binding Icon}" Width="48" Height="48" />
+                                <TextBlock Text="{Binding Caption}" Foreground="White" FontSize="13" Margin="4,10,4,0" MaxHeight="36"
+                                           TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBlock x:Name="MessageText" Grid.Row="1" Foreground="White" FontSize="20" TextAlignment="Center" TextWrapping="Wrap"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="700" IsHitTestVisible="False" />
+    </Grid>
+</Window>

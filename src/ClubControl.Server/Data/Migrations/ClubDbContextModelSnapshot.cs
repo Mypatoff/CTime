@@ -206,6 +206,9 @@ namespace ClubControl.Server.Data.Migrations
                     b.Property<bool>("Enabled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("GameScreen")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Hostname")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -385,6 +388,10 @@ namespace ClubControl.Server.Data.Migrations
 
                     b.Property<bool>("BarEnabled")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("BlockedProgramsCsv")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ClientUnlockPasswordHash")
                         .HasColumnType("TEXT");

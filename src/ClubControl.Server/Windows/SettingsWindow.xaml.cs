@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
         WarningMinutesLabel.Text = Strings.Get("LabelWarningMinutes");
         AfterSessionActionLabel.Text = Strings.Get("LabelAfterSessionAction");
         ProcessListLabel.Text = Strings.Get("LabelProcessList");
+        BlockedProgramsLabel.Text = Strings.Get("LabelBlockedPrograms");
         UnlockPasswordLabel.Text = Strings.Get("LabelUnlockPassword");
         AutoShutdownLabel.Text = Strings.Get("LabelAutoShutdown");
         BarEnabledCheck.Content = Strings.Get("LabelBarEnabled");
@@ -103,6 +104,8 @@ public partial class SettingsWindow : Window
         PcNameColumn.Header = Strings.Get("LabelName");
         TariffColumn.Header = Strings.Get("ColumnTariff");
         EnabledColumn.Header = Strings.Get("ColumnEnabled");
+        GameScreenColumn.Header = Strings.Get("ColumnGameScreen");
+        GameScreenHintText.Text = Strings.Get("GameScreenHint");
         HostnameColumn.Header = Strings.Get("ColumnHostname");
         IpColumn.Header = Strings.Get("ColumnIp");
         MacColumn.Header = Strings.Get("ColumnMac");
@@ -156,6 +159,7 @@ public partial class SettingsWindow : Window
             .First(o => o.Value == _setting.AfterSessionAction);
 
         ProcessListBox.Text = _setting.ProcessListCsv;
+        BlockedProgramsBox.Text = _setting.BlockedProgramsCsv;
         AutoShutdownBox.Text = _setting.AutoShutdownAfterMinutes.ToString();
         BarEnabledCheck.IsChecked = _setting.BarEnabled;
 
@@ -395,6 +399,10 @@ public partial class SettingsWindow : Window
         {
             if (_openedWithNumbers.TryGetValue(pc.Id, out var originalNumber) && originalNumber.HasValue && !pc.Number.HasValue)
                 pc.AuthTokenHash = null;
+
+            // Only a computer with a client can show it.
+            if (pc.IsManual || pc.Kind != ResourceKind.Computer)
+                pc.GameScreen = false;
         }
 
         _setting.ClubName = ClubNameBox.Text;
@@ -406,6 +414,7 @@ public partial class SettingsWindow : Window
         _setting.WarningMinutes2 = ParseInt(WarningMinutes2Box.Text, _setting.WarningMinutes2);
         _setting.AfterSessionAction = ((ComboOption<AfterSessionAction>)AfterSessionActionCombo.SelectedItem!).Value;
         _setting.ProcessListCsv = ProcessListBox.Text;
+        _setting.BlockedProgramsCsv = BlockedProgramsBox.Text.Trim();
 
         // Empty box = keep the current unlock password; typing one replaces it.
         if (!string.IsNullOrWhiteSpace(UnlockPasswordBox.Password))

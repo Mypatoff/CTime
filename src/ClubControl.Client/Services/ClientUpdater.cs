@@ -88,12 +88,15 @@ public static class ClientUpdater
             var scriptPath = Path.Combine(tempDir, "ClubControl.Client.Update.ps1");
             await File.WriteAllTextAsync(scriptPath, ClientUpdateScript.Build(
                 Environment.ProcessId, sourceDir, extractDir, installDir, exeName, backupDir, ClientUpdateScript.HealthMarkerPath,
-                singleInstanceMutexName: ClientUpdateScript.ClientSingleInstanceMutexName));
+                singleInstanceMutexName: ClientUpdateScript.ClientSingleInstanceMutexName,
+                companionProcess: Path.GetFileNameWithoutExtension(ShellCommand.ExeName)));
 
             Process.Start(new ProcessStartInfo("powershell.exe",
                 $"-WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"")
             {
                 UseShellExecute = false,
+                // No window at all, not even for a moment: with the game screen on, the client closes PowerShell windows it sees.
+                CreateNoWindow = true,
             });
 
             // Must come after Process.Start, not before - the script's very first step is waiting

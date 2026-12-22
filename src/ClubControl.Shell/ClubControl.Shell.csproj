@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The game screen: what players see instead of the Windows desktop. Published into the client's folder, next to
+       ClubControl.Client.exe, so the installer, the update zip and "Update client" carry it along without extra steps. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>ClubControl.Shell</RootNamespace>
+    <ApplicationIcon>..\..\assets\ClubControl.ico</ApplicationIcon>
+    <Product>ClubControl</Product>
+    <SatelliteResourceLanguages>en;ru;uz</SatelliteResourceLanguages>
+    <AssemblyTitle>ClubControl Game Screen</AssemblyTitle>
+  </PropertyGroup>
+
+  <!-- Small helpers both programs need. They call Windows, so they cannot live in ClubControl.Shared. -->
+  <ItemGroup>
+    <Compile Include="..\ClubControl.Client\Native\GameScreenSignal.cs" Link="FromClient\GameScreenSignal.cs" />
+    <Compile Include="..\ClubControl.Client\Native\MouseSettings.cs" Link="FromClient\MouseSettings.cs" />
+    <Compile Include="..\ClubControl.Client\Native\ShortcutTarget.cs" Link="FromClient\ShortcutTarget.cs" />
+    <Compile Include="..\ClubControl.Client\Native\TopWindows.cs" Link="FromClient\TopWindows.cs" />
+    <Compile Include="..\ClubControl.Client\Services\ClientLog.cs" Link="FromClient\ClientLog.cs" />
+    <Compile Include="..\ClubControl.Client\Services\GameScreenStore.cs" Link="FromClient\GameScreenStore.cs" />
+    <Compile Include="..\ClubControl.Client\Services\IconLoader.cs" Link="FromClient\IconLoader.cs" />
+  </ItemGroup>
+
+  <!-- Gives a PC its normal desktop back; run by the uninstaller, or by hand. Lands in the client's folder too. -->
+  <ItemGroup>
+    <None Include="..\..\scripts\remove-game-screen.ps1" Link="remove-game-screen.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClubControl.Shared\ClubControl.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

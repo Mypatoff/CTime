@@ -49,4 +49,37 @@
   <data name="WarningCostApproaching" xml:space="preserve">
     <value>Narx maksimal chegaraga yaqinlashmoqda.</value>
   </data>
+  <data name="CloseRepairTitle" xml:space="preserve">
+    <value>Ta'mirlashni tugatib, qayta yuklansinmi?</value>
+  </data>
+  <data name="CloseRepairMessage" xml:space="preserve">
+    <value>Kompyuter hozir bloklanadi va qayta yuklanadi, keyin o'yinlar ekrani qaytadi. Avval o'rnatishlar tugashini kuting.</value>
+  </data>
+  <data name="CloseRepairOk" xml:space="preserve">
+    <value>Qayta yuklash</value>
+  </data>
+  <data name="ProgramNotAllowed" xml:space="preserve">
+    <value>Bu kompyuterda ruxsat berilmagan: {0}</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Saqlash</value>
+  </data>
+  <data name="ChooseGamesTitle" xml:space="preserve">
+    <value>O'yinlarni tanlash</value>
+  </data>
+  <data name="ChooseGamesHint" xml:space="preserve">
+    <value>O'yinchilar bu kompyuterda nimani ko'rishini belgilang va «Saqlash»ni bosing.</value>
+  </data>
+  <data name="ChooseGamesAdd" xml:space="preserve">
+    <value>Dastur qo'shish...</value>
+  </data>
+  <data name="ChooseGamesSaved" xml:space="preserve">
+    <value>Saqlandi. Ekrandagi o'yinlar: {0}</value>
+  </data>
+  <data name="ChooseGamesSaveFailed" xml:space="preserve">
+    <value>Ro'yxat saqlanmadi. Tafsilotlar client-log.txt faylida.</value>
+  </data>
+  <data name="ChooseGamesNotAllowed" xml:space="preserve">
+    <value>{0} qo'shilmaydi: u taqiqlangan dasturlar ro'yxatida yoki dastur emas.</value>
+  </data>
 </root>

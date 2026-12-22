@@ -32,6 +32,9 @@ dotnet publish src/ClubControl.Server/ClubControl.Server.csproj -c Release -r wi
 if ($LASTEXITCODE -ne 0) { throw "Server publish failed." }
 dotnet publish src/ClubControl.Client/ClubControl.Client.csproj -c Release -r win-x64 --self-contained true -o publish/client
 if ($LASTEXITCODE -ne 0) { throw "Client publish failed." }
+# Into the same folder: the game screen uses the same .NET files as the client, so it adds almost nothing to the size.
+dotnet publish src/ClubControl.Shell/ClubControl.Shell.csproj -c Release -r win-x64 --self-contained true -o publish/client
+if ($LASTEXITCODE -ne 0) { throw "Game screen publish failed." }
 
 & $InnoCompiler "/DAppVersion=$Version" "installer\ClubControl.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed." }

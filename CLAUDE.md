@@ -9,6 +9,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - ClubControl.Shared: DTOs, enums, contracts, constants
 - ClubControl.Server: server + admin panel (tray app)
 - ClubControl.Client: lock screen + timer on gaming PCs
+- ClubControl.Shell: the game screen players see instead of the Windows desktop (only on PCs where it is ticked)
 - ClubControl.Tests: billing maths and other cross-platform tests
 - ClubControl.Server.Tests: SessionService tests on a real in-memory SQLite database (Windows only, references Server)
 
@@ -27,7 +28,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 
 ## Dev environment
 - ClubControl.Shared and ClubControl.Tests are plain .NET - they build and run anywhere (Linux, Windows, mac).
-- ClubControl.Server and ClubControl.Client target net8.0-windows (UseWPF/UseWindowsForms) and can
+- ClubControl.Server, ClubControl.Client and ClubControl.Shell target net8.0-windows (UseWPF/UseWindowsForms) and can
   only be built, run, or EF-migrated **on Windows**. There is no cross-platform workload for this -
   WPF/WinForms require the actual Windows SDK installer, not an addable `dotnet workload`. On a
   non-Windows box, changes to these two projects can only be reviewed by reading, not compiled or
@@ -367,7 +368,17 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Checked on Linux: `ClubControl.Tests` 268 pass; Client and Server compile against the WPF reference assemblies with XAML stubs;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 200 pass; the real `ServerConnection` against an old and a new hub.
       NOT checked on Windows: the hotkey itself - unlock a PC, press it again (also hold it), and look at the card.
-- [ ] **Game screen (replaces explorer.exe for players), waiting for a test.** Before it is built, `scripts/game-screen-test/` (double-click the
-      `.bat` as the players' account on one Windows 11 PC) shows whether the per-account `Shell` value works and which games start
-      without explorer. It sets the value for one restart only and removes it again as its first step; the report is
-      `game-screen-test.txt` on that desktop. Only its PowerShell syntax was checked so far.
+- [ ] **Game screen instead of explorer.exe** (SPEC 7d; branch `game-screen`, not merged): written completely, NOT yet run on Windows. The
+      owner chose to test when it was finished instead of running `scripts/game-screen-test/` first (that kit still works on its own).
+      New program `ClubControl.Shell` (published into the client's folder; shares source files with the client by link), rules in
+      Shared (`GameScreenPlan`, `ProgramRules`, `ShellCommand`, `GameEntries`, `GameScreenConfig`, `NormalRightsTask`), client side in
+      `GameScreen` (on/off, keep alive, repair desktop), `ProgramBlocker`, `ChooseGamesWindow`. Server: `Pc.GameScreen` tick,
+      `Setting.BlockedProgramsCsv`, migration `AddGameScreen`, `ClientSettingsDto.GameScreen` (null = not told: leave the PC as it is).
+      Remember when changing it: (1) the client runs with the highest rights, so it must never start a game, the game screen or explorer
+      directly - only through `NormalRights` (a "Limited" scheduled task with normal priority); (2) our own PowerShell runs without a window,
+      because PowerShell windows are closed on these PCs; (3) the update script ends the game screen with taskkill (exit code 1), since
+      Windows starts a shell again that ended with another code; (4) the `Shell` value is removed only while the repair desktop opens,
+      and put back as soon as the taskbar is there. Checked on Linux: `ClubControl.Tests` 336 pass; `ClubControl.Server.Tests` (minus
+      WPF-only `PcRowBindingTests`) 203 pass, incl. the migration; Client, Server and Shell compile against the WPF reference assemblies
+      with XAML stubs. NOT checked: the real XAML compile, the installer and its uninstall step, and everything Windows does with it -
+      README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).

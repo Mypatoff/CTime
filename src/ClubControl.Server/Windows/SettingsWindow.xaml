@@ -42,6 +42,9 @@
                     <TextBlock x:Name="ProcessListLabel" Margin="0,0,0,2" />
                     <TextBox x:Name="ProcessListBox" Margin="0,0,0,10" />
 
+                    <TextBlock x:Name="BlockedProgramsLabel" Margin="0,0,0,2" TextWrapping="Wrap" />
+                    <TextBox x:Name="BlockedProgramsBox" Margin="0,0,0,10" />
+
                     <TextBlock x:Name="UnlockPasswordLabel" Margin="0,0,0,2" TextWrapping="Wrap" />
                     <PasswordBox x:Name="UnlockPasswordBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,10" />
 
@@ -84,6 +87,7 @@
             <TabItem x:Name="ComputersTab">
                 <DockPanel Margin="12">
                     <TextBlock x:Name="ComputersHintText" DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" />
+                    <TextBlock x:Name="GameScreenHintText" DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" />
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button x:Name="AddComputerButton" Margin="0,0,8,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnAddComputer" />
                         <Button x:Name="AddOtherButton" Margin="0,0,8,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnAddOther" />
@@ -97,6 +101,7 @@
                             <DataGridComboBoxColumn x:Name="TariffColumn" SelectedValueBinding="{Binding TariffId}"
                                                      DisplayMemberPath="Name" SelectedValuePath="Id" Width="120" />
                             <DataGridCheckBoxColumn x:Name="EnabledColumn" Binding="{Binding Enabled}" Width="60" />
+                            <DataGridCheckBoxColumn x:Name="GameScreenColumn" Binding="{Binding GameScreen}" Width="90" />
                             <DataGridTextColumn x:Name="HostnameColumn" Binding="{Binding Hostname}" Width="130" IsReadOnly="True" />
                             <DataGridTextColumn x:Name="IpColumn" Binding="{Binding IpAddress}" Width="100" IsReadOnly="True" />
                             <DataGridTextColumn x:Name="MacColumn" Binding="{Binding MacAddress}" Width="120" IsReadOnly="True" />

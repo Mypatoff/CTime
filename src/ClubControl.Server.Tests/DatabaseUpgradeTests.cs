@@ -32,6 +32,9 @@ public class DatabaseUpgradeTests : IDisposable
     // The last schema before the staff account (AddStaffAccount).
     private const string BeforeStaffAccountMigration = "20261214131514_RemoveLauncherMode";
 
+    // The last schema before the game screen (AddGameScreen).
+    private const string BeforeGameScreenMigration = "20261215120000_AddStaffAccount";
+
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly string _backupDirectory = Path.Combine(Path.GetTempPath(), "clubcontrol-upgrade-" + Guid.NewGuid());
 
@@ -277,6 +280,34 @@ public class DatabaseUpgradeTests : IDisposable
         Assert.Equal("", setting.StaffLogin);
         Assert.Null(setting.StaffPasswordHash);
         Assert.False(StaffAccount.Exists(setting.StaffLogin, setting.StaffPasswordHash)); // the login window asks only the password
+    }
+
+    [Fact]
+    public async Task After_the_upgrade_no_PC_has_the_game_screen_until_the_admin_ticks_it()
+    {
+        using (var old = NewDb())
+            await old.GetService<IMigrator>().MigrateAsync(BeforeGameScreenMigration);
+
+        InsertEmptySettingsRow();
+        Exec("INSERT INTO Pcs (MachineGuid, Kind, IsManual, Number, Name, Enabled, IpAddress, MacAddress, Hostname, State, IsOnline, LastHeartbeatUtc) " +
+             "VALUES ('A1B2C3D4-0000-0000-0000-000000000005', 0, 0, 5, '', 1, '', '', 'pc5', 0, 0, '2026-12-01 10:00:00')");
+
+        using (var db = NewDb())
+            await DatabaseUpgrade.MigrateAsync(db, _backupDirectory);
+
+        using (var upgraded = NewDb())
+        {
+            var pc = await upgraded.Pcs.SingleAsync();
+            Assert.Equal(5, pc.Number);
+            Assert.False(pc.GameScreen);
+            Assert.Equal("", (await SettingsHelper.GetOrCreateAsync(upgraded)).BlockedProgramsCsv);
+
+            pc.GameScreen = true;
+            await upgraded.SaveChangesAsync();
+        }
+
+        using var reread = NewDb();
+        Assert.True((await reread.Pcs.SingleAsync()).GameScreen);
     }
 
     [Fact]

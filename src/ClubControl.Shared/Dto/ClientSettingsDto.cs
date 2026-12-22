@@ -23,4 +23,13 @@ public class ClientSettingsDto
     // hasn't synced real settings yet (e.g. still searching for the server at boot) must never
     // shut itself down on a stale/default value. 0 means disabled.
     public int AutoShutdownAfterMinutes { get; set; } = 0;
+
+    /// <summary>
+    /// This PC's "Game screen" tick (Pc.GameScreen): the game screen instead of the Windows desktop. Null = the server did not
+    /// say (an older server, or a PC that is not set up yet), and then the client leaves the PC as it is.
+    /// </summary>
+    public bool? GameScreen { get; set; }
+
+    /// <summary>More programs to close on a PC with the game screen, on top of the built-in list (see ProgramRules).</summary>
+    public string BlockedProgramsCsv { get; set; } = "";
 }

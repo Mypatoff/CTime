@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoGames" xml:space="preserve">
+    <value>No games have been chosen for this PC yet. Staff: press Ctrl+Shift+F12 on the lock screen, then choose the games.</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting...</value>
+  </data>
+  <data name="StartFailed" xml:space="preserve">
+    <value>Could not start</value>
+  </data>
+  <data name="OpeningDesktop" xml:space="preserve">
+    <value>Opening the Windows desktop...</value>
+  </data>
+  <data name="DesktopFailed" xml:space="preserve">
+    <value>The Windows desktop did not open. Press Ctrl+Shift+F12 to restart the PC.</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="MouseSpeed" xml:space="preserve">
+    <value>Mouse speed</value>
+  </data>
+  <data name="MouseAcceleration" xml:space="preserve">
+    <value>Mouse acceleration</value>
+  </data>
+  <data name="KeyboardLanguage" xml:space="preserve">
+    <value>Keyboard language</value>
+  </data>
+</root>

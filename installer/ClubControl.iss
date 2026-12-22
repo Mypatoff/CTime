@@ -67,6 +67,7 @@ english.NameDescription=The admin panel shows this name until the PC is given a 
 english.NameLabel=Short name, for example no23 (leave empty to keep the current name, or the Windows computer name if there is none):
 english.NameTooLong=The name is too long (at most %1 characters).
 english.NameQuote=The name must not contain a double quote (").
+english.GameScreenLeft=The normal Windows desktop could not be restored for every account on this PC. Before you restart, remove the value "Shell" under HKEY_CURRENT_USER\Software\Microsoft\Windows NT\CurrentVersion\Winlogon in the players' account.
 english.TaskFailed=The client could not be set to start automatically (error %1). Create the task by hand with scripts\install-client.ps1.
 russian.TypeServer=Сервер - компьютер администратора (панель, оплата, отчёты)
 russian.TypeClient=Клиент - игровой компьютер (экран блокировки и таймер)
@@ -87,6 +88,7 @@ russian.NameDescription=Панель администратора показыв
 russian.NameLabel=Короткое имя, например no23 (оставьте пустым, чтобы сохранить текущее имя или, если его нет, имя компьютера в Windows):
 russian.NameTooLong=Имя слишком длинное (не более %1 символов).
 russian.NameQuote=Имя не должно содержать двойную кавычку (").
+russian.GameScreenLeft=Не удалось вернуть обычный рабочий стол Windows для всех учётных записей этого ПК. До перезагрузки удалите параметр «Shell» в HKEY_CURRENT_USER\Software\Microsoft\Windows NT\CurrentVersion\Winlogon в учётной записи игроков.
 russian.TaskFailed=Не удалось настроить автозапуск клиента (ошибка %1). Создайте задачу вручную: scripts\install-client.ps1.
 
 [Types]
@@ -255,7 +257,7 @@ begin
   Dir := ExpandConstant('{app}');
   StringChangeEx(Dir, '''', '''''', True);
   RunHidden(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -Command "Get-Process -Name ''ClubControl.Client'',''ClubControl.Server'' -ErrorAction SilentlyContinue | ' +
+    '-NoProfile -NonInteractive -Command "Get-Process -Name ''ClubControl.Client'',''ClubControl.Shell'',''ClubControl.Server'' -ErrorAction SilentlyContinue | ' +
     'Where-Object { $_.Path -like ''' + Dir + '\*'' } | Stop-Process -Force"');
 end;
 
@@ -355,7 +357,16 @@ begin
     // backups, logs) is deliberately left alone.
     StopRunningApps;
     if FileExists(ExpandConstant('{app}\Client\ClubControl.Client.exe')) then
+    begin
       RunHidden(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "' + ClientTaskName + '" /F');
+      // Before any file is deleted: an account that still starts ClubControl.Shell.exe instead of explorer.exe would get a black
+      // screen at its next logon.
+      if FileExists(ExpandConstant('{app}\Client\remove-game-screen.ps1')) then
+        if RunHidden(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+          '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\Client\remove-game-screen.ps1') + '"') <> 0 then
+          if not UninstallSilent then
+            MsgBox(CustomMessage('GameScreenLeft'), mbError, MB_OK);
+    end;
     // The firewall rules belong to the server install only.
     if FileExists(ExpandConstant('{app}\Server\ClubControl.Server.exe')) then
     begin

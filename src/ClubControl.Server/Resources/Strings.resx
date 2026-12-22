@@ -993,4 +993,13 @@ Mark it as paid?</value>
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows did not let the process be ended, or it did not close within 5 seconds.</value>
   </data>
+  <data name="LabelBlockedPrograms" xml:space="preserve">
+    <value>Game screen: also close these programs, separated by commas (browsers, Windows settings and command windows are always closed)</value>
+  </data>
+  <data name="ColumnGameScreen" xml:space="preserve">
+    <value>Game screen</value>
+  </data>
+  <data name="GameScreenHint" xml:space="preserve">
+    <value>Game screen: players see only the games chosen on that PC instead of the Windows desktop. The PC restarts once when it is locked and idle. To choose the games, press Ctrl+Shift+F12 on that PC.</value>
+  </data>
 </root>

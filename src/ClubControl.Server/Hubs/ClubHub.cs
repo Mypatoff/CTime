@@ -155,7 +155,7 @@ public class ClubHub : Hub
         {
             // Settings first: they carry the unlock-password hash the client caches for offline use,
             // and a freshly booted client otherwise only has built-in defaults until the admin saves Settings.
-            await Clients.Caller.SendAsync(HubMethodNames.ReceiveCommand, await _sessionService.BuildApplySettingsCommandAsync());
+            await Clients.Caller.SendAsync(HubMethodNames.ReceiveCommand, await _sessionService.BuildApplySettingsCommandAsync(pc));
 
             var command = await _sessionService.BuildCurrentCommandAsync(pc);
             if (command is not null)
