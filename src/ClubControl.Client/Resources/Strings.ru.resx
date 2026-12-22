@@ -82,6 +82,12 @@
   <data name="ChooseGamesTitle" xml:space="preserve">
     <value>Выбор игр</value>
   </data>
+  <data name="ChooseGamesHintAutomatic" xml:space="preserve">
+    <value>Игроки видят игры с рабочего стола. Чтобы выбрать самим, отметьте нужное и нажмите «Сохранить».</value>
+  </data>
+  <data name="ChooseGamesSavedNone" xml:space="preserve">
+    <value>Ничего не отмечено: игроки видят игры с рабочего стола.</value>
+  </data>
   <data name="ChooseGamesHint" xml:space="preserve">
     <value>Отметьте, что игроки видят на экране игр этого ПК, и нажмите «Сохранить».</value>
   </data>

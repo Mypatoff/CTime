@@ -384,7 +384,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (`UpdateSession`) and that must not end the repair. (6) Closing a repair does not restart the PC (`GameScreen.ReturnAsync`): Shell value back first,
       programs staff opened are ended (`RepairPrograms`), explorer is asked to close (Restart Manager, then the undocumented Exit Explorer
       message), the game screen starts; only if that fails the PC restarts (asked first when a session runs). A player who comes meanwhile
-      waits behind the lock screen (`AppController._waitingPlayer`). Checked on Linux: `ClubControl.Tests` 348 pass;
+      waits behind the lock screen (`AppController._waitingPlayer`). (7) Until staff save a choice the
+      games come from the desktop shortcuts (`GameScreen.FollowDesktop`, `GameScreenConfig.GamesFromDesktop`); that list must stay stricter
+      than what staff may choose, or a player could make a download a "game". Checked on Linux: `ClubControl.Tests` 357 pass;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
       everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
       during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).

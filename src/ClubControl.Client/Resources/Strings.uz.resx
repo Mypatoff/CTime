@@ -82,6 +82,12 @@
   <data name="ChooseGamesTitle" xml:space="preserve">
     <value>O'yinlarni tanlash</value>
   </data>
+  <data name="ChooseGamesHintAutomatic" xml:space="preserve">
+    <value>O'yinchilar ish stolidagi o'yinlarni ko'radi. O'zingiz tanlash uchun keraklisini belgilang va «Saqlash»ni bosing.</value>
+  </data>
+  <data name="ChooseGamesSavedNone" xml:space="preserve">
+    <value>Hech narsa belgilanmagan: o'yinchilar ish stolidagi o'yinlarni ko'radi.</value>
+  </data>
   <data name="ChooseGamesHint" xml:space="preserve">
     <value>O'yinchilar bu kompyuterda nimani ko'rishini belgilang va «Saqlash»ni bosing.</value>
   </data>

@@ -104,9 +104,12 @@ so is every program started from Downloads, the desktop, Documents or a USB stic
    Press the keys again to lock it.
 3. On the server: Settings > Computers > tick **Game screen** for that PC > Save. The PC restarts by itself once it has been locked
    and unused for half a minute (not in the first 3 minutes after the client started). You can also just restart it.
-4. The game screen says that no games are chosen. Press **Ctrl+Shift+F12** and enter the password: the normal Windows desktop opens,
-   and a **Choose games** window. Tick the games, press Save.
-5. Press **Ctrl+Shift+F12** again and choose Close repair. The game screen is back after a few seconds.
+4. The game screen shows the games that have a shortcut on the desktop. Browsers, Windows' own programs and anything stored in Downloads,
+   Documents or on the desktop itself are left out. If that is right, you are done; a game you install later appears by itself too.
+5. To decide yourself (hide AnyDesk, or add a game that lies in a folder on the desktop): press **Ctrl+Shift+F12** and enter the password.
+   The normal Windows desktop opens, and a **Choose games** window. Tick the games, press Save. From then on only your choice counts;
+   save with nothing ticked to follow the desktop again.
+6. Press **Ctrl+Shift+F12** again and choose Close repair. The game screen is back after a few seconds.
 
 **Repairs, new games, updates:** always through Ctrl+Shift+F12 on that PC, on the lock screen or while a player's session is running. The
 session is not touched: its time and price go on as usual. Closing the repair closes the Windows desktop and the programs you opened; the player's
@@ -132,6 +135,7 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 ### Test list for the first PC
 
 - [ ] After the tick the PC restarts once and shows the game screen, not the desktop. No second restart follows.
+- [ ] The games from the desktop are there by themselves, with icons; no browser, no Windows programs.
 - [ ] Steam, a Steam game and CS 1.6 start with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
 - [ ] The bar is hidden in a full-screen game and on the lock screen.
 - [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.

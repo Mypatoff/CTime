@@ -90,4 +90,16 @@ public class ProgramRulesTests
     [InlineData(@"C:\Windows\explorer.exe", false)]
     public void Only_programs_that_may_run_can_be_chosen(string path, bool expected) =>
         Assert.Equal(expected, Rules().CanBeChosen(path));
+
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\Steam\steam.exe", true)]
+    [InlineData(@"D:\Games\CS 1.6\hl.exe", true)]
+    [InlineData(@"C:\Program Files\Google\Chrome\Application\chrome.exe", false)]
+    [InlineData(@"C:\Windows\explorer.exe", false)]
+    [InlineData(@"C:\Windows\System32\notepad.exe", false)]
+    [InlineData(@"C:\Users\club\Downloads\virus.exe", false)]    // a player made a shortcut to a download
+    [InlineData(@"C:\Users\club\Desktop\CS 1.6\hl.exe", false)] // only staff can allow that one
+    [InlineData(@"E:\game.exe", false)]
+    public void Only_installed_programs_get_on_the_game_screen_by_themselves(string path, bool expected) =>
+        Assert.Equal(expected, Rules().CanShowByItself(path, @"C:\Windows"));
 }

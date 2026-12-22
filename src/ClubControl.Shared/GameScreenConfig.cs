@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ClubControl.Shared;
 
@@ -10,8 +11,18 @@ public sealed class GameScreenConfig
 {
     public const string FileName = "game-screen.json";
 
-    /// <summary>Shortcuts or programs staff chose in "Choose games" (full paths). Empty = nothing chosen yet.</summary>
+    /// <summary>The shortcuts or programs on the game screen (full paths).</summary>
     public List<string> Games { get; set; } = new();
+
+    /// <summary><see cref="Games"/> was filled from the desktop by the client, not chosen by staff.</summary>
+    public bool GamesFromDesktop { get; set; }
+
+    /// <summary>
+    /// Staff saved a choice in "Choose games". Until then, and again after saving an empty choice, the game screen follows the
+    /// shortcuts on the desktop.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsChosenByStaff => Games.Count > 0 && !GamesFromDesktop;
 
     /// <summary>Extra program names to close, from the server's Settings ("discord.exe, notepad.exe").</summary>
     public string BlockedProgramsCsv { get; set; } = "";

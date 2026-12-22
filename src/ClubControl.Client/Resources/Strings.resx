@@ -82,6 +82,12 @@
   <data name="ChooseGamesTitle" xml:space="preserve">
     <value>Choose games</value>
   </data>
+  <data name="ChooseGamesHintAutomatic" xml:space="preserve">
+    <value>Players see the games from the desktop. To decide yourself, tick what they see and press Save.</value>
+  </data>
+  <data name="ChooseGamesSavedNone" xml:space="preserve">
+    <value>Nothing is ticked: players see the games from the desktop.</value>
+  </data>
   <data name="ChooseGamesHint" xml:space="preserve">
     <value>Tick what players see on the game screen of this PC, then press Save.</value>
   </data>

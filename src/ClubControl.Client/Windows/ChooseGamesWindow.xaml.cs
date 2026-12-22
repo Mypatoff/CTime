@@ -24,7 +24,7 @@ public partial class ChooseGamesWindow : Window
         _rules = rules;
 
         Title = Strings.Get("ChooseGamesTitle");
-        HintText.Text = Strings.Get("ChooseGamesHint");
+        HintText.Text = Strings.Get(GameScreenStore.Load().IsChosenByStaff ? "ChooseGamesHint" : "ChooseGamesHintAutomatic");
         AddButton.Content = Strings.Get("ChooseGamesAdd");
         SaveButton.Content = Strings.Get("Save");
 
@@ -41,7 +41,7 @@ public partial class ChooseGamesWindow : Window
         var chosen = GameScreenStore.Load().Games;
         var found = GameScanner.Scan(_rules);
 
-        // Nothing chosen yet: suggest what is on the desktop, because that is what players had until now.
+        // Nothing on the game screen yet: suggest what is on the desktop, because that is what players had until now.
         foreach (var game in found)
             AddRow(game.Name, game.Path, chosen.Count == 0 ? game.OnDesktop : chosen.Contains(game.Path, StringComparer.OrdinalIgnoreCase));
 
@@ -100,8 +100,14 @@ public partial class ChooseGamesWindow : Window
     private void OnSave(object sender, RoutedEventArgs e)
     {
         var games = _boxes.Where(box => box.Value.IsChecked == true).Select(box => box.Key).ToList();
-        StatusText.Text = GameScreenStore.Update(config => config.Games = games)
-            ? Strings.Format("ChooseGamesSaved", games.Count)
-            : Strings.Get("ChooseGamesSaveFailed");
+        var saved = GameScreenStore.Update(config =>
+        {
+            config.Games = games;
+            config.GamesFromDesktop = false;
+        });
+
+        StatusText.Text = !saved ? Strings.Get("ChooseGamesSaveFailed")
+            : games.Count == 0 ? Strings.Get("ChooseGamesSavedNone")
+            : Strings.Format("ChooseGamesSaved", games.Count);
     }
 }

@@ -103,6 +103,8 @@ public sealed class GameScreen
             return;
 
         _wanted = settings.GameScreen;
+        if (_wanted == true)
+            FollowDesktop();
         if (_wanted == false && _gaveUp)
         {
             // Turning it off and on again is how the admin says "try once more".
@@ -313,6 +315,7 @@ public sealed class GameScreen
             await WaitForAsync(() => _openingDesktop is null, TimeSpan.FromSeconds(65));
 
             PutShellBack(); // first: if anything goes wrong from here on, a restart brings the game screen back
+            FollowDesktop(); // staff may have installed a game
             await Task.Run(() => RepairPrograms.Close(_repairStartedUtc));
             await WindowsDesktop.AskToCloseAsync();
 
@@ -401,6 +404,27 @@ public sealed class GameScreen
         }
 
         return _rules;
+    }
+
+    /// <summary>As long as staff have not chosen games, the game screen shows the ones with a shortcut on the desktop.</summary>
+    private void FollowDesktop()
+    {
+        if (GameScreenStore.Load().IsChosenByStaff)
+            return;
+
+        try
+        {
+            var games = GameScanner.OnDesktop(CurrentRules());
+            GameScreenStore.Update(config =>
+            {
+                config.Games = games;
+                config.GamesFromDesktop = true;
+            });
+        }
+        catch (Exception ex)
+        {
+            ClientLog.ErrorThrottled("GameScreen.FollowDesktop", ex);
+        }
     }
 
     private static IEnumerable<string> PlayerFolders()

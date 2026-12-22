@@ -12,13 +12,28 @@ public static class GameScanner
 {
     public static List<GameEntry> Scan(ProgramRules rules)
     {
-        var desktop = Files(Environment.SpecialFolder.CommonDesktopDirectory, recursive: false)
-            .Concat(Files(Environment.SpecialFolder.DesktopDirectory, recursive: false));
         var startMenu = Files(Environment.SpecialFolder.CommonPrograms, recursive: true)
             .Concat(Files(Environment.SpecialFolder.Programs, recursive: true));
 
-        return GameEntries.Build(desktop, startMenu).Where(entry => CanBeChosen(entry.Path, rules)).ToList();
+        return GameEntries.Build(DesktopFiles(), startMenu).Where(entry => CanBeChosen(entry.Path, rules)).ToList();
     }
+
+    /// <summary>What the game screen shows as long as staff have not chosen: the games with a shortcut on the desktop.</summary>
+    public static List<string> OnDesktop(ProgramRules rules)
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+        return GameEntries.Build(DesktopFiles(), Array.Empty<string>())
+            .Select(entry => entry.Path)
+            .Where(path => ShortcutTarget.ProgramOf(path) is { } program
+                ? rules.CanShowByItself(program, windows)
+                : CanBeChosen(path, rules)) // a Steam link
+            .ToList();
+    }
+
+    private static IEnumerable<string> DesktopFiles() =>
+        Files(Environment.SpecialFolder.CommonDesktopDirectory, recursive: false)
+            .Concat(Files(Environment.SpecialFolder.DesktopDirectory, recursive: false));
 
     /// <summary>False for something that would be closed right after it starts (a browser, Windows settings, a link to a web page).</summary>
     public static bool CanBeChosen(string path, ProgramRules rules)

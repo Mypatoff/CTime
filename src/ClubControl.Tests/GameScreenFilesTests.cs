@@ -44,6 +44,18 @@ public class GameScreenFilesTests
     }
 
     [Fact]
+    public void The_desktop_is_followed_until_staff_save_a_choice()
+    {
+        Assert.False(new GameScreenConfig().IsChosenByStaff);
+
+        var fromDesktop = GameScreenConfig.Parse(new GameScreenConfig { Games = { @"C:\a.lnk" }, GamesFromDesktop = true }.ToJson());
+        Assert.False(fromDesktop.IsChosenByStaff);
+
+        // Also a list saved by the first test version, which did not know GamesFromDesktop.
+        Assert.True(GameScreenConfig.Parse("{\"Games\":[\"C:\\\\a.lnk\"]}").IsChosenByStaff);
+    }
+
+    [Fact]
     public void The_config_survives_its_file_and_a_damaged_file_gives_an_empty_one()
     {
         var config = new GameScreenConfig { Games = { @"C:\Users\Public\Desktop\Стим.lnk" }, BlockedProgramsCsv = "discord", ClubName = "Клуб", Language = LockScreenLanguage.Uzbek };

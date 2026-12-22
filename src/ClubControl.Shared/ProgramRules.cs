@@ -89,6 +89,14 @@ public sealed class ProgramRules
         return !ProcessNameList.IsProtected(name) && JudgeName(name, programPath) == ProgramVerdict.Allowed;
     }
 
+    /// <summary>
+    /// May this program appear on the game screen without staff choosing it, just because it has a shortcut on the desktop?
+    /// Stricter than <see cref="CanBeChosen"/>: not when it lies where players can save files, or one of them could turn a
+    /// download into a "game", and not Windows' own programs.
+    /// </summary>
+    public bool CanShowByItself(string programPath, string windowsFolder) =>
+        CanBeChosen(programPath) && !IsInUserFolder(programPath) && !WindowsPath.IsInside(programPath, windowsFolder);
+
     private ProgramVerdict JudgeName(string name, string? exePath)
     {
         if (BlockedNames.Contains(name) || _extraNames.Contains(name))
