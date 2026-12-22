@@ -50,7 +50,8 @@ public enum EventType
     BarSale,
     BarPaid,
     LoggedIn,
-    ProcessEnded
+    ProcessEnded,
+    RepairEnded
 }
 
 /// <summary>What a gaming PC answers to "end this process" (<see cref="HubMethodNames.EndProcess"/>).</summary>

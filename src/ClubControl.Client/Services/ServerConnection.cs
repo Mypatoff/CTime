@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ClubControl.Client.Native;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace ClubControl.Client.Services;
@@ -175,15 +176,25 @@ public class ServerConnection : IAsyncDisposable
         }
     }
 
-    /// <summary>Tells the server staff unlocked this PC (event log only). Returns false if it could not be delivered.</summary>
-    public async Task<bool> ReportManualUnlockAsync()
+    /// <summary>
+    /// Tells the server that staff opened this PC (<see cref="HubMethodNames.ReportManualUnlock"/>) or closed the repair
+    /// again (<see cref="HubMethodNames.ReportRepairEnded"/>). Returns false if it could not be delivered: try again later.
+    /// </summary>
+    public async Task<bool> SendRepairReportAsync(string hubMethod)
     {
         if (_connection.State != HubConnectionState.Connected)
             return false;
 
         try
         {
-            await _connection.InvokeAsync(HubMethodNames.ReportManualUnlock, _machineGuid, _authToken);
+            await _connection.InvokeAsync(hubMethod, _machineGuid, _authToken);
+            return true;
+        }
+        catch (HubException ex)
+        {
+            // The server got it and refused, most likely a server from before ReportRepairEnded. Sending the same thing
+            // again gives the same answer, and would hold back every later report - so it counts as done.
+            ClientLog.ErrorThrottled($"ServerConnection.{hubMethod}", ex);
             return true;
         }
         catch (Exception)

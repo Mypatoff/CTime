@@ -16,7 +16,10 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - Work only on the current phase. Do not start the next phase.
 - Keep code simple and readable; the owner is learning.
 - Billing and session logic lives on the server and must have tests.
-- Never disable the firewall or change Windows policies/registry shell.
+- Never disable the firewall or change Windows policies/registry shell. One exception (approved by the owner on 2026-12-23
+  for the "game screen" that replaces explorer.exe for players): the `Shell` value under HKCU of the player's own Windows
+  account may be set, only on PCs where the admin turned it on, and it must always be possible to undo. Never the
+  machine-wide (HKLM) value, never policies, never kill explorer.exe to get back - restart the PC instead.
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - EF model changes (new/changed columns, relationships) must ship with their migration in the same
@@ -354,3 +357,17 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       self, PID-reuse refusal, end + event-log line, not connected, old client, timeout. NOT checked: Windows-only parts (`MainWindowHandle`
       / window titles, which processes Windows lets an elevated client end) and the XAML window - on Windows, Update client on one PC, then
       Processes on it, End a game, try a grey one, and open Processes on a PC with the old client.
+- [x] Post-phase-6 change: **Ctrl+Shift+F12 also closes Repair.** In Repair the client keeps its keyboard hook, only to hear the hotkey
+      (no keys are blocked): pressing it again locks the PC without a password, back to the lock screen it was opened from (a PC at its
+      cost limit shows "Limit reached" again). `HotkeyRepeatFilter` (Shared) makes a held key one press, else the repeat would open the
+      unlock prompt right after locking. The client reports it with the new hub call `ReportRepairEnded` (same token check, only turns
+      Repair into Locked: `SessionService.EndManualUnlockAsync`, one conditional UPDATE so a session started meanwhile wins) and the log
+      gets an `EventType.RepairEnded` line; reports made offline are kept in order and sent on reconnect. No migration. Update the server
+      first: an old server does not know the call, the PC still locks but its card stays "Repair" until the next session or reconnect.
+      Checked on Linux: `ClubControl.Tests` 268 pass; Client and Server compile against the WPF reference assemblies with XAML stubs;
+      `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 200 pass; the real `ServerConnection` against an old and a new hub.
+      NOT checked on Windows: the hotkey itself - unlock a PC, press it again (also hold it), and look at the card.
+- [ ] **Game screen (replaces explorer.exe for players), waiting for a test.** Before it is built, `scripts/game-screen-test/` (double-click the
+      `.bat` as the players' account on one Windows 11 PC) shows whether the per-account `Shell` value works and which games start
+      without explorer. It sets the value for one restart only and removes it again as its first step; the report is
+      `game-screen-test.txt` on that desktop. Only its PowerShell syntax was checked so far.

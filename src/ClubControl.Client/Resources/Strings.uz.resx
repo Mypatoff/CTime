@@ -14,7 +14,7 @@
     <value>{0} UZS/soat</value>
   </data>
   <data name="ManualUnlockBadge" xml:space="preserve">
-    <value>Qo'lda ochildi</value>
+    <value>Ta'mirlash. Ctrl+Shift+F12 - bloklash</value>
   </data>
   <data name="UnlockTitle" xml:space="preserve">
     <value>Kompyuterni ochish</value>

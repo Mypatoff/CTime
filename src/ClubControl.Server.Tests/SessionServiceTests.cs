@@ -244,6 +244,50 @@ public class SessionServiceTests : SessionTestBase
     }
 
     [Fact]
+    public async Task Closing_the_repair_on_the_PC_makes_it_locked_again()
+    {
+        using (var db = NewDb())
+            await ServiceFor(db).MarkManualUnlockAsync(Pc1);
+
+        using var db2 = NewDb();
+        var ended = await ServiceFor(db2).EndManualUnlockAsync(Pc1);
+
+        Assert.True(ended);
+        Assert.Equal(PcState.Locked, (await GetPcAsync(Pc1)).State);
+    }
+
+    [Fact]
+    public async Task Closing_the_repair_never_touches_a_session_that_was_started_meanwhile()
+    {
+        using (var db = NewDb())
+            await ServiceFor(db).MarkManualUnlockAsync(Pc1);
+        using (var db = NewDb())
+            await ServiceFor(db).StartPrepayByMoneyAsync(Pc1, 5_000);
+
+        using var db2 = NewDb();
+        var ended = await ServiceFor(db2).EndManualUnlockAsync(Pc1);
+
+        Assert.False(ended);
+        Assert.Equal(PcState.PrepaySession, (await GetPcAsync(Pc1)).State);
+        Assert.Equal(SessionStatus.Active, (await GetOnlySessionAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Closing_the_repair_keeps_a_PC_that_waits_for_payment_at_its_limit()
+    {
+        await StartPostpayThenBackdateAsync(Pc1, TimeSpan.FromHours(6));
+        using (var db = NewDb())
+            await ServiceFor(db).TickPostpayCostsAsync(); // reaches the maximum: LimitReached
+
+        using var db2 = NewDb();
+        await ServiceFor(db2).MarkManualUnlockAsync(Pc1);
+        var ended = await ServiceFor(db2).EndManualUnlockAsync(Pc1);
+
+        Assert.False(ended);
+        Assert.Equal(PcState.LimitReached, (await GetPcAsync(Pc1)).State);
+    }
+
+    [Fact]
     public async Task A_session_can_be_started_on_a_PC_in_repair()
     {
         using (var db = NewDb())

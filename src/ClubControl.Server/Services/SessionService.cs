@@ -209,7 +209,8 @@ public class SessionService
     /// Staff opened this PC with the unlock password: it is marked as being in repair (state
     /// ManualUnlocked, shown as "Repair" with 0 UZS) so the admin can see it. Only a PC with no session
     /// changes: one that is locked at its cost limit still has a session waiting to be paid, which must
-    /// stay visible. The mark ends when a session is started, or when the PC reconnects and is locked again.
+    /// stay visible. The mark ends when staff press the hotkey again (<see cref="EndManualUnlockAsync"/>), when a session is
+    /// started, or when the PC reconnects and is locked again.
     /// </summary>
     public async Task<bool> MarkManualUnlockAsync(Guid machineGuid)
     {
@@ -221,6 +222,16 @@ public class SessionService
         await _db.SaveChangesAsync();
         return true;
     }
+
+    /// <summary>
+    /// Staff closed the repair on the PC itself (Ctrl+Shift+F12 again) and it is locked now: the card goes from Repair to Locked.
+    /// Any other state is left alone, so this can never end or hide a session. Done as one database statement, because the
+    /// admin may be starting a session on this PC at the same moment, and that session must win.
+    /// </summary>
+    public async Task<bool> EndManualUnlockAsync(Guid machineGuid) =>
+        await _db.Pcs
+            .Where(p => p.MachineGuid == machineGuid && p.State == PcState.ManualUnlocked)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PcState.Locked)) > 0;
 
     // ---- items bought during a session ----
 

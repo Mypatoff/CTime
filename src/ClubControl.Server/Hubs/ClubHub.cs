@@ -194,6 +194,27 @@ public class ClubHub : Hub
         await _db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// A client reports that staff closed its repair with the hotkey and it has locked itself. Same token check as
+    /// <see cref="Heartbeat"/>. All it can do is turn "Repair" into "Locked", so a PC cannot gain anything by calling it.
+    /// </summary>
+    public async Task ReportRepairEnded(Guid machineGuid, string? authToken)
+    {
+        var pc = await _db.Pcs.AsNoTracking().FirstOrDefaultAsync(p => p.MachineGuid == machineGuid);
+        if (pc is null || !PcTokenHasher.IsHeartbeatAuthorized(pc.AuthTokenHash, authToken))
+            return;
+
+        var repairEnded = await _sessionService.EndManualUnlockAsync(machineGuid);
+
+        _db.EventLogEntries.Add(new EventLogEntry
+        {
+            Type = EventType.RepairEnded,
+            PcId = pc.Id,
+            Message = $"PC #{pc.Number?.ToString() ?? "?"} locked again with Ctrl+Shift+F12" + (repairEnded ? " - Repair closed" : ""),
+        });
+        await _db.SaveChangesAsync();
+    }
+
     // Session/billing logic (SPEC section 5) and ClientCommand delivery are never exposed as hub
     // RPCs: the hub is reachable by every PC terminal on the LAN, and a hub method has no notion of
     // "admin vs. terminal" caller. The admin panel calls SessionService directly in-process (see

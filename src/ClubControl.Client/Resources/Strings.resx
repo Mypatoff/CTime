@@ -14,7 +14,7 @@
     <value>{0} UZS/hour</value>
   </data>
   <data name="ManualUnlockBadge" xml:space="preserve">
-    <value>Unlocked manually</value>
+    <value>Repair. Ctrl+Shift+F12 locks the PC</value>
   </data>
   <data name="UnlockTitle" xml:space="preserve">
     <value>Unlock this PC</value>

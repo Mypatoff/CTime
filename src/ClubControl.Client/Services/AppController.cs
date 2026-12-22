@@ -18,7 +18,7 @@ namespace ClubControl.Client.Services;
 /// key-blocking hook, and the unlock-hotkey prompt. Everything here reacts to commands from the
 /// server; it never computes money or decides when a session ends - the server is the only
 /// source of truth for that (see CLAUDE.md). The one thing it does on its own is let staff unlock
-/// a locked PC with a password (Ctrl+Shift+F12), connected to the server or not.
+/// a locked PC with a password (Ctrl+Shift+F12) and lock it again with the same keys, connected to the server or not.
 /// </summary>
 public class AppController
 {
@@ -53,7 +53,11 @@ public class AppController
     // right after a reboot. The server sends the current one with every ApplySettings.
     private string? _unlockPasswordHash = UnlockPasswordStore.Load();
     private UnlockWindow? _unlockWindow;
-    private bool _pendingUnlockReport; // unlocked while offline - tell the server once we can
+
+    // What staff did here (opened / closed the repair), oldest first, until the server has heard it - it may be unreachable now.
+    private readonly Queue<string> _repairReports = new();
+    private bool _sendingRepairReports;
+    private readonly HotkeyRepeatFilter _hotkeyFilter = new();
 
     // Saves electricity: an idle PC - locked, waiting for the next customer, nobody mid-payment -
     // shuts itself down after this long. Never runs for LimitReached (someone is still there about
@@ -358,12 +362,20 @@ public class AppController
         _toastWindow.Show();
     }
 
-    // ---- staff unlock (SPEC section 4): Ctrl+Shift+F12 on a locked PC asks for the unlock password ----
+    // ---- staff unlock (SPEC section 4): Ctrl+Shift+F12 on a locked PC asks for the unlock password, in Repair it locks again ----
 
     private void OnConnectionStateChanged(HubConnectionState state)
     {
         if (state == HubConnectionState.Connected)
-            _ = TrySendPendingUnlockReportAsync();
+            _ = SendRepairReportsAsync();
+    }
+
+    private void OnStaffHotkey()
+    {
+        if (_state == PcState.ManualUnlocked)
+            CloseRepair();
+        else
+            ShowUnlockPrompt();
     }
 
     private void ShowUnlockPrompt()
@@ -414,18 +426,47 @@ public class AppController
         _timerWindow!.SetManualUnlockBadgeVisible(true);
         UpdateAutoShutdownTimer();
 
-        _pendingUnlockReport = true;
-        _ = TrySendPendingUnlockReportAsync();
+        ReportRepair(HubMethodNames.ReportManualUnlock);
     }
 
-    /// <summary>Tells the server about a manual unlock for its event log; retried on reconnect if the server was unreachable.</summary>
-    private async Task TrySendPendingUnlockReportAsync()
+    /// <summary>
+    /// Staff are done (the hotkey again): lock the PC, no password needed. It goes back to the lock screen it was opened from,
+    /// so a PC that was waiting for payment shows "Limit reached" again.
+    /// </summary>
+    private void CloseRepair()
     {
-        if (!_pendingUnlockReport || _connection is null)
+        if (_state != PcState.ManualUnlocked)
             return;
 
-        if (await _connection.ReportManualUnlockAsync())
-            _pendingUnlockReport = false;
+        EnterLocked(_lastLockInfo);
+        ReportRepair(HubMethodNames.ReportRepairEnded);
+    }
+
+    private void ReportRepair(string hubMethod)
+    {
+        _repairReports.Enqueue(hubMethod);
+        _ = SendRepairReportsAsync();
+    }
+
+    /// <summary>
+    /// Sends the waiting reports one by one, in the order things happened: "closed" arriving before "opened" would leave a locked
+    /// PC shown as Repair. Stops at the first one that does not get through; the rest is sent when the connection returns.
+    /// </summary>
+    private async Task SendRepairReportsAsync()
+    {
+        if (_sendingRepairReports || _connection is null)
+            return;
+
+        _sendingRepairReports = true;
+        try
+        {
+            while (_repairReports.TryPeek(out var report) && await _connection.SendRepairReportAsync(report))
+                _repairReports.Dequeue();
+        }
+        finally
+        {
+            _sendingRepairReports = false;
+        }
     }
 
     // ---- auto-shutdown for idle locked PCs (not LimitReached, not mid-session) ----
@@ -505,28 +546,32 @@ public class AppController
 
     // ---- keyboard hook ----
 
-    /// <summary>Runs inside the low-level hook, so it must return fast: the prompt is opened later, on the UI queue.</summary>
-    private bool OnLockedKeyDown(int vkCode)
+    private bool IsLocked => _state is PcState.Locked or PcState.LimitReached;
+
+    /// <summary>Runs inside the low-level hook, so it must return fast: the hotkey is handled later, on the UI queue.</summary>
+    private bool OnKeyDown(int vkCode)
     {
         if (UnlockHotkey.IsPressed(vkCode))
         {
-            Application.Current.Dispatcher.BeginInvoke(ShowUnlockPrompt);
+            if (_hotkeyFilter.IsNewPress(Environment.TickCount64))
+                Application.Current.Dispatcher.BeginInvoke(OnStaffHotkey);
             return true;
         }
 
-        return BlockedKeys.IsBlockedCombo(vkCode);
+        // In Repair the hook only listens for the hotkey; staff keep Alt+Tab, the Win key and the rest.
+        return IsLocked && BlockedKeys.IsBlockedCombo(vkCode);
     }
 
     private void UpdateHook()
     {
-        var shouldBlock = _state is PcState.Locked or PcState.LimitReached;
+        var shouldListen = IsLocked || _state == PcState.ManualUnlocked;
 
-        if (shouldBlock && _blockingHook is null)
+        if (shouldListen && _blockingHook is null)
         {
-            _blockingHook = new NativeKeyboardHook(OnLockedKeyDown);
+            _blockingHook = new NativeKeyboardHook(OnKeyDown);
             _blockingHook.Install();
         }
-        else if (!shouldBlock && _blockingHook is not null)
+        else if (!shouldListen && _blockingHook is not null)
         {
             _blockingHook.Uninstall();
             _blockingHook = null;

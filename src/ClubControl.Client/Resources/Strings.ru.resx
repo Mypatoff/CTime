@@ -14,7 +14,7 @@
     <value>{0} UZS/час</value>
   </data>
   <data name="ManualUnlockBadge" xml:space="preserve">
-    <value>Разблокирован вручную</value>
+    <value>Ремонт. Ctrl+Shift+F12 - заблокировать</value>
   </data>
   <data name="UnlockTitle" xml:space="preserve">
     <value>Разблокировать ПК</value>

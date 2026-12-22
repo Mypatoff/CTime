@@ -22,11 +22,14 @@ public static class HubMethodNames
     /// <summary>Tells the server (for the event log only) that staff unlocked this PC with the hotkey.</summary>
     public const string ReportManualUnlock = "ReportManualUnlock";
 
+    /// <summary>Tells the server that staff closed Repair with the same hotkey: the PC has locked itself again.</summary>
+    public const string ReportRepairEnded = "ReportRepairEnded";
+
     // Server -> client
     public const string ReceiveCommand = "ReceiveCommand";
 
     // Server -> client questions that wait for the PC's answer (SignalR "client results"). The PC only answers; it can
-    // never call these itself, so the hub still exposes nothing but Heartbeat and ReportManualUnlock to the PCs.
+    // never call these itself, so the hub still exposes nothing but Heartbeat and the two Repair reports above to the PCs.
 
     /// <summary>Answer: the processes running on this PC (a list of <see cref="Dto.ProcessInfo"/>).</summary>
     public const string GetProcesses = "GetProcesses";
