@@ -13,6 +13,11 @@
     <AssemblyTitle>ClubControl Client</AssemblyTitle>
   </PropertyGroup>
 
+  <!-- The font of the lock screen and the game screen (Tektur, free to use: assets/fonts/Tektur-OFL.txt), built into the program. -->
+  <ItemGroup>
+    <Resource Include="..\..\assets\fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.10" />
   </ItemGroup>

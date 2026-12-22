@@ -103,4 +103,7 @@
   <data name="ChooseGamesNotAllowed" xml:space="preserve">
     <value>{0} cannot be added: it is on the list of blocked programs, or it is not a program.</value>
   </data>
+  <data name="PcFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
 </root>

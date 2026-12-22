@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ClubControl.Client.Native;
 using ClubControl.Client.Services;
@@ -119,6 +120,7 @@ public partial class App : Application
         foreach (var screen in System.Windows.Forms.Screen.AllScreens)
         {
             var window = new DesktopWindow(screen.Bounds, screen.Primary);
+            window.LightChanged += color => OnLightChanged(window, color);
             window.Show();
             _desktops.Add(window);
         }
@@ -128,6 +130,17 @@ public partial class App : Application
         _bar.Refresh(); // hides it at once when a game changed the resolution
 
         LoadConfig();
+    }
+
+    /// <summary>The bar and the other monitors follow the colour of the game that is selected on the main one.</summary>
+    private void OnLightChanged(DesktopWindow source, Color color)
+    {
+        Resources["LightBrush"] = new SolidColorBrush(color);
+        foreach (var window in _desktops)
+        {
+            if (window != source)
+                window.Light(color, x: null, animate: true);
+        }
     }
 
     private void CloseWindows()
@@ -145,7 +158,11 @@ public partial class App : Application
         if (GameScreenStore.LastWriteUtc != _configWritten)
             LoadConfig();
 
-        _bar?.Refresh();
+        if (_bar?.Refresh() == false)
+        {
+            foreach (var window in _desktops)
+                window.StopMotion();
+        }
         CheckWindowsDesktop();
     }
 

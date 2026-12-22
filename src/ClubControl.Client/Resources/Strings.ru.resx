@@ -103,4 +103,7 @@
   <data name="ChooseGamesNotAllowed" xml:space="preserve">
     <value>{0} нельзя добавить: программа в списке запрещённых или это не программа.</value>
   </data>
+  <data name="PcFree" xml:space="preserve">
+    <value>Свободен</value>
+  </data>
 </root>

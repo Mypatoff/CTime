@@ -32,6 +32,7 @@ public class AppController
 
     private PcState _state = PcState.Locked;
     private LockInfo? _lastLockInfo;
+    private int? _pcNumber; // kept while the server has not sent a new lock yet, so the number on the lock screen does not blink
     private ClientSettingsDto _settings = new();
 
     private SessionType _sessionType;
@@ -185,6 +186,11 @@ public class AppController
 
         _state = info?.LimitReached == true ? PcState.LimitReached : PcState.Locked;
         _lastLockInfo = info;
+        if (info is not null)
+        {
+            _pcNumber = info.PcNumber;
+            _gameScreen.SetPcNumber(info.PcNumber);
+        }
 
         CloseRepairWindows();
         HideTimerWindow();
@@ -408,14 +414,14 @@ public class AppController
     private void ShowWarning(string message)
     {
         System.Media.SystemSounds.Exclamation.Play();
-        ShowNotice(message);
+        ShowNotice(message, isWarning: true);
     }
 
-    private void ShowNotice(string message)
+    private void ShowNotice(string message, bool isWarning = false)
     {
         // At most one on screen at a time - a new one replaces whatever is still showing.
         _toastWindow?.Close();
-        _toastWindow = new ToastWindow(message);
+        _toastWindow = new ToastWindow(message, isWarning);
         _toastWindow.Closed += (_, _) => _toastWindow = null;
         _toastWindow.Show();
     }
@@ -725,7 +731,7 @@ public class AppController
     private void RefreshLockWindows()
     {
         foreach (var window in _lockWindows)
-            window.Render(_settings, _lastLockInfo);
+            window.Render(_settings, _lastLockInfo, _pcNumber);
     }
 
     private void ShowTimerWindow()

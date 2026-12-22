@@ -4,17 +4,15 @@
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
         Topmost="True" AllowsTransparency="True" Background="Transparent" Opacity="0.55"
         SizeToContent="WidthAndHeight" WindowStartupLocation="Manual">
-    <!-- Small, faint and click-through (see OnSourceInitialized): it must never get in the way of a game. -->
-    <Border Background="#99000000" CornerRadius="6" Padding="8,2">
+    <!-- Click-through (see OnSourceInitialized). Small and faint, so it never gets in the way of a game; large on the game screen. -->
+    <Border x:Name="Plate" Background="#B3111217" CornerRadius="4" Padding="9,2"
+            HorizontalAlignment="Right" VerticalAlignment="Top">
         <StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <TextBlock x:Name="MainText" Foreground="White" FontSize="14" FontWeight="SemiBold"
-                           FontFamily="Segoe UI" VerticalAlignment="Center" />
-                <TextBlock x:Name="SubText" Foreground="#AEB4BD" FontSize="10"
-                           FontFamily="Segoe UI" VerticalAlignment="Center" Margin="6,0,0,0" />
-            </StackPanel>
-            <TextBlock x:Name="BadgeText" Foreground="#F5A623" FontSize="10"
-                       FontFamily="Segoe UI" HorizontalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource DisplayFont}">
+                <Run x:Name="SubText" Foreground="#D2D0CC" FontSize="11" FontWeight="Medium" /><Run x:Name="Gap" /><Run x:Name="MainText" Foreground="#F4F2EE" FontSize="15" FontWeight="Bold" />
+            </TextBlock>
+            <TextBlock x:Name="BadgeText" Foreground="#FFA62B" FontSize="11"
+                       FontFamily="Segoe UI" HorizontalAlignment="Right" Visibility="Collapsed" />
         </StackPanel>
     </Border>
 </Window>

@@ -8,7 +8,7 @@
     <value>Для этого ПК ещё не выбраны игры. Персонал: нажмите Ctrl+Shift+F12 на экране блокировки и выберите игры.</value>
   </data>
   <data name="Starting" xml:space="preserve">
-    <value>Запуск...</value>
+    <value>Запускается...</value>
   </data>
   <data name="StartFailed" xml:space="preserve">
     <value>Не запустилось</value>
@@ -33,5 +33,11 @@
   </data>
   <data name="KeyboardLanguage" xml:space="preserve">
     <value>Язык клавиатуры</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Играть</value>
+  </data>
+  <data name="PcNumberFormat" xml:space="preserve">
+    <value>Компьютер {0}</value>
   </data>
 </root>

@@ -28,6 +28,10 @@ public sealed class GameScreenConfig
     public string BlockedProgramsCsv { get; set; } = "";
 
     public string ClubName { get; set; } = "";
+
+    /// <summary>Shown at the top of the game screen. Null until the server has told this PC its number.</summary>
+    public int? PcNumber { get; set; }
+
     public LockScreenLanguage Language { get; set; } = LockScreenLanguage.English;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };

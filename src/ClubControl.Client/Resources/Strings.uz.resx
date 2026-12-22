@@ -103,4 +103,7 @@
   <data name="ChooseGamesNotAllowed" xml:space="preserve">
     <value>{0} qo'shilmaydi: u taqiqlangan dasturlar ro'yxatida yoki dastur emas.</value>
   </data>
+  <data name="PcFree" xml:space="preserve">
+    <value>Boʻsh</value>
+  </data>
 </root>

@@ -55,6 +55,20 @@ public static class TopWindows
         return CoversMonitor(hwnd);
     }
 
+    /// <summary>
+    /// The player looks at the game screen: it is in front, or no program is. The client's own small windows (timer, notices) do not
+    /// count as something in front of it.
+    /// </summary>
+    public static bool IsGameScreenInFront()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero)
+            return true;
+
+        var className = ClassNameOf(hwnd);
+        return className.StartsWith(GameScreenClass, StringComparison.Ordinal) || className.StartsWith(ClientClass, StringComparison.Ordinal);
+    }
+
     /// <summary>The client's lock screen is showing. Its password window may be in front of it, so all windows are looked at.</summary>
     public static bool IsLockScreenUp()
     {

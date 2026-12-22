@@ -34,4 +34,10 @@
   <data name="KeyboardLanguage" xml:space="preserve">
     <value>Klaviatura tili</value>
   </data>
+  <data name="Play" xml:space="preserve">
+    <value>Oʻynash</value>
+  </data>
+  <data name="PcNumberFormat" xml:space="preserve">
+    <value>Kompyuter {0}</value>
+  </data>
 </root>

@@ -2,4 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- No StartupUri: App.xaml.cs opens one window per monitor and the bar. -->
+    <Application.Resources>
+        <FontFamily x:Key="DisplayFont">pack://application:,,,/Fonts/#Tektur</FontFamily>
+        <!-- The light of the selected game; App.xaml.cs replaces it whenever another game is selected. -->
+        <SolidColorBrush x:Key="LightBrush" Color="#4F8DFF" />
+    </Application.Resources>
 </Application>

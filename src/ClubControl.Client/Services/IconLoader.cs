@@ -2,19 +2,25 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ClubControl.Client.Services;
 
-/// <summary>The icon Windows shows for a shortcut or program, 48 pixels. Null when there is none. Call it on the UI thread.</summary>
+/// <summary>The icon Windows shows for a shortcut or program. Null when there is none. Call it on the UI thread.</summary>
 public static class IconLoader
 {
     private const uint ShgfiSysIconIndex = 0x4000;
     private const int ShilExtraLarge = 2; // 48 x 48
+    private const int ShilJumbo = 4;      // 256 x 256
     private const int IldTransparent = 1;
 
-    public static ImageSource? Load(string path)
+    /// <summary>48 pixels.</summary>
+    public static BitmapSource? Load(string path) => Load(path, ShilExtraLarge);
+
+    /// <summary>256 pixels. If the program has no icon that large, Windows gives a small one in a corner of an empty picture.</summary>
+    public static BitmapSource? LoadLarge(string path) => Load(path, ShilJumbo);
+
+    private static BitmapSource? Load(string path, int size)
     {
         var icon = IntPtr.Zero;
         try
@@ -22,7 +28,7 @@ public static class IconLoader
             var info = new FileInfo();
             var imageListId = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950");
             if (SHGetFileInfo(path, 0, ref info, Marshal.SizeOf<FileInfo>(), ShgfiSysIconIndex) == IntPtr.Zero
-                || SHGetImageList(ShilExtraLarge, ref imageListId, out var imageList) != 0)
+                || SHGetImageList(size, ref imageListId, out var imageList) != 0)
                 return null;
 
             icon = ImageList_GetIcon(imageList, info.IconIndex, IldTransparent);

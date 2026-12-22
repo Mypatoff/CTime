@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace ClubControl.Client.Windows;
@@ -14,10 +15,11 @@ public partial class ToastWindow : Window
     private static readonly TimeSpan VisibleDuration = TimeSpan.FromSeconds(3);
     private readonly DispatcherTimer _closeTimer;
 
-    public ToastWindow(string message)
+    public ToastWindow(string message, bool isWarning)
     {
         InitializeComponent();
         MessageText.Text = message;
+        Line.Fill = new SolidColorBrush(isWarning ? Color.FromRgb(0xFF, 0xA6, 0x2B) : Color.FromRgb(0x4F, 0x8D, 0xFF));
 
         var workArea = SystemParameters.WorkArea;
         Left = workArea.Left + (workArea.Width - Width) / 2;

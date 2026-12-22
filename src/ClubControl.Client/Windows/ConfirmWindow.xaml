@@ -3,15 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         Topmost="True" WindowStartupLocation="CenterScreen"
-        Width="420" SizeToContent="Height" Background="Transparent" AllowsTransparency="True">
-    <Border Background="#F2141A2E" BorderBrush="#802F6FED" BorderThickness="1" CornerRadius="14" Padding="28,24">
-        <StackPanel>
-            <TextBlock x:Name="TitleText" Foreground="White" FontSize="20" FontWeight="Bold" FontFamily="Segoe UI" TextWrapping="Wrap" />
-            <TextBlock x:Name="MessageText" Foreground="#9FB4E8" FontSize="13" FontFamily="Segoe UI" Margin="0,8,0,0" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-                <Button x:Name="CancelButton" MinWidth="100" Height="34" Padding="12,0" Margin="0,0,10,0" IsCancel="True" Click="OnCancel" />
-                <Button x:Name="OkButton" MinWidth="100" Height="34" Padding="12,0" IsDefault="True" Click="OnOk" />
+        Width="500" SizeToContent="Height" Background="#24252D" FontFamily="Segoe UI">
+    <StackPanel>
+        <Rectangle Height="4" Fill="#FFA62B" />
+        <StackPanel Margin="32,26,32,30">
+            <TextBlock x:Name="TitleText" Foreground="#F4F2EE" FontSize="26" FontWeight="Bold" FontFamily="{StaticResource DisplayFont}" TextWrapping="Wrap" />
+            <TextBlock x:Name="MessageText" Foreground="#D2D0CC" FontSize="15" Margin="0,10,0,0" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                <Button x:Name="CancelButton" Style="{StaticResource PlainButton}" Margin="0,0,10,0" IsCancel="True" Click="OnCancel" />
+                <Button x:Name="OkButton" Style="{StaticResource MainButton}" Background="#FFA62B" IsDefault="True" Click="OnOk" />
             </StackPanel>
         </StackPanel>
-    </Border>
+    </StackPanel>
 </Window>

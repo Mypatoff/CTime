@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ClubControl.Client.Native;
 using ClubControl.Client.Resources;
@@ -12,7 +13,8 @@ namespace ClubControl.Client.Windows;
 /// <summary>
 /// Small faint always-on-top corner label (SPEC section 4). Shows the running session and/or the manual-unlock badge.
 /// It is click-through and never takes focus, so mouse clicks and keys go to the game underneath, and it
-/// hides itself while a full-screen program (a game) is in front.
+/// hides itself while a full-screen program (a game) is in front. While the player looks at the game screen (SPEC 7d) it is a
+/// large part of it, in the top right corner.
 /// </summary>
 public partial class TimerWindow : Window
 {
@@ -24,18 +26,44 @@ public partial class TimerWindow : Window
         SizeChanged += (_, _) => PlaceInCorner();
 
         var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        watcher.Tick += (_, _) => Opacity = TopWindows.IsFullScreenProgramInFront() ? 0 : VisibleOpacity;
+        watcher.Tick += (_, _) => FollowScreen();
         Closed += (_, _) => watcher.Stop();
         watcher.Start();
+        FollowScreen();
     }
 
-    private const double VisibleOpacity = 0.55;
+    private const double FaintOpacity = 0.55;
+    private bool _isLarge;
+
+    private void FollowScreen()
+    {
+        var isLarge = GameScreenSignal.IsRunning() && TopWindows.IsGameScreenInFront();
+        if (isLarge != _isLarge)
+            SetLarge(isLarge);
+
+        Opacity = TopWindows.IsFullScreenProgramInFront() ? 0 : isLarge ? 1 : FaintOpacity;
+    }
+
+    /// <summary>Large: the sizes and the place that belong to the top line of the game screen (DesktopWindow.xaml).</summary>
+    private void SetLarge(bool isLarge)
+    {
+        _isLarge = isLarge;
+        Plate.Background = isLarge ? null : new SolidColorBrush(Color.FromArgb(0xB3, 0x11, 0x12, 0x17));
+        Plate.Padding = isLarge ? new Thickness(0) : new Thickness(9, 2, 9, 2);
+        Plate.LayoutTransform = isLarge ? new ScaleTransform(ScreenScale, ScreenScale) : Transform.Identity;
+        MainText.FontSize = isLarge ? 38 : 15;
+        SubText.FontSize = isLarge ? 26 : 11;
+        BadgeText.FontSize = isLarge ? 20 : 11;
+        PlaceInCorner();
+    }
+
+    private static double ScreenScale => PlayerScreen.Scale(SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
 
     private void PlaceInCorner()
     {
         var workArea = SystemParameters.WorkArea;
-        Left = workArea.Right - ActualWidth - 12;
-        Top = workArea.Top + 8;
+        Left = workArea.Right - ActualWidth - (_isLarge ? 96 * ScreenScale : 12);
+        Top = workArea.Top + (_isLarge ? 56 * ScreenScale : 8);
     }
 
     private const int GwlExStyle = -20;
@@ -62,18 +90,18 @@ public partial class TimerWindow : Window
         {
             MainText.Text = FormatTime(remainingSeconds);
             SubText.Text = Strings.Get("Remaining");
+            Gap.Text = "  ";
         }
         else
         {
             MainText.Text = FormatTime(elapsedSeconds);
-            SubText.Text = ""; // the client never sees the price of a session
+            SubText.Text = Gap.Text = ""; // the client never sees the price of a session
         }
     }
 
     public void ClearSession()
     {
-        MainText.Text = "";
-        SubText.Text = "";
+        MainText.Text = SubText.Text = Gap.Text = "";
     }
 
     /// <summary>The small "Repair" line (staff opened the PC with the unlock hotkey). Null hides it.</summary>

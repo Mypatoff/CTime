@@ -24,6 +24,12 @@
     <Compile Include="..\ClubControl.Client\Services\ClientLog.cs" Link="FromClient\ClientLog.cs" />
     <Compile Include="..\ClubControl.Client\Services\GameScreenStore.cs" Link="FromClient\GameScreenStore.cs" />
     <Compile Include="..\ClubControl.Client\Services\IconLoader.cs" Link="FromClient\IconLoader.cs" />
+    <Compile Include="..\ClubControl.Client\Look\*.cs" Link="FromClient\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The font, the same as in the client (assets/fonts/Tektur-OFL.txt). -->
+  <ItemGroup>
+    <Resource Include="..\..\assets\fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Gives a PC its normal desktop back; run by the uninstaller, or by hand. Lands in the client's folder too. -->

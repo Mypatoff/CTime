@@ -114,6 +114,9 @@ public sealed class GameScreen
         }
     }
 
+    /// <summary>The number the game screen shows at the top.</summary>
+    public void SetPcNumber(int? number) => GameScreenStore.Update(config => config.PcNumber = number);
+
     /// <summary>Called every second.</summary>
     /// <param name="inRepair">Staff have the PC open, with or without a player's session running.</param>
     /// <param name="isIdle">Locked, and nobody is typing the password.</param>
