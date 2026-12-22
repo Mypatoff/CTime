@@ -7,11 +7,13 @@
     <Window.Resources>
         <!-- One game: the icon stands on the light strip, the name is under it. The selected one is larger and fully lit. -->
         <DataTemplate x:Key="TileTemplate">
-            <Button x:Name="Tile" Width="176" Height="204" Focusable="False" ToolTip="{Binding Name}"
+            <Button x:Name="Tile" Width="176" Height="204" Focusable="False" MouseEnter="OnTileEnter" MouseLeave="OnTileLeave"
                     Click="OnTileClick" MouseDoubleClick="OnTileDoubleClick">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Grid Background="Transparent">
+                        <Grid>
+                            <!-- Feels the mouse from the top of a normal icon down. The space above it belongs to nobody: the way to Play. -->
+                            <Border Background="Transparent" Margin="0,50,0,0" />
                             <ContentPresenter />
                         </Grid>
                     </ControlTemplate>

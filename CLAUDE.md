@@ -388,9 +388,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       games come from the desktop shortcuts (`GameScreen.FollowDesktop`, `GameScreenConfig.GamesFromDesktop`); that list must stay stricter
       than what staff may choose, or a player could make a download a "game". (8) The look of the lock screen, game screen, timer and
       notices (2026-12-23) lives in `ClubControl.Client/Look` (linked into the Shell), its maths in Shared (`PlayerScreen`, `GameShelves`,
-      `IconPixels`, tested by `PlayerScreenTests`); endless animations only with a graphics card and never behind a game. The real XAML was compiled
+      `IconPixels`, `GameHover`, tested by `PlayerScreenTests`); the mouse selects a game, not a click; endless animations only with a graphics card and never behind a game. The real XAML was compiled
       on Linux and every window was rendered there through Proton (WPF without a screen, stand-in fonts and icons), not yet seen on Windows:
-      real icons (`IconLoader.LoadLarge`), the large timer, mouse clicks. Checked on Linux: `ClubControl.Tests` 377 pass;
+      real icons (`IconLoader.LoadLarge`), the large timer, a real mouse. Checked on Linux: `ClubControl.Tests` 383 pass;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
       everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
       during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).

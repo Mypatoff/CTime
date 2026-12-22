@@ -94,8 +94,8 @@ and the window says so.
 ## Game screen (players see only the games)
 
 Instead of the Windows desktop, players get a screen with the games you chose and a small bar (open windows, volume, mouse,
-keyboard language, clock). One click selects a game and the whole screen takes the colour of its icon; the Play button or a
-double-click starts it. Browsers, Windows settings, Task Manager, command windows and folder windows are closed at once, and
+keyboard language, clock). Moving the mouse onto a game selects it and the whole screen takes the colour of its icon; the Play button
+or a double-click starts it. Browsers, Windows settings, Task Manager, command windows and folder windows are closed at once, and
 so is every program started from Downloads, the desktop, Documents or a USB stick.
 
 **Turn it on for one PC first:**
@@ -137,7 +137,8 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 
 - [ ] After the tick the PC restarts once and shows the game screen, not the desktop. No second restart follows.
 - [ ] The games from the desktop are there by themselves, with icons; no browser, no Windows programs.
-- [ ] The selected game's name, icon and light change with one click; the icons are sharp, also those of old games like CS 1.6.
+- [ ] The name, icon and light change when the mouse moves onto a game; the icons are sharp, also those of old games like CS 1.6.
+- [ ] From the last game straight to the Play button: the selected game does not change on the way.
 - [ ] The PC number is at the top left and the remaining time at the top right; in a normal window the time becomes the small label again.
 - [ ] Steam, a Steam game and CS 1.6 start with the Play button and with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
 - [ ] The bar is hidden in a full-screen game and on the lock screen.

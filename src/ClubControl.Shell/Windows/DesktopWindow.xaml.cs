@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ClubControl.Client.Look;
 using ClubControl.Shared;
 using ClubControl.Shell.Native;
@@ -17,7 +18,7 @@ namespace ClubControl.Shell.Windows;
 
 /// <summary>
 /// The background of one monitor, always behind every other window. On the main monitor it shows the games: they stand on a light
-/// strip, and the whole room takes the colour of the selected one. One click selects a game, the Play button or a double-click starts it.
+/// strip, and the whole room takes the colour of the one the mouse is on. The Play button or a double-click starts it.
 /// </summary>
 public partial class DesktopWindow : Window
 {
@@ -32,6 +33,11 @@ public partial class DesktopWindow : Window
     private GameTile? _selected;
     private GameShelves _layout = GameShelves.For(0, 0);
     private bool _mayClose;
+
+    // The game under the mouse; it becomes the selected one at once or after a moment (GameHover).
+    private readonly DispatcherTimer _hoverTimer = new();
+    private GameTile? _hovered;
+    private (Point Place, long Time) _mouseBefore, _mouseLately;
 
     /// <summary>Another game was selected on the main monitor: everything else that is lit gets the same colour.</summary>
     public event Action<Color>? LightChanged;
@@ -59,6 +65,10 @@ public partial class DesktopWindow : Window
             BuildShelves();
         };
         Light(GameTile.ClubLight, x: null, animate: false);
+
+        Root.PreviewMouseMove += (_, e) => RememberMouse(e.GetPosition(Root));
+        _hoverTimer.Tick += (_, _) => SelectHovered();
+        Closed += (_, _) => _hoverTimer.Stop();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -111,8 +121,11 @@ public partial class DesktopWindow : Window
         var tile = new GameTile(path);
         tile.PropertyChanged += (_, e) =>
         {
-            if (tile == _selected && e.PropertyName == nameof(GameTile.Status))
-                ShowStatus();
+            if (tile != _selected || e.PropertyName != nameof(GameTile.Status))
+                return;
+
+            ShowStatus();
+            SelectHovered(); // the mouse may have gone to another game while this one was starting
         };
         return tile;
     }
@@ -154,6 +167,7 @@ public partial class DesktopWindow : Window
     {
         Shelves.Children.Clear();
         _shelfStrips.Clear();
+        OnTileLeave(this, null); // the tile under the mouse is a new one now, and it reports the mouse again
 
         var scale = PlayerScreen.Scale(ActualWidth, ActualHeight);
         if (ActualWidth <= 0 || _games.Count == 0)
@@ -191,6 +205,52 @@ public partial class DesktopWindow : Window
             Light(_selected.Light, SideMargin + _layout.CenterOf(_games.IndexOf(_selected)), animate: false);
     }
 
+    // ---- the mouse ----
+
+    private void OnTileEnter(object sender, MouseEventArgs e)
+    {
+        _hovered = (sender as FrameworkElement)?.DataContext as GameTile;
+
+        var moved = e.GetPosition(Root) - _mouseBefore.Place;
+        var delay = GameHover.Delay(moved.X, moved.Y);
+        if (delay == TimeSpan.Zero)
+        {
+            SelectHovered();
+            return;
+        }
+
+        _hoverTimer.Stop();
+        _hoverTimer.Interval = delay;
+        _hoverTimer.Start();
+    }
+
+    private void OnTileLeave(object sender, MouseEventArgs? e)
+    {
+        _hovered = null;
+        _hoverTimer.Stop();
+    }
+
+    private void SelectHovered()
+    {
+        _hoverTimer.Stop();
+
+        // While a game is starting, the screen keeps showing that one; the player only moves the mouse out of the way.
+        if (_hovered is not null && _hovered != _selected && _selected?.Status is null or GameStatus.Ready)
+            Select(_hovered, animate: true);
+    }
+
+    /// <summary>Where the mouse was a moment ago. One step of the mouse is only a pixel or two, too little to tell the direction.</summary>
+    private void RememberMouse(Point place)
+    {
+        var now = Environment.TickCount64;
+        if (now - _mouseLately.Time < 30)
+            return;
+
+        _mouseBefore = _mouseLately;
+        _mouseLately = (place, now);
+    }
+
+    /// <summary>For a click that comes before the moment is over, and to look at another game while one is starting.</summary>
     private void OnTileClick(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is GameTile tile && tile != _selected)

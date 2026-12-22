@@ -60,6 +60,18 @@ public class PlayerScreenTests
         Assert.Equal(88, shelves.CenterOf(6)); // first one of the second shelf
     }
 
+    // ---- the mouse ----
+
+    [Theory]
+    [InlineData(120, 0, false)]     // along the shelf
+    [InlineData(-120, -8, false)]   // a hand never moves perfectly straight
+    [InlineData(0, 60, false)]      // coming down from the name
+    [InlineData(0, 0, false)]       // the mouse was there already
+    [InlineData(-150, -31, true)]   // from the last game straight to the Play button
+    [InlineData(-5, -80, true)]     // straight up
+    public void Only_on_the_way_up_to_the_play_button_a_game_waits_before_it_is_selected(double x, double y, bool waits) =>
+        Assert.Equal(waits, GameHover.Delay(x, y) > TimeSpan.Zero);
+
     // ---- icons ----
 
     private static byte[] Picture(int width, int height, Func<int, int, (byte R, byte G, byte B, byte A)> pixel)
