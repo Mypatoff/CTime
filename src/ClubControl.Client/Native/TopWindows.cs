@@ -17,6 +17,14 @@ public static class TopWindows
     /// <summary>The normal Windows desktop with its taskbar is there (explorer.exe runs as the shell, not only as a folder window).</summary>
     public static bool IsDesktopOpen() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
 
+    /// <summary>What the hidden "Exit Explorer" item of the taskbar menu does: the desktop ends itself.</summary>
+    public static void AskDesktopToExit()
+    {
+        var taskbar = FindWindow("Shell_TrayWnd", null);
+        if (taskbar != IntPtr.Zero)
+            PostMessage(taskbar, WmExitExplorer, IntPtr.Zero, IntPtr.Zero);
+    }
+
     /// <summary>All visible top-level windows, front to back.</summary>
     public static List<TopWindow> Visible()
     {
@@ -92,6 +100,7 @@ public static class TopWindows
     }
 
     private const int WmClose = 0x0010;
+    private const int WmExitExplorer = 0x05B4; // WM_USER + 436; not documented by Microsoft
 
     private delegate bool EnumWindowsCallback(IntPtr hwnd, IntPtr parameter);
 

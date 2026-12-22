@@ -50,19 +50,28 @@
     <value>Narx maksimal chegaraga yaqinlashmoqda.</value>
   </data>
   <data name="CloseRepairTitle" xml:space="preserve">
-    <value>Ta'mirlashni tugatib, qayta yuklansinmi?</value>
+    <value>Ta'mirlash tugatilsinmi?</value>
   </data>
   <data name="CloseRepairMessage" xml:space="preserve">
-    <value>Kompyuter hozir bloklanadi va qayta yuklanadi, keyin o'yinlar ekrani qaytadi. Avval o'rnatishlar tugashini kuting.</value>
+    <value>Windows ish stoli va siz ochgan dasturlar yopiladi, keyin o'yinlar ekrani qaytadi. Avval o'rnatishlar tugashini kuting.</value>
+  </data>
+  <data name="CloseRepairOk" xml:space="preserve">
+    <value>Tugatish</value>
+  </data>
+  <data name="RestartTitle" xml:space="preserve">
+    <value>Kompyuter qayta yuklansinmi?</value>
+  </data>
+  <data name="RestartMessage" xml:space="preserve">
+    <value>Windows ish stoli yopilmadi. O'yinchining seansi davom etadi, lekin qayta yuklashda ochiq o'yinlar yopiladi.</value>
+  </data>
+  <data name="RestartOk" xml:space="preserve">
+    <value>Qayta yuklash</value>
+  </data>
+  <data name="ReturningToGameScreen" xml:space="preserve">
+    <value>O'yinlar ekrani qaytmoqda...</value>
   </data>
   <data name="SessionRepairBadge" xml:space="preserve">
     <value>Ta'mirlash. Ctrl+Shift+F12 - tugatish</value>
-  </data>
-  <data name="CloseSessionRepairMessage" xml:space="preserve">
-    <value>O'yinchining seansi davom etadi, lekin kompyuter qayta yuklanadi va ochiq o'yinlar yopiladi. Avval o'rnatishlar tugashini kuting.</value>
-  </data>
-  <data name="CloseRepairOk" xml:space="preserve">
-    <value>Qayta yuklash</value>
   </data>
   <data name="ProgramNotAllowed" xml:space="preserve">
     <value>Bu kompyuterda ruxsat berilmagan: {0}</value>

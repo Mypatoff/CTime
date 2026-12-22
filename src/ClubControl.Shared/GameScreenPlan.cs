@@ -120,16 +120,23 @@ public static class GameScreenPlan
         !inRepair && ((shellIsOurs && !desktopOpen) || (wanted == true && gaveUp));
 
     /// <summary>
-    /// The Windows desktop is open from a repair and the server sends <paramref name="command"/>: must the PC restart first, so
-    /// that the player does not get all of Windows? Not when staff repair during a session and the server only repeats that same
+    /// The Windows desktop is open from a repair and the server sends <paramref name="command"/>: must the desktop go away first,
+    /// so that the player does not get all of Windows? Not when staff repair during a session and the server only repeats that same
     /// session (it does so about every 30 seconds) - then the repair goes on.
     /// </summary>
-    public static bool RestartsBefore(CommandType command, bool repairDuringSession) => command switch
+    public static bool ClosesDesktopBefore(CommandType command, bool repairDuringSession) => command switch
     {
         CommandType.StartSession or CommandType.Unlock => true,
         CommandType.UpdateSession => !repairDuringSession,
         _ => false,
     };
+
+    /// <summary>
+    /// When a repair is closed, is this program (with a window) one that staff opened during it? Those are ended. What ran before
+    /// belongs to the player, and Windows' own programs and ClubControl are never touched.
+    /// </summary>
+    public static bool IsLeftFromRepair(string processName, DateTime startedUtc, DateTime repairStartedUtc) =>
+        startedUtc > repairStartedUtc && !ProcessNameList.IsProtected(processName);
 
     private static bool MayRestart(GameScreenFacts facts) =>
         facts.IdleLocked

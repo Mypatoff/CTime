@@ -50,19 +50,28 @@
     <value>Стоимость приближается к максимуму.</value>
   </data>
   <data name="CloseRepairTitle" xml:space="preserve">
-    <value>Закончить ремонт и перезагрузить?</value>
+    <value>Закончить ремонт?</value>
   </data>
   <data name="CloseRepairMessage" xml:space="preserve">
-    <value>ПК сейчас заблокируется и перезагрузится, затем вернётся экран игр. Сначала дождитесь конца установок.</value>
+    <value>Рабочий стол Windows и открытые вами программы закроются, и вернётся экран игр. Сначала дождитесь конца установок.</value>
+  </data>
+  <data name="CloseRepairOk" xml:space="preserve">
+    <value>Закончить</value>
+  </data>
+  <data name="RestartTitle" xml:space="preserve">
+    <value>Перезагрузить ПК?</value>
+  </data>
+  <data name="RestartMessage" xml:space="preserve">
+    <value>Рабочий стол Windows не закрылся. Сеанс игрока продолжается, но при перезагрузке запущенные игры закроются.</value>
+  </data>
+  <data name="RestartOk" xml:space="preserve">
+    <value>Перезагрузить</value>
+  </data>
+  <data name="ReturningToGameScreen" xml:space="preserve">
+    <value>Экран игр возвращается...</value>
   </data>
   <data name="SessionRepairBadge" xml:space="preserve">
     <value>Ремонт. Ctrl+Shift+F12 - закончить</value>
-  </data>
-  <data name="CloseSessionRepairMessage" xml:space="preserve">
-    <value>Сеанс игрока продолжается, но ПК перезагрузится и запущенные игры закроются. Сначала дождитесь конца установок.</value>
-  </data>
-  <data name="CloseRepairOk" xml:space="preserve">
-    <value>Перезагрузить</value>
   </data>
   <data name="ProgramNotAllowed" xml:space="preserve">
     <value>На этом ПК запрещено: {0}</value>

@@ -212,7 +212,7 @@ public class ClubHub : Hub
             Type = EventType.RepairEnded,
             PcId = pc.Id,
             Message = HasRunningSession(pc)
-                ? $"PC #{pc.Number?.ToString() ?? "?"}: repair closed with Ctrl+Shift+F12, its session goes on"
+                ? $"PC #{pc.Number?.ToString() ?? "?"}: repair closed, its session goes on"
                 : $"PC #{pc.Number?.ToString() ?? "?"} locked again with Ctrl+Shift+F12" + (repairEnded ? " - Repair closed" : ""),
         });
         await _db.SaveChangesAsync();

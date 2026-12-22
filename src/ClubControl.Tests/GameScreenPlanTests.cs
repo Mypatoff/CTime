@@ -86,8 +86,33 @@ public class GameScreenPlanTests
     [InlineData(CommandType.StartSession, true, true)]    // ... but another player's session ends the repair
     [InlineData(CommandType.Lock, true, false)]
     [InlineData(CommandType.ApplySettings, false, false)]
-    public void A_player_never_gets_the_desktop_of_a_repair(CommandType command, bool repairDuringSession, bool restarts) =>
-        Assert.Equal(restarts, GameScreenPlan.RestartsBefore(command, repairDuringSession));
+    public void A_player_never_gets_the_desktop_of_a_repair(CommandType command, bool repairDuringSession, bool closesFirst) =>
+        Assert.Equal(closesFirst, GameScreenPlan.ClosesDesktopBefore(command, repairDuringSession));
+
+    [Theory]
+    [InlineData("totalcmd64", 1, true)]            // staff opened it and forgot it
+    [InlineData("cs2", -1, false)]                 // the player's game, open since before the repair
+    [InlineData("explorer", 1, false)]             // asked to close itself, never ended
+    [InlineData("ClubControl.Client", 1, false)]
+    public void Closing_a_repair_ends_only_what_staff_opened(string name, int startedMinutesAfterRepair, bool ends)
+    {
+        var repair = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(ends, GameScreenPlan.IsLeftFromRepair(name, repair.AddMinutes(startedMinutesAfterRepair), repair));
+    }
+
+    [Fact]
+    public void A_session_shown_some_seconds_late_has_the_right_time()
+    {
+        var sent = new ClubControl.Shared.Dto.SessionInfo
+        {
+            Type = SessionType.Postpay, RemainingSeconds = 5, ElapsedSeconds = 100, OpenSegmentElapsedSeconds = 40, PricePerHourUzs = 12_000,
+        };
+
+        var shown = sent.After(12);
+
+        Assert.Equal((0, 112, 52, 12_000), (shown.RemainingSeconds, shown.ElapsedSeconds, shown.OpenSegmentElapsedSeconds, shown.PricePerHourUzs));
+        Assert.Equal(100, sent.ElapsedSeconds);
+    }
 
     [Fact]
     public void Windows_is_never_pointed_at_a_program_that_is_not_installed()

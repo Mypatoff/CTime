@@ -20,4 +20,14 @@ public class SessionInfo
     public int OpenSegmentElapsedSeconds { get; set; } // how long the current segment has been running
     public int PricePerHourUzs { get; set; }          // price of the current segment
     public int MinPaymentUzs { get; set; }            // the cost never shows below this
+
+    /// <summary>The same session <paramref name="seconds"/> later, for a client that could not show it right away.</summary>
+    public SessionInfo After(int seconds)
+    {
+        var later = (SessionInfo)MemberwiseClone();
+        later.RemainingSeconds = Math.Max(0, RemainingSeconds - seconds);
+        later.ElapsedSeconds += seconds;
+        later.OpenSegmentElapsedSeconds += seconds;
+        return later;
+    }
 }

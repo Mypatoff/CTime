@@ -50,19 +50,28 @@
     <value>Cost is approaching the maximum.</value>
   </data>
   <data name="CloseRepairTitle" xml:space="preserve">
-    <value>Close repair and restart?</value>
+    <value>Close repair?</value>
   </data>
   <data name="CloseRepairMessage" xml:space="preserve">
-    <value>The PC locks now and restarts, then the game screen is back. Finish running installations first.</value>
+    <value>The Windows desktop and the programs you opened will close, and the game screen comes back. Finish running installations first.</value>
+  </data>
+  <data name="CloseRepairOk" xml:space="preserve">
+    <value>Close repair</value>
+  </data>
+  <data name="RestartTitle" xml:space="preserve">
+    <value>Restart the PC?</value>
+  </data>
+  <data name="RestartMessage" xml:space="preserve">
+    <value>The Windows desktop did not close. The player's session goes on, but a restart closes the running games.</value>
+  </data>
+  <data name="RestartOk" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="ReturningToGameScreen" xml:space="preserve">
+    <value>The game screen is coming back...</value>
   </data>
   <data name="SessionRepairBadge" xml:space="preserve">
     <value>Repair. Ctrl+Shift+F12 closes it</value>
-  </data>
-  <data name="CloseSessionRepairMessage" xml:space="preserve">
-    <value>The player's session goes on, but the PC restarts and running games are closed. Finish running installations first.</value>
-  </data>
-  <data name="CloseRepairOk" xml:space="preserve">
-    <value>Restart</value>
   </data>
   <data name="ProgramNotAllowed" xml:space="preserve">
     <value>Not allowed on this PC: {0}</value>

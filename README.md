@@ -106,11 +106,12 @@ so is every program started from Downloads, the desktop, Documents or a USB stic
    and unused for half a minute (not in the first 3 minutes after the client started). You can also just restart it.
 4. The game screen says that no games are chosen. Press **Ctrl+Shift+F12** and enter the password: the normal Windows desktop opens,
    and a **Choose games** window. Tick the games, press Save.
-5. Press **Ctrl+Shift+F12** again and choose Restart.
+5. Press **Ctrl+Shift+F12** again and choose Close repair. The game screen is back after a few seconds.
 
 **Repairs, new games, updates:** always through Ctrl+Shift+F12 on that PC, on the lock screen or while a player's session is running. The
-session is not touched: its time and price go on as usual. Closing the repair restarts the PC, which closes the player's games. Nothing is blocked while it is open. Finish installations
-before you press the keys again, because the PC restarts.
+session is not touched: its time and price go on as usual. Closing the repair closes the Windows desktop and the programs you opened; the player's
+games stay open. Nothing is blocked while the repair is open. Finish installations before you press the keys again. Only if the
+desktop does not close by itself, the PC has to restart; while a session is running it asks you first.
 
 **Mouse speed for every new player:** set it in the Windows mouse settings during a repair. What a player changes lasts until the PC
 locks.
@@ -139,8 +140,10 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] Ctrl+Shift+F12 + password: the real desktop with the taskbar opens, and a browser stays open.
 - [ ] The same during a running session: the desktop opens, the timer keeps counting, the price on the server is what it would have been.
       The repair stays open for more than a minute (the server repeats the session every 30 seconds).
-- [ ] The keys again: the question appears; after Restart the game screen is back.
-- [ ] Start a session on the server while the PC is in Repair: the PC restarts first, then the session runs.
+- [ ] The keys again: the question appears; after "Close repair" the game screen is back without a restart, and the desktop does not come
+      back by itself. A program you opened during the repair is gone.
+- [ ] The same during a session with a game open: the game still runs and the session goes on.
+- [ ] Start a session on the server while the PC is in Repair: it locks for a few seconds, then the session runs on the game screen.
 - [ ] "Update client" with the game screen on: the PC keeps working and the game screen comes back.
 - [ ] Log the Windows account off and on: the game screen and the lock screen come back.
 - [ ] Tick off: the normal desktop is back after a restart. Uninstall during a repair: also after a restart.

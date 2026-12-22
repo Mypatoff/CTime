@@ -20,7 +20,8 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - Never disable the firewall or change Windows policies/registry shell. One exception (approved by the owner on 2026-12-23
   for the "game screen" that replaces explorer.exe for players): the `Shell` value under HKCU of the player's own Windows
   account may be set, only on PCs where the admin turned it on, and it must always be possible to undo. Never the
-  machine-wide (HKLM) value, never policies, never kill explorer.exe to get back - restart the PC instead.
+  machine-wide (HKLM) value, never policies, never kill explorer.exe to get back: ask it to close itself (`WindowsDesktop`), and restart
+  the PC only if it does not (changed by the owner on 2026-12-23; before that it was always a restart).
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - EF model changes (new/changed columns, relationships) must ship with their migration in the same
@@ -380,7 +381,10 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Windows starts a shell again that ended with another code; (4) the `Shell` value is removed only while the repair desktop opens,
       and put back as soon as the taskbar is there. (5) Ctrl+Shift+F12 also works during a session on these PCs: `AppController._repairDuringSession` is a flag next to the session state,
       never a state of its own, so the session, its timer and its price are not touched; the server repeats the session about every 30 s
-      (`UpdateSession`) and that must not end the repair or restart the PC. Checked on Linux: `ClubControl.Tests` 343 pass;
+      (`UpdateSession`) and that must not end the repair. (6) Closing a repair does not restart the PC (`GameScreen.ReturnAsync`): Shell value back first,
+      programs staff opened are ended (`RepairPrograms`), explorer is asked to close (Restart Manager, then the undocumented Exit Explorer
+      message), the game screen starts; only if that fails the PC restarts (asked first when a session runs). A player who comes meanwhile
+      waits behind the lock screen (`AppController._waitingPlayer`). Checked on Linux: `ClubControl.Tests` 348 pass;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
       everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
-      during a session), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).
+      during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).

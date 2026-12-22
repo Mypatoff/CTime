@@ -68,6 +68,9 @@ public class AppController
     // Staff opened the PC for repair while a player's session is running. The state stays that session: its time and price go on
     // exactly as if nothing had happened.
     private bool _repairDuringSession;
+
+    // A player's session that waits behind the lock screen until the Windows desktop from a repair is gone.
+    private (ClientCommand Command, Stopwatch Since)? _waitingPlayer;
     private DateTime _lastClosedNoticeUtc;
 
     // Saves electricity: an idle PC - locked, waiting for the next customer, nobody mid-payment -
@@ -110,11 +113,11 @@ public class AppController
         if (_gameScreen.IsRestarting)
             return; // the server sends it all again when this PC is back
 
-        // A player is about to use this PC, but the whole Windows desktop is still open from a repair. Restart into the game
-        // screen first; the server then sends the session again.
-        if (_gameScreen.NeedsRestartAfterRepair && GameScreenPlan.RestartsBefore(command.Type, _repairDuringSession))
+        // A player is about to use this PC, but the whole Windows desktop is still open from a repair. That goes away first,
+        // behind the lock screen.
+        if (_gameScreen.NeedsReturnAfterRepair && GameScreenPlan.ClosesDesktopBefore(command.Type, _repairDuringSession))
         {
-            LockAndRestart();
+            LockAndReturn(command);
             return;
         }
 
@@ -178,6 +181,7 @@ public class AppController
         if (InSession)
             CloseUnlockPrompt(); // opened over a session that is over now; one opened on the lock screen stays
         _repairDuringSession = false;
+        _waitingPlayer = null;
 
         _state = info?.LimitReached == true ? PcState.LimitReached : PcState.Locked;
         _lastLockInfo = info;
@@ -404,8 +408,12 @@ public class AppController
     private void ShowWarning(string message)
     {
         System.Media.SystemSounds.Exclamation.Play();
+        ShowNotice(message);
+    }
 
-        // At most one on screen at a time - a new warning replaces whatever is still showing.
+    private void ShowNotice(string message)
+    {
+        // At most one on screen at a time - a new one replaces whatever is still showing.
         _toastWindow?.Close();
         _toastWindow = new ToastWindow(message);
         _toastWindow.Closed += (_, _) => _toastWindow = null;
@@ -431,7 +439,7 @@ public class AppController
 
     private void ShowUnlockPrompt()
     {
-        if (!IsLocked && !CanRepairDuringSession)
+        if ((!IsLocked && !CanRepairDuringSession) || _gameScreen.IsReturning)
             return;
 
         if (_unlockWindow is not null)
@@ -490,61 +498,116 @@ public class AppController
     }
 
     /// <summary>
-    /// Staff are done (the hotkey again): lock the PC, no password needed. It goes back to the lock screen it was opened from,
-    /// so a PC that was waiting for payment shows "Limit reached" again. With the game screen the PC must restart to get rid of
-    /// the Windows desktop, so that is asked first - staff may have an installation running. A session that is running goes on,
-    /// also over the restart: the server sends it again when the PC is back.
+    /// Staff are done (the hotkey again), no password needed. A locked PC goes back to the lock screen it was opened from, so a PC
+    /// that was waiting for payment shows "Limit reached" again; a session that is running just goes on. With the game screen the
+    /// Windows desktop has to close, so that is asked first - staff may have an installation running.
     /// </summary>
     private void CloseRepair()
     {
-        if (!InRepair)
+        if (!InRepair || _gameScreen.IsReturning)
             return;
 
-        if (!_gameScreen.NeedsRestartAfterRepair)
-        {
-            if (_repairDuringSession)
-            {
-                _repairDuringSession = false;
-                CloseRepairWindows();
-                ShowRepairBadge();
-            }
-            else
-            {
-                EnterLocked(_lastLockInfo);
-            }
+        if (_gameScreen.NeedsReturnAfterRepair)
+            Ask("CloseRepairTitle", "CloseRepairMessage", "CloseRepairOk", ReturnToGameScreen);
+        else if (_repairDuringSession)
+            EndRepairDuringSession();
+        else
+            LockAfterRepair();
+    }
 
-            ReportRepair(HubMethodNames.ReportRepairEnded);
+    private void ReturnToGameScreen()
+    {
+        CloseRepairWindows();
+
+        if (_repairDuringSession)
+            ReturnDuringSession();
+        else if (InRepair)
+            LockAndReturn(null);
+    }
+
+    private void LockAfterRepair()
+    {
+        EnterLocked(_lastLockInfo);
+        ReportRepair(HubMethodNames.ReportRepairEnded);
+    }
+
+    private void EndRepairDuringSession()
+    {
+        _repairDuringSession = false;
+        CloseRepairWindows();
+        ShowRepairBadge();
+        ReportRepair(HubMethodNames.ReportRepairEnded);
+    }
+
+    /// <summary>The player's games stay open. Only if the desktop does not close, staff are asked for a restart, which would end them.</summary>
+    private async void ReturnDuringSession()
+    {
+        ShowNotice(Strings.Get("ReturningToGameScreen"));
+        var returned = await _gameScreen.ReturnAsync();
+
+        if (!_repairDuringSession)
+            return; // the session ended meanwhile and the PC is locked
+
+        if (returned)
+            EndRepairDuringSession();
+        else
+            Ask("RestartTitle", "RestartMessage", "RestartOk", RestartDuringSession);
+    }
+
+    private async void RestartDuringSession()
+    {
+        EnterLocked(_lastLockInfo);
+
+        // The report is lost with the restart, so give it a moment - but never wait for a server that is not there.
+        _repairReports.Enqueue(HubMethodNames.ReportRepairEnded);
+        await Task.WhenAny(SendRepairReportsAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
+
+        _gameScreen.RestartIntoGameScreen();
+    }
+
+    /// <summary>
+    /// Lock at once, so nobody uses the open desktop, and bring the game screen back behind the lock screen. If that does not work
+    /// the PC restarts, and the server sends the session again when it is back.
+    /// </summary>
+    /// <param name="player">The session that waits for it, if any.</param>
+    private async void LockAndReturn(ClientCommand? player)
+    {
+        if (InRepair)
+            LockAfterRepair();
+        else
+            EnterLocked(_lastLockInfo);
+
+        if (player is not null)
+            _waitingPlayer = (player, Stopwatch.StartNew());
+
+        if (!await _gameScreen.ReturnAsync())
+        {
+            if (!_gameScreen.IsRestarting)
+                _gameScreen.RestartIntoGameScreen();
             return;
         }
 
+        if (_waitingPlayer is not { } waiting)
+            return;
+
+        _waitingPlayer = null;
+        waiting.Command.Session = waiting.Command.Session?.After((int)waiting.Since.Elapsed.TotalSeconds);
+        Handle(waiting.Command);
+    }
+
+    private void Ask(string titleKey, string messageKey, string okKey, Action confirmed)
+    {
         if (_confirmWindow is not null)
         {
             _confirmWindow.Activate();
             return;
         }
 
-        _confirmWindow = new ConfirmWindow(Strings.Get("CloseRepairTitle"),
-            Strings.Get(_repairDuringSession ? "CloseSessionRepairMessage" : "CloseRepairMessage"), Strings.Get("CloseRepairOk"));
-        _confirmWindow.Confirmed += LockAndRestart;
+        _confirmWindow = new ConfirmWindow(Strings.Get(titleKey), Strings.Get(messageKey), Strings.Get(okKey));
+        _confirmWindow.Confirmed += confirmed;
         _confirmWindow.Closed += (_, _) => _confirmWindow = null;
         _confirmWindow.Show();
         _confirmWindow.Activate();
-    }
-
-    /// <summary>Lock at once, so nobody uses the open desktop during the seconds until the PC goes down.</summary>
-    private async void LockAndRestart()
-    {
-        var wasRepair = InRepair;
-        EnterLocked(_lastLockInfo);
-
-        if (wasRepair)
-        {
-            _repairReports.Enqueue(HubMethodNames.ReportRepairEnded);
-            // The report is lost with the restart, so give it a moment - but never wait for a server that is not there.
-            await Task.WhenAny(SendRepairReportsAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
-        }
-
-        _gameScreen.RestartIntoGameScreen();
     }
 
     private void ShowChooseGames()

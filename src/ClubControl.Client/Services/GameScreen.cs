@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using ClubControl.Client.Native;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
@@ -50,6 +51,8 @@ public sealed class GameScreen
     private Stopwatch? _openingDesktop;
     private bool _startedExplorerOurselves;
     private bool _desktopFromRepair;
+    private DateTime _repairStartedUtc;
+    private Task<bool>? _returning;
 
     private ProgramRules? _rules;
     private (DateTime ConfigWritten, string UsbDrives) _rulesMadeFrom;
@@ -82,10 +85,10 @@ public sealed class GameScreen
     public bool LimitsPlayers => IsUsed || GameScreenSignal.IsRunning();
 
     /// <summary>
-    /// The Windows desktop was opened over the game screen. Going back needs a restart: ending explorer.exe is unstable (see
-    /// CLAUDE.md), and leaving it open would give the next player all of Windows.
+    /// The Windows desktop was opened over the game screen and must go away again (<see cref="ReturnAsync"/>): leaving it open
+    /// would give the next player all of Windows.
     /// </summary>
-    public bool NeedsRestartAfterRepair => _desktopFromRepair && _wanted != false && !_gaveUp;
+    public bool NeedsReturnAfterRepair => _desktopFromRepair && _wanted != false && !_gaveUp;
 
     public void ApplySettings(ClientSettingsDto settings)
     {
@@ -117,6 +120,7 @@ public sealed class GameScreen
         if (IsRestarting)
             return;
 
+        inRepair |= IsReturning;
         try
         {
             var shellValue = ReadShellValue();
@@ -257,6 +261,8 @@ public sealed class GameScreen
             ClientLog.Error("GameScreen.OpenDesktop", ex);
         }
 
+        if (!_desktopFromRepair)
+            _repairStartedUtc = DateTime.UtcNow;
         _desktopFromRepair = true;
         _openingDesktop = Stopwatch.StartNew();
         _startedExplorerOurselves = !GameScreenSignal.AskForDesktop();
@@ -284,7 +290,75 @@ public sealed class GameScreen
         PutShellBack();
     }
 
-    /// <summary>Ends a repair that opened the Windows desktop. The caller has already locked the screen.</summary>
+    /// <summary>The desktop is being closed and the game screen brought back.</summary>
+    public bool IsReturning => _returning is { IsCompleted: false };
+
+    /// <summary>
+    /// Ends a repair that opened the Windows desktop, without restarting the PC: the desktop is asked to close and the game screen
+    /// starts again. Games that are running stay open. False when that did not work - then only a restart helps
+    /// (<see cref="RestartIntoGameScreen"/>). Asking again while it is busy gives the same answer.
+    /// </summary>
+    public Task<bool> ReturnAsync()
+    {
+        if (!IsReturning)
+            _returning = ReturnOnceAsync();
+        return _returning!;
+    }
+
+    private async Task<bool> ReturnOnceAsync()
+    {
+        try
+        {
+            // A desktop that is still opening would appear a moment after we "closed" it.
+            await WaitForAsync(() => _openingDesktop is null, TimeSpan.FromSeconds(65));
+
+            PutShellBack(); // first: if anything goes wrong from here on, a restart brings the game screen back
+            await Task.Run(() => RepairPrograms.Close(_repairStartedUtc));
+            await WindowsDesktop.AskToCloseAsync();
+
+            if (TopWindows.IsDesktopOpen())
+                return Failed("the Windows desktop did not close");
+
+            if (!GameScreenSignal.IsRunning())
+                NormalRights.StartInBackground(ShellExe);
+            if (!await WaitForAsync(GameScreenSignal.IsRunning, TimeSpan.FromSeconds(20)))
+                return Failed("the game screen did not start");
+
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            if (TopWindows.IsDesktopOpen())
+                return Failed("Windows opened its desktop again by itself");
+
+            _desktopFromRepair = false;
+            _missing.Reset();
+            Log("Repair closed without a restart.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ClientLog.Error("GameScreen.ReturnAsync", ex);
+            return false;
+        }
+
+        static bool Failed(string reason)
+        {
+            Log($"Could not close the repair without a restart: {reason}.");
+            return false;
+        }
+    }
+
+    private static async Task<bool> WaitForAsync(Func<bool> condition, TimeSpan atMost)
+    {
+        var waiting = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (waiting.Elapsed > atMost)
+                return false;
+            await Task.Delay(200);
+        }
+        return true;
+    }
+
+    /// <summary>The way back when <see cref="ReturnAsync"/> did not work.</summary>
     public void RestartIntoGameScreen()
     {
         PutShellBack();
