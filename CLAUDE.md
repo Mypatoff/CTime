@@ -368,7 +368,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Checked on Linux: `ClubControl.Tests` 268 pass; Client and Server compile against the WPF reference assemblies with XAML stubs;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 200 pass; the real `ServerConnection` against an old and a new hub.
       NOT checked on Windows: the hotkey itself - unlock a PC, press it again (also hold it), and look at the card.
-- [ ] **Game screen instead of explorer.exe** (SPEC 7d; branch `game-screen`, not merged): written completely, NOT yet run on Windows. The
+- [ ] **Game screen instead of explorer.exe** (SPEC 7d; branch `game-screen`, not merged): written completely, being tested on Windows VMs. The
       owner chose to test when it was finished instead of running `scripts/game-screen-test/` first (that kit still works on its own).
       New program `ClubControl.Shell` (published into the client's folder; shares source files with the client by link), rules in
       Shared (`GameScreenPlan`, `ProgramRules`, `ShellCommand`, `GameEntries`, `GameScreenConfig`, `NormalRightsTask`), client side in
@@ -378,7 +378,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       directly - only through `NormalRights` (a "Limited" scheduled task with normal priority); (2) our own PowerShell runs without a window,
       because PowerShell windows are closed on these PCs; (3) the update script ends the game screen with taskkill (exit code 1), since
       Windows starts a shell again that ended with another code; (4) the `Shell` value is removed only while the repair desktop opens,
-      and put back as soon as the taskbar is there. Checked on Linux: `ClubControl.Tests` 336 pass; `ClubControl.Server.Tests` (minus
-      WPF-only `PcRowBindingTests`) 203 pass, incl. the migration; Client, Server and Shell compile against the WPF reference assemblies
-      with XAML stubs. NOT checked: the real XAML compile, the installer and its uninstall step, and everything Windows does with it -
-      README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).
+      and put back as soon as the taskbar is there. (5) Ctrl+Shift+F12 also works during a session on these PCs: `AppController._repairDuringSession` is a flag next to the session state,
+      never a state of its own, so the session, its timer and its price are not touched; the server repeats the session about every 30 s
+      (`UpdateSession`) and that must not end the repair or restart the PC. Checked on Linux: `ClubControl.Tests` 343 pass;
+      `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
+      everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
+      during a session), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).

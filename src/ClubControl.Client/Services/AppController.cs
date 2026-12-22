@@ -28,6 +28,7 @@ public class AppController
     private TimerWindow? _timerWindow;
     private ToastWindow? _toastWindow;
     private NativeKeyboardHook? _blockingHook;
+    private SessionHotkey? _sessionHotkey;
 
     private PcState _state = PcState.Locked;
     private LockInfo? _lastLockInfo;
@@ -63,6 +64,10 @@ public class AppController
     private readonly GameScreen _gameScreen = new();
     private ChooseGamesWindow? _chooseGamesWindow;
     private ConfirmWindow? _confirmWindow;
+
+    // Staff opened the PC for repair while a player's session is running. The state stays that session: its time and price go on
+    // exactly as if nothing had happened.
+    private bool _repairDuringSession;
     private DateTime _lastClosedNoticeUtc;
 
     // Saves electricity: an idle PC - locked, waiting for the next customer, nobody mid-payment -
@@ -107,7 +112,7 @@ public class AppController
 
         // A player is about to use this PC, but the whole Windows desktop is still open from a repair. Restart into the game
         // screen first; the server then sends the session again.
-        if (command.Type is CommandType.StartSession or CommandType.UpdateSession or CommandType.Unlock && _gameScreen.NeedsRestartAfterRepair)
+        if (_gameScreen.NeedsRestartAfterRepair && GameScreenPlan.RestartsBefore(command.Type, _repairDuringSession))
         {
             LockAndRestart();
             return;
@@ -155,6 +160,7 @@ public class AppController
                     }
 
                     _gameScreen.ApplySettings(_settings);
+                    UpdateHook(); // the game screen may have been turned on or off during a session
                 }
                 RefreshLockWindows();
                 break;
@@ -169,6 +175,10 @@ public class AppController
         if (_gameScreen.IsUsed && info?.LimitReached != true && _state != PcState.Locked)
             MouseSettings.ResetToSaved();
 
+        if (InSession)
+            CloseUnlockPrompt(); // opened over a session that is over now; one opened on the lock screen stays
+        _repairDuringSession = false;
+
         _state = info?.LimitReached == true ? PcState.LimitReached : PcState.Locked;
         _lastLockInfo = info;
 
@@ -182,6 +192,7 @@ public class AppController
     private void EnterUnlockedIdle()
     {
         _state = PcState.Free;
+        _repairDuringSession = false;
 
         CloseUnlockPrompt();
         CloseRepairWindows();
@@ -201,6 +212,10 @@ public class AppController
         if (!isNewSession && _state == PcState.LimitReached &&
             info.MaxPaymentUzs > 0 && info.CurrentCostUzs >= info.MaxPaymentUzs)
             return;
+
+        // The server repeats a running session again and again. That must not disturb staff who are typing the password or are in
+        // the middle of a repair; only another session ends it.
+        var sameSession = !isNewSession && InSession;
 
         _state = info.Type == SessionType.Prepay ? PcState.PrepaySession : PcState.PostpaySession;
 
@@ -222,12 +237,17 @@ public class AppController
             _warnedCost = false;
         }
 
-        CloseUnlockPrompt();
-        CloseRepairWindows();
+        if (!sameSession)
+        {
+            _repairDuringSession = false;
+            CloseUnlockPrompt();
+            CloseRepairWindows();
+        }
+
         HideLockWindows();
         UpdateHook();
         ShowTimerWindow();
-        _timerWindow!.SetManualUnlockBadgeVisible(false); // the timer window may still be up from a manual unlock
+        ShowRepairBadge(); // the timer window may still be up from a manual unlock
         RenderTimer();
     }
 
@@ -255,10 +275,10 @@ public class AppController
 
     private void OnTick()
     {
-        if (_state is PcState.PrepaySession or PcState.PostpaySession)
+        if (InSession)
             RenderTimer();
 
-        _gameScreen.Tick(_state, isPasswordPromptOpen: _unlockWindow is not null);
+        _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null);
 
         // Windows silently removes a low-level keyboard hook whose thread answered too slowly, and nothing tells us.
         // While locked the hook is what blocks Win / Alt+Tab, so it is put in again about every 30 seconds.
@@ -393,6 +413,7 @@ public class AppController
     }
 
     // ---- staff unlock (SPEC section 4): Ctrl+Shift+F12 on a locked PC asks for the unlock password, in Repair it locks again ----
+    // On a PC with the game screen it also works during a session: the session goes on, staff only get the Windows desktop.
 
     private void OnConnectionStateChanged(HubConnectionState state)
     {
@@ -402,7 +423,7 @@ public class AppController
 
     private void OnStaffHotkey()
     {
-        if (_state == PcState.ManualUnlocked)
+        if (InRepair)
             CloseRepair();
         else
             ShowUnlockPrompt();
@@ -410,7 +431,7 @@ public class AppController
 
     private void ShowUnlockPrompt()
     {
-        if (_state is not (PcState.Locked or PcState.LimitReached))
+        if (!IsLocked && !CanRepairDuringSession)
             return;
 
         if (_unlockWindow is not null)
@@ -441,19 +462,24 @@ public class AppController
 
     private void CloseUnlockPrompt() => _unlockWindow?.Close();
 
-    /// <summary>Correct password entered: open the PC for free use (no session, no billing) until the server says otherwise.</summary>
+    /// <summary>
+    /// Correct password entered. A locked PC opens for free use (no session, no billing) until the server says otherwise. During a
+    /// session only the Windows desktop opens; the session itself is not touched.
+    /// </summary>
     private void ManualUnlock()
     {
-        if (_state is not (PcState.Locked or PcState.LimitReached))
+        if (IsLocked)
+            _state = PcState.ManualUnlocked;
+        else if (InSession)
+            _repairDuringSession = true;
+        else
             return;
-
-        _state = PcState.ManualUnlocked;
 
         CloseUnlockPrompt();
         HideLockWindows();
         UpdateHook();
         ShowTimerWindow();
-        _timerWindow!.SetManualUnlockBadgeVisible(true);
+        ShowRepairBadge();
         UpdateAutoShutdownTimer();
 
         ReportRepair(HubMethodNames.ReportManualUnlock);
@@ -466,16 +492,27 @@ public class AppController
     /// <summary>
     /// Staff are done (the hotkey again): lock the PC, no password needed. It goes back to the lock screen it was opened from,
     /// so a PC that was waiting for payment shows "Limit reached" again. With the game screen the PC must restart to get rid of
-    /// the Windows desktop, so that is asked first - staff may have an installation running.
+    /// the Windows desktop, so that is asked first - staff may have an installation running. A session that is running goes on,
+    /// also over the restart: the server sends it again when the PC is back.
     /// </summary>
     private void CloseRepair()
     {
-        if (_state != PcState.ManualUnlocked)
+        if (!InRepair)
             return;
 
         if (!_gameScreen.NeedsRestartAfterRepair)
         {
-            EnterLocked(_lastLockInfo);
+            if (_repairDuringSession)
+            {
+                _repairDuringSession = false;
+                CloseRepairWindows();
+                ShowRepairBadge();
+            }
+            else
+            {
+                EnterLocked(_lastLockInfo);
+            }
+
             ReportRepair(HubMethodNames.ReportRepairEnded);
             return;
         }
@@ -486,7 +523,8 @@ public class AppController
             return;
         }
 
-        _confirmWindow = new ConfirmWindow(Strings.Get("CloseRepairTitle"), Strings.Get("CloseRepairMessage"), Strings.Get("CloseRepairOk"));
+        _confirmWindow = new ConfirmWindow(Strings.Get("CloseRepairTitle"),
+            Strings.Get(_repairDuringSession ? "CloseSessionRepairMessage" : "CloseRepairMessage"), Strings.Get("CloseRepairOk"));
         _confirmWindow.Confirmed += LockAndRestart;
         _confirmWindow.Closed += (_, _) => _confirmWindow = null;
         _confirmWindow.Show();
@@ -496,7 +534,7 @@ public class AppController
     /// <summary>Lock at once, so nobody uses the open desktop during the seconds until the PC goes down.</summary>
     private async void LockAndRestart()
     {
-        var wasRepair = _state == PcState.ManualUnlocked;
+        var wasRepair = InRepair;
         EnterLocked(_lastLockInfo);
 
         if (wasRepair)
@@ -519,6 +557,9 @@ public class AppController
         _chooseGamesWindow.Show();
     }
 
+    private void ShowRepairBadge() =>
+        _timerWindow?.SetBadge(!InRepair ? null : Strings.Get(_repairDuringSession ? "SessionRepairBadge" : "ManualUnlockBadge"));
+
     private void CloseRepairWindows()
     {
         _chooseGamesWindow?.Close();
@@ -528,7 +569,7 @@ public class AppController
     /// <summary>Tells the player why a program disappeared; at most every 10 seconds, because a browser is many programs.</summary>
     private void ShowProgramClosed(string name)
     {
-        if (IsLocked || _state == PcState.ManualUnlocked || DateTime.UtcNow - _lastClosedNoticeUtc < TimeSpan.FromSeconds(10))
+        if (IsLocked || InRepair || DateTime.UtcNow - _lastClosedNoticeUtc < TimeSpan.FromSeconds(10))
             return;
 
         _lastClosedNoticeUtc = DateTime.UtcNow;
@@ -640,14 +681,21 @@ public class AppController
     // ---- keyboard hook ----
 
     private bool IsLocked => _state is PcState.Locked or PcState.LimitReached;
+    private bool InSession => _state is PcState.PrepaySession or PcState.PostpaySession;
+    private bool InRepair => _state == PcState.ManualUnlocked || _repairDuringSession;
+
+    /// <summary>
+    /// On a normal PC the player already has all of Windows, so there the keys do nothing during a session. A repair that is open
+    /// can always be closed, also when the game screen was turned off meanwhile.
+    /// </summary>
+    private bool CanRepairDuringSession => InSession && (_repairDuringSession || _gameScreen.LimitsPlayers);
 
     /// <summary>Runs inside the low-level hook, so it must return fast: the hotkey is handled later, on the UI queue.</summary>
     private bool OnKeyDown(int vkCode)
     {
         if (UnlockHotkey.IsPressed(vkCode))
         {
-            if (_hotkeyFilter.IsNewPress(Environment.TickCount64))
-                Application.Current.Dispatcher.BeginInvoke(OnStaffHotkey);
+            OnStaffKeysDown();
             return true;
         }
 
@@ -655,9 +703,29 @@ public class AppController
         return IsLocked && BlockedKeys.IsBlockedCombo(vkCode);
     }
 
+    private void OnStaffKeysDown()
+    {
+        if (_hotkeyFilter.IsNewPress(Environment.TickCount64))
+            Application.Current.Dispatcher.BeginInvoke(OnStaffHotkey);
+    }
+
+    /// <summary>
+    /// Locked and in Repair the keyboard hook listens. During a session Windows watches for the staff keys instead
+    /// (<see cref="SessionHotkey"/>); only if it refuses, the hook does it there too.
+    /// </summary>
     private void UpdateHook()
     {
-        var shouldListen = IsLocked || _state == PcState.ManualUnlocked;
+        if (CanRepairDuringSession)
+        {
+            _sessionHotkey ??= SessionHotkey.TryRegister(OnStaffKeysDown);
+        }
+        else
+        {
+            _sessionHotkey?.Dispose();
+            _sessionHotkey = null;
+        }
+
+        var shouldListen = IsLocked || _state == PcState.ManualUnlocked || (CanRepairDuringSession && _sessionHotkey is null);
 
         if (shouldListen && _blockingHook is null)
         {

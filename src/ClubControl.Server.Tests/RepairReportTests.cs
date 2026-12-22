@@ -63,6 +63,40 @@ public class RepairReportTests : SessionTestBase
         Assert.Equal(SessionStatus.Active, (await GetOnlySessionAsync()).Status);
     }
 
+    [Fact]
+    public async Task A_repair_during_a_session_does_not_change_the_session_or_its_price()
+    {
+        await GiveTokenAsync();
+        using (var db = NewDb())
+            await ServiceFor(db).StartPostpayAsync(Pc1);
+        await BackdateSessionAsync(TimeSpan.FromMinutes(90) - TimeSpan.FromSeconds(20));
+        var before = await SnapshotAsync();
+
+        using (var db = NewDb())
+            await HubFor(db).ReportManualUnlock(Pc1, Token);
+        Assert.Equal(PcState.PostpaySession, (await GetPcAsync(Pc1)).State);
+
+        using (var db = NewDb())
+            await HubFor(db).ReportRepairEnded(Pc1, Token);
+
+        var after = await SnapshotAsync();
+        Assert.Equal(PcState.PostpaySession, (await GetPcAsync(Pc1)).State);
+        Assert.Equal(before.SessionId, after.SessionId);
+        Assert.Equal(before.StartUtc, after.StartUtc);
+        Assert.Equal(before.AmountOrCostUzs, after.AmountOrCostUzs);
+
+        using var check = NewDb();
+        var lines = await check.EventLogEntries.Where(e => e.Type == EventType.ManualUnlock || e.Type == EventType.RepairEnded).ToListAsync();
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, line => Assert.Contains("its session goes on", line.Message));
+    }
+
+    private async Task<SessionService.ActiveSessionSnapshot> SnapshotAsync()
+    {
+        using var db = NewDb();
+        return (await ServiceFor(db).GetActiveSessionSnapshotAsync(Pc1))!;
+    }
+
     private async Task GiveTokenAsync()
     {
         using var db = NewDb();

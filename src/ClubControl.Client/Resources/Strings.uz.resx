@@ -55,6 +55,12 @@
   <data name="CloseRepairMessage" xml:space="preserve">
     <value>Kompyuter hozir bloklanadi va qayta yuklanadi, keyin o'yinlar ekrani qaytadi. Avval o'rnatishlar tugashini kuting.</value>
   </data>
+  <data name="SessionRepairBadge" xml:space="preserve">
+    <value>Ta'mirlash. Ctrl+Shift+F12 - tugatish</value>
+  </data>
+  <data name="CloseSessionRepairMessage" xml:space="preserve">
+    <value>O'yinchining seansi davom etadi, lekin kompyuter qayta yuklanadi va ochiq o'yinlar yopiladi. Avval o'rnatishlar tugashini kuting.</value>
+  </data>
   <data name="CloseRepairOk" xml:space="preserve">
     <value>Qayta yuklash</value>
   </data>

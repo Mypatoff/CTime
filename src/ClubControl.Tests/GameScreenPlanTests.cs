@@ -78,6 +78,17 @@ public class GameScreenPlanTests
             GameScreenPlan.Decide(new() { Wanted = true, GaveUp = true, DesktopOpen = true, IdleLocked = true }));
     }
 
+    [Theory]
+    [InlineData(CommandType.StartSession, false, true)]   // a player comes while the desktop is open from a repair
+    [InlineData(CommandType.UpdateSession, false, true)]  // the same, after the PC was offline
+    [InlineData(CommandType.Unlock, false, true)]
+    [InlineData(CommandType.UpdateSession, true, false)]  // repair during a session: the server repeats it, the repair goes on
+    [InlineData(CommandType.StartSession, true, true)]    // ... but another player's session ends the repair
+    [InlineData(CommandType.Lock, true, false)]
+    [InlineData(CommandType.ApplySettings, false, false)]
+    public void A_player_never_gets_the_desktop_of_a_repair(CommandType command, bool repairDuringSession, bool restarts) =>
+        Assert.Equal(restarts, GameScreenPlan.RestartsBefore(command, repairDuringSession));
+
     [Fact]
     public void Windows_is_never_pointed_at_a_program_that_is_not_installed()
     {

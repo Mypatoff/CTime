@@ -76,6 +76,12 @@ public sealed class GameScreen
     public bool IsUsed => _wanted ?? ShellCommand.IsOurs(ReadShellValue(), ShellExe);
 
     /// <summary>
+    /// Players on this PC do not get all of Windows: it has the game screen, or still shows it because the tick was only just
+    /// turned off.
+    /// </summary>
+    public bool LimitsPlayers => IsUsed || GameScreenSignal.IsRunning();
+
+    /// <summary>
     /// The Windows desktop was opened over the game screen. Going back needs a restart: ending explorer.exe is unstable (see
     /// CLAUDE.md), and leaving it open would give the next player all of Windows.
     /// </summary>
@@ -104,7 +110,9 @@ public sealed class GameScreen
     }
 
     /// <summary>Called every second.</summary>
-    public void Tick(PcState state, bool isPasswordPromptOpen)
+    /// <param name="inRepair">Staff have the PC open, with or without a player's session running.</param>
+    /// <param name="isIdle">Locked, and nobody is typing the password.</param>
+    public void Tick(bool inRepair, bool isIdle)
     {
         if (IsRestarting)
             return;
@@ -114,7 +122,6 @@ public sealed class GameScreen
             var shellValue = ReadShellValue();
             var shellIsOurs = ShellCommand.IsOurs(shellValue, ShellExe);
             var desktopOpen = TopWindows.IsDesktopOpen();
-            var inRepair = state == PcState.ManualUnlocked;
 
             if (GameScreenPlan.IsBlocking(_wanted, shellIsOurs, desktopOpen, _gaveUp, inRepair))
                 _blocker.CheckInBackground(CurrentRules(), closeFolderWindows: !desktopOpen);
@@ -127,7 +134,7 @@ public sealed class GameScreen
             }
 
             _openingDesktop = null;
-            Follow(shellValue, shellIsOurs, desktopOpen, isIdle: state == PcState.Locked && !isPasswordPromptOpen);
+            Follow(shellValue, shellIsOurs, desktopOpen, isIdle);
         }
         catch (Exception ex)
         {
@@ -237,7 +244,7 @@ public sealed class GameScreen
     {
         if (TopWindows.IsDesktopOpen())
             return; // a normal PC, or the desktop is still open from before
-        if (!IsUsed && !GameScreenSignal.IsRunning())
+        if (!LimitsPlayers)
             return; // a normal PC whose explorer is just not there: not ours to repair
 
         try

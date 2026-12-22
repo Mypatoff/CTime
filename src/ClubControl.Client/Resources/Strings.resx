@@ -55,6 +55,12 @@
   <data name="CloseRepairMessage" xml:space="preserve">
     <value>The PC locks now and restarts, then the game screen is back. Finish running installations first.</value>
   </data>
+  <data name="SessionRepairBadge" xml:space="preserve">
+    <value>Repair. Ctrl+Shift+F12 closes it</value>
+  </data>
+  <data name="CloseSessionRepairMessage" xml:space="preserve">
+    <value>The player's session goes on, but the PC restarts and running games are closed. Finish running installations first.</value>
+  </data>
   <data name="CloseRepairOk" xml:space="preserve">
     <value>Restart</value>
   </data>

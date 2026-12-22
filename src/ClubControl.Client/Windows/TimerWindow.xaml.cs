@@ -76,11 +76,11 @@ public partial class TimerWindow : Window
         SubText.Text = "";
     }
 
-    /// <summary>Shows or hides the "Unlocked manually" label (the PC was opened with the unlock hotkey, not by a session).</summary>
-    public void SetManualUnlockBadgeVisible(bool visible)
+    /// <summary>The small "Repair" line (staff opened the PC with the unlock hotkey). Null hides it.</summary>
+    public void SetBadge(string? text)
     {
-        BadgeText.Text = Strings.Get("ManualUnlockBadge");
-        BadgeText.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        BadgeText.Text = text ?? "";
+        BadgeText.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private static string FormatTime(int totalSeconds)

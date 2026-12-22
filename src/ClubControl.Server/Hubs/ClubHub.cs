@@ -189,7 +189,8 @@ public class ClubHub : Hub
         {
             Type = EventType.ManualUnlock,
             PcId = pc.Id,
-            Message = $"PC #{pc.Number?.ToString() ?? "?"} unlocked manually with the unlock password" + (markedAsRepair ? " - now in Repair" : ""),
+            Message = $"PC #{pc.Number?.ToString() ?? "?"} unlocked manually with the unlock password" +
+                      (markedAsRepair ? " - now in Repair" : HasRunningSession(pc) ? " - its session goes on" : ""),
         });
         await _db.SaveChangesAsync();
     }
@@ -210,10 +211,15 @@ public class ClubHub : Hub
         {
             Type = EventType.RepairEnded,
             PcId = pc.Id,
-            Message = $"PC #{pc.Number?.ToString() ?? "?"} locked again with Ctrl+Shift+F12" + (repairEnded ? " - Repair closed" : ""),
+            Message = HasRunningSession(pc)
+                ? $"PC #{pc.Number?.ToString() ?? "?"}: repair closed with Ctrl+Shift+F12, its session goes on"
+                : $"PC #{pc.Number?.ToString() ?? "?"} locked again with Ctrl+Shift+F12" + (repairEnded ? " - Repair closed" : ""),
         });
         await _db.SaveChangesAsync();
     }
+
+    /// <summary>Staff can also open a PC while a player's session runs (game screen PCs); that never changes the session.</summary>
+    private static bool HasRunningSession(Pc pc) => pc.State is PcState.PrepaySession or PcState.PostpaySession;
 
     // Session/billing logic (SPEC section 5) and ClientCommand delivery are never exposed as hub
     // RPCs: the hub is reachable by every PC terminal on the LAN, and a hub method has no notion of

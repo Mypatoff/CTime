@@ -119,6 +119,18 @@ public static class GameScreenPlan
     public static bool IsBlocking(bool? wanted, bool shellIsOurs, bool desktopOpen, bool gaveUp, bool inRepair) =>
         !inRepair && ((shellIsOurs && !desktopOpen) || (wanted == true && gaveUp));
 
+    /// <summary>
+    /// The Windows desktop is open from a repair and the server sends <paramref name="command"/>: must the PC restart first, so
+    /// that the player does not get all of Windows? Not when staff repair during a session and the server only repeats that same
+    /// session (it does so about every 30 seconds) - then the repair goes on.
+    /// </summary>
+    public static bool RestartsBefore(CommandType command, bool repairDuringSession) => command switch
+    {
+        CommandType.StartSession or CommandType.Unlock => true,
+        CommandType.UpdateSession => !repairDuringSession,
+        _ => false,
+    };
+
     private static bool MayRestart(GameScreenFacts facts) =>
         facts.IdleLocked
         // A negative time means the PC's clock was moved back; that must not block restarts for ever.

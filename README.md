@@ -108,7 +108,8 @@ so is every program started from Downloads, the desktop, Documents or a USB stic
    and a **Choose games** window. Tick the games, press Save.
 5. Press **Ctrl+Shift+F12** again and choose Restart.
 
-**Repairs, new games, updates:** always through Ctrl+Shift+F12 on that PC. Nothing is blocked while it is open. Finish installations
+**Repairs, new games, updates:** always through Ctrl+Shift+F12 on that PC, on the lock screen or while a player's session is running. The
+session is not touched: its time and price go on as usual. Closing the repair restarts the PC, which closes the player's games. Nothing is blocked while it is open. Finish installations
 before you press the keys again, because the PC restarts.
 
 **Mouse speed for every new player:** set it in the Windows mouse settings during a repair. What a player changes lasts until the PC
@@ -136,6 +137,8 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.
 - [ ] A game that is in a folder on the desktop still runs after it was chosen.
 - [ ] Ctrl+Shift+F12 + password: the real desktop with the taskbar opens, and a browser stays open.
+- [ ] The same during a running session: the desktop opens, the timer keeps counting, the price on the server is what it would have been.
+      The repair stays open for more than a minute (the server repeats the session every 30 seconds).
 - [ ] The keys again: the question appears; after Restart the game screen is back.
 - [ ] Start a session on the server while the PC is in Repair: the PC restarts first, then the session runs.
 - [ ] "Update client" with the game screen on: the PC keeps working and the game screen comes back.
