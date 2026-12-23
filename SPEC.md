@@ -174,6 +174,7 @@ Admin only. One job at a time, kept in memory (`GameJobService`): closing the se
 - **General:** club name, lock-screen text, lock-screen language (Uzbek / Russian / English), admin panel language (Russian / Uzbek), warning minutes, after-session action (close process list / restart), process list, PC unlock password, change admin password (current + new + confirm; empty = unchanged).
 - **Staff:** the staff login and password (section 7b).
 - **Maintenance:** buttons that work at once, without Save: Send games, Install Visual C++ and DirectX, Update client, Update server.
+- **Update notice:** the server asks GitHub once a day for the newest released version (a `vX.Y.Z` release, not the build of every push). If it is higher than its own, the admin sees an "Update available" chip on the main panel; clicking it opens Update server. No popup, nothing shown without internet, never installed by itself, never offers an older version. "Update anyway" only reinstalls exactly the same build (the release text says its commit).
 
 ## 9. Reports
 

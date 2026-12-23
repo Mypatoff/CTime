@@ -574,6 +574,9 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
   <data name="ToolbarUpdateServer" xml:space="preserve">
     <value>Serverni yangilash</value>
   </data>
+  <data name="UpdateChip" xml:space="preserve">
+    <value>Yangilanish mavjud: {0}</value>
+  </data>
   <data name="UpdateServerTitle" xml:space="preserve">
     <value>CTime serverini yangilash</value>
   </data>
@@ -594,6 +597,9 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
   </data>
   <data name="UpdateServerUpToDate" xml:space="preserve">
     <value>Sizda allaqachon eng yangi versiya bor.</value>
+  </data>
+  <data name="UpdateServerUnreleased" xml:space="preserve">
+    <value>Bu serverda oxirgi chiqarilgan versiyadan yangiroq nusxa oʻrnatilgan. Oʻrnatadigan narsa yoʻq; keyingi versiya shu yerda taklif qilinadi.</value>
   </data>
   <data name="UpdateServerButton" xml:space="preserve">
     <value>Yuklab olish va yangilash</value>

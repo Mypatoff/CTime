@@ -16,11 +16,11 @@ public class ServerUpdateReleaseTests : IDisposable
 
     private static readonly string ReleaseJson = $$"""
         {
-          "tag_name": "latest",
-          "published_at": "2026-10-27T21:03:24Z",
-          "body": "Automatically built from the latest commit on main ({{Sha}}). Not a stability guarantee.",
+          "tag_name": "v0.2.2",
+          "published_at": "2026-10-28T09:15:00Z",
+          "body": "Built from commit {{Sha}}\n\n**Full Changelog**: https://example.test/v0.2.1...v0.2.2",
           "assets": [
-            { "name": "ClubControl-Server-win-x64.zip", "browser_download_url": "https://example.test/server.zip", "size": 81543882, "updated_at": "2026-10-28T09:15:00Z" },
+            { "name": "ClubControl-Server-win-x64.zip", "browser_download_url": "https://example.test/server.zip", "size": 81543882 },
             { "name": "ClubControl-Client-win-x64.zip", "browser_download_url": "https://example.test/client.zip", "size": 67371020 },
             { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.test/sums.txt", "size": 300 }
           ]
@@ -30,56 +30,72 @@ public class ServerUpdateReleaseTests : IDisposable
     // ---- Parse ----
 
     [Fact]
-    public void Parse_ReadsTheCommitTheDateAndTheAssets()
+    public void Parse_ReadsTheVersionTheDateAndTheAssets()
     {
         var release = ServerUpdateRelease.Parse(ReleaseJson);
 
+        Assert.Equal(new Version(0, 2, 2), release.Version);
         Assert.Equal(Sha, release.CommitSha);
-        // The server zip's upload date, not the release's creation date: the release is reused for every build.
         Assert.Equal(new DateTime(2026, 10, 28, 9, 15, 0, DateTimeKind.Utc), release.PublishedUtc);
         Assert.Equal(3, release.Assets.Count);
         Assert.Equal("https://example.test/client.zip", release.Asset(ServerUpdateRelease.ClientZip)!.DownloadUrl);
         Assert.Equal(81543882, release.Asset(ServerUpdateRelease.ServerZip)!.Size);
         Assert.Null(release.Asset("missing.zip"));
-    }
-
-    [Fact]
-    public void Parse_AReleaseWithoutACommitInItsTextHasAnEmptyCommit()
-    {
-        var release = ServerUpdateRelease.Parse("""{ "body": "hello", "assets": [] }""");
-
-        Assert.Equal("", release.CommitSha);
-        Assert.Empty(release.Assets);
-    }
-
-    // ---- IsNewer ----
-
-    [Fact]
-    public void IsNewer_TheSameCommit_IsNotNewer()
-    {
-        Assert.False(ServerUpdateRelease.IsNewer("1.0.0+" + Sha, Sha));
-        Assert.False(ServerUpdateRelease.IsNewer("1.0.0+" + Sha[..7], Sha)); // a shortened installed version
-    }
-
-    [Fact]
-    public void IsNewer_ADifferentCommit_IsNewer()
-    {
-        Assert.True(ServerUpdateRelease.IsNewer("1.0.0+1111111111111111111111111111111111111111", Sha));
+        Assert.True(release.IsComplete);
     }
 
     [Theory]
-    [InlineData("1.0.0", Sha)]       // a build with no commit in its version
-    [InlineData("1.0.0+abc", Sha)]   // too short to compare
-    [InlineData("1.0.0+" + Sha, "")] // the release does not say
-    public void IsNewer_WhenEitherSideIsUnknown_OffersTheUpdate(string installed, string latest)
+    [InlineData("""{ "tag_name": "latest", "assets": [] }""")]
+    [InlineData("""{ "assets": [] }""")]
+    public void Parse_AReleaseWithoutAVersionTagHasNoVersionAndIsNotComplete(string json)
     {
-        Assert.True(ServerUpdateRelease.IsNewer(installed, latest));
+        var release = ServerUpdateRelease.Parse(json);
+
+        Assert.Null(release.Version);
+        Assert.Equal("", release.CommitSha);
+        Assert.False(release.IsComplete);
+    }
+
+    // ---- IsNewer / CanInstall ----
+
+    [Theory]
+    [InlineData("0.2.1+" + Sha, "0.2.2", true)]
+    [InlineData("0.2.9", "0.2.10", true)] // numbers, not text
+    [InlineData("0.2.2+" + Sha, "0.2.2", false)]
+    [InlineData("0.2.3", "0.2.2", false)]
+    [InlineData("", "0.2.2", false)] // an unknown installed version is not nagged about
+    public void IsNewer_ComparesVersionNumbers(string installed, string latest, bool newer)
+    {
+        Assert.Equal(newer, ServerUpdateRelease.IsNewer(installed, Version.Parse(latest)));
+    }
+
+    [Theory]
+    [InlineData("0.2.1+1111111111111111111111111111111111111111", true)]  // an older version
+    [InlineData("0.2.2+" + Sha, true)]                                     // the same build: a repair
+    [InlineData("0.2.2+1111111111111111111111111111111111111111", false)] // same number, not released yet
+    [InlineData("0.2.2", false)]                                           // same number, commit unknown
+    [InlineData("0.2.3+" + Sha, false)]                                    // a higher version
+    public void CanInstall_OnlyANewerReleaseOrTheSameBuild(string installed, bool expected)
+    {
+        Assert.Equal(expected, ServerUpdateRelease.CanInstall(installed, ServerUpdateRelease.Parse(ReleaseJson)));
     }
 
     [Fact]
-    public void IsNewer_IgnoresAnythingAfterTheCommit()
+    public void CanInstall_AReleaseThatDoesNotSayItsCommit_IsOnlyInstalledWhenNewer()
     {
-        Assert.False(ServerUpdateRelease.IsNewer("1.0.0+" + Sha + ".dirty", Sha));
+        var release = ServerUpdateRelease.Parse(ReleaseJson) with { CommitSha = "" };
+
+        Assert.True(ServerUpdateRelease.CanInstall("0.2.1+" + Sha, release));
+        Assert.False(ServerUpdateRelease.CanInstall("0.2.2+" + Sha, release));
+    }
+
+    [Fact]
+    public void WithoutAReleaseVersion_NothingIsNewerOrInstallable()
+    {
+        var release = ServerUpdateRelease.Parse(ReleaseJson) with { Version = null };
+
+        Assert.False(ServerUpdateRelease.IsNewer("0.2.1", null));
+        Assert.False(ServerUpdateRelease.CanInstall("0.2.1+" + Sha, release));
     }
 
     // ---- checksums ----

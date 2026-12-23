@@ -12,22 +12,32 @@ namespace ClubControl.Shared;
 
 public record ReleaseAsset(string Name, string DownloadUrl, long Size);
 
-/// <summary>The newest published build: which commit it was built from, when, and the files attached to it.</summary>
-public record ReleaseInfo(string CommitSha, DateTime PublishedUtc, IReadOnlyList<ReleaseAsset> Assets)
+/// <summary>
+/// The newest release: its version number (null if its tag is not one), the commit it was built from ("" if
+/// it does not say), when it came out, and its files.
+/// </summary>
+public record ReleaseInfo(Version? Version, string CommitSha, DateTime PublishedUtc, IReadOnlyList<ReleaseAsset> Assets)
 {
     public ReleaseAsset? Asset(string name) => Assets.FirstOrDefault(a => a.Name == name);
+
+    /// <summary>Whether everything "Update server" downloads is there (files are still uploading just after a release).</summary>
+    public bool IsComplete =>
+        Asset(ServerUpdateRelease.ServerZip) is not null
+        && Asset(ServerUpdateRelease.ClientZip) is not null
+        && Asset(ServerUpdateRelease.ChecksumFile) is not null;
 }
 
 /// <summary>
-/// The pure parts of "Update server": reading GitHub's description of the rolling "latest" release,
+/// The pure parts of "Update server": reading GitHub's description of the newest versioned release,
 /// deciding whether it is newer than what is installed, and checking a download against the
 /// published checksums. Kept in Shared (no network, no Windows) so the cross-platform tests cover it.
 /// </summary>
 public static class ServerUpdateRelease
 {
-    /// <summary>The release the Build workflow keeps up to date with the newest build of main.</summary>
-    public const string ApiUrl = "https://api.github.com/repos/Mypatoff/CTime/releases/tags/latest";
-    public const string PageUrl = "https://github.com/Mypatoff/CTime/releases/tag/latest";
+    // GitHub's "releases/latest" is the newest release made from a vX.Y.Z tag. The rolling release that is
+    // tagged "latest" (every push to main) is marked as a pre-release, so it is never the answer here.
+    public const string ApiUrl = "https://api.github.com/repos/Mypatoff/CTime/releases/latest";
+    public const string PageUrl = "https://github.com/Mypatoff/CTime/releases/latest";
 
     public const string ServerZip = "ClubControl-Server-win-x64.zip";
     public const string ClientZip = "ClubControl-Client-win-x64.zip";
@@ -42,14 +52,20 @@ public static class ServerUpdateRelease
     public static readonly string HealthMarkerPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ClubControl", "server-healthy.flag");
 
-    /// <summary>Reads GitHub's JSON for one release ("body" holds the commit the Build workflow wrote there).</summary>
+    /// <summary>
+    /// Reads GitHub's JSON for one release. The tag, like "v0.2.2", is its version; the Build workflow writes
+    /// "Built from commit ..." into its text.
+    /// </summary>
     public static ReleaseInfo Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
+        var tag = root.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() ?? "" : "";
+        var version = tag.StartsWith('v') ? ParseVersion(tag[1..]) : null;
+
         var body = root.TryGetProperty("body", out var bodyElement) ? bodyElement.GetString() ?? "" : "";
-        var sha = Regex.Match(body, "\\b[0-9a-f]{40}\\b").Value;
+        var sha = Regex.Match(body, "Built from commit ([0-9a-f]{40})\\b").Groups[1].Value;
 
         var published = root.TryGetProperty("published_at", out var publishedElement) && publishedElement.TryGetDateTime(out var date)
             ? date.ToUniversalTime()
@@ -65,33 +81,37 @@ public static class ServerUpdateRelease
                 if (name is not null && url is not null)
                 {
                     assets.Add(new ReleaseAsset(name, url, asset.TryGetProperty("size", out var size) ? size.GetInt64() : 0));
-
-                    // The release itself was created once and is reused, so its own date is the day of the
-                    // first build; the date the server zip was last uploaded is when the newest build came out.
-                    if (name == ServerZip && asset.TryGetProperty("updated_at", out var updatedElement) && updatedElement.TryGetDateTime(out var updated))
-                        published = updated.ToUniversalTime();
                 }
             }
         }
 
-        return new ReleaseInfo(sha, published, assets);
+        return new ReleaseInfo(version, sha, published, assets);
     }
 
+    /// <summary>The number in "0.2.1" or "0.2.1+f4545fa..." (as the assembly reports it); null if there is none.</summary>
+    public static Version? ParseVersion(string text) =>
+        Version.TryParse(text.Split('+', '-')[0], out var version) ? version : null;
+
+    /// <summary>Whether the release has a higher version number than the installed build.</summary>
+    public static bool IsNewer(string installedVersion, Version? latest) =>
+        latest is not null && ParseVersion(installedVersion) is { } installed && latest > installed;
+
     /// <summary>
-    /// Whether the release was built from a different commit than the installed build
-    /// ("1.0.0+f4545fa..." as the assembly reports it). When either side is unknown the answer is
-    /// "yes": offering an update that turns out to be the same is better than hiding a real one.
+    /// Whether the release may be installed over this build: it is newer, or it is exactly the same build ("Update
+    /// anyway", a repair). Never anything else: a build of main that is not released yet has the number of the last
+    /// release but newer code, and maybe a newer database that the released server does not fit.
     /// </summary>
-    public static bool IsNewer(string installedVersion, string latestCommitSha)
+    public static bool CanInstall(string installedVersion, ReleaseInfo release) =>
+        IsNewer(installedVersion, release.Version) || IsSameBuild(installedVersion, release);
+
+    private static bool IsSameBuild(string installedVersion, ReleaseInfo release)
     {
         var plus = installedVersion.IndexOf('+');
-        var installed = plus >= 0 ? new string(installedVersion[(plus + 1)..].TakeWhile(Uri.IsHexDigit).ToArray()) : "";
-
-        if (installed.Length < 7 || latestCommitSha.Length < 7)
-            return true;
-
-        return !(latestCommitSha.StartsWith(installed, StringComparison.OrdinalIgnoreCase)
-                 || installed.StartsWith(latestCommitSha, StringComparison.OrdinalIgnoreCase));
+        return plus >= 0
+               && release.CommitSha != ""
+               && release.Version is not null
+               && release.Version == ParseVersion(installedVersion)
+               && string.Equals(installedVersion[(plus + 1)..], release.CommitSha, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>File name -> lower-case SHA-256 from a "hash  name" (or "hash *name") listing.</summary>

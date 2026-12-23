@@ -574,6 +574,9 @@
   <data name="ToolbarUpdateServer" xml:space="preserve">
     <value>Обновить сервер</value>
   </data>
+  <data name="UpdateChip" xml:space="preserve">
+    <value>Доступно обновление: {0}</value>
+  </data>
   <data name="UpdateServerTitle" xml:space="preserve">
     <value>Обновление сервера CTime</value>
   </data>
@@ -594,6 +597,9 @@
   </data>
   <data name="UpdateServerUpToDate" xml:space="preserve">
     <value>У вас уже новейшая версия.</value>
+  </data>
+  <data name="UpdateServerUnreleased" xml:space="preserve">
+    <value>На этом сервере установлена сборка новее последнего выпуска. Устанавливать нечего; следующий выпуск будет предложен здесь.</value>
   </data>
   <data name="UpdateServerButton" xml:space="preserve">
     <value>Скачать и обновить</value>
