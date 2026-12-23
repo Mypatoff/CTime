@@ -219,6 +219,7 @@ public sealed class GameSender : IDisposable
         try
         {
             var path = GameFolder.PathIn(GameFolder.PathIn(_root, offer.Offer.Game), request.File!);
+            GameFolder.RefuseLinks(_root, path);
             var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1,
                 FileOptions.SequentialScan | FileOptions.Asynchronous);
             if (request.Offset >= 0 && request.Offset <= file.Length)

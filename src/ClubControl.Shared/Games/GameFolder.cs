@@ -46,6 +46,30 @@ public static class GameFolder
         return Path.Combine(folder, safePath.Replace('/', Path.DirectorySeparatorChar));
     }
 
+    /// <summary>
+    /// Throws when the games folder or anything on the way down to <paramref name="path"/> is a link (junction) to another place.
+    /// The client works with administrator rights, so a link made by a player would let it write or delete anywhere.
+    /// </summary>
+    public static void RefuseLinks(string root, string path)
+    {
+        var part = root;
+        RefuseLink(part);
+        foreach (var name in Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar).Where(name => name != "."))
+        {
+            part = Path.Combine(part, name);
+            RefuseLink(part);
+        }
+    }
+
+    private static void RefuseLink(string path)
+    {
+        if (IsLink(path))
+            throw new IOException($"{path} is a link to another place.");
+    }
+
+    private static bool IsLink(string path) =>
+        new FileInfo(path).Attributes is var found && found != (FileAttributes)(-1) && found.HasFlag(FileAttributes.ReparsePoint);
+
     /// <summary>The games on this PC with their size, by name. <paramref name="shortcutsOf"/> gives the desktop shortcuts of a game.</summary>
     public static List<GameInfo> List(string root, Func<string, List<string>> shortcutsOf)
     {
@@ -72,7 +96,7 @@ public static class GameFolder
     }
 
     // Links to other folders are left out: they could lead anywhere, or in a circle. Hidden files belong to the game.
-    private static readonly EnumerationOptions TopLevel = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+    internal static readonly EnumerationOptions TopLevel = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
     internal static readonly EnumerationOptions AllBelow = new()
     {
         AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true, RecurseSubdirectories = true,

@@ -211,6 +211,32 @@ public sealed class GameJobServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_game_that_changes_in_the_middle_reaches_all_PCs_in_the_new_version_and_new_threats_are_asked_about()
+    {
+        AddPcs(3);
+        _pcs[0].ScanResult = new VirusScanResult(true, ["HackTool:Win32/Crack"]);
+        await ChangeAsync(3, PcState.Locked, online: false);
+        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2, 3]);
+        await WaitAsync(v => v.Items[0].State == GameItemState.NeedsDecision);
+        _jobs.Decide("Dota", true);
+        await WaitAsync(v => Row(v, 2).State == GameRowState.Done);
+
+        // Somebody changes the game on the first PC, and something bad comes along. The third PC notices that the list is not right any more.
+        await ChangeAsync(2, PcState.Locked, online: false);
+        MakeGame("Dota", 200_000);
+        _pcs[0].ScanResult = new VirusScanResult(true, ["HackTool:Win32/Crack", "Trojan:Win32/Wacatac"]);
+        await ChangeAsync(3, PcState.Locked);
+        await WaitAsync(v => v.Items[0].State == GameItemState.NeedsDecision);
+        Assert.False(Has(3, "Dota"));
+
+        _jobs.Decide("Dota", true);
+        await WaitAsync(v => Row(v, 3).State == GameRowState.Done);
+        await ChangeAsync(2, PcState.Locked);
+        await FinishAsync();
+        Assert.True(Has(2, "Dota") && Has(3, "Dota"));
+    }
+
+    [Fact]
     public async Task A_full_disk_or_an_old_client_only_affects_that_PC()
     {
         AddPcs(4);
@@ -286,6 +312,27 @@ public sealed class GameJobServiceTests : IDisposable
         var log = await LogAsync();
         Assert.Contains("1 Games: Visual C++ and DirectX were already installed", log);
         Assert.Contains("3 Warning: Not everything was installed: InstallFailed Visual C++ 2005 (x86)", log);
+    }
+
+    [Fact]
+    public async Task What_was_installed_before_a_player_came_is_not_forgotten()
+    {
+        AddPcs(1);
+        _pcs[0].Missing = GameHelpers.All.ToList();
+        _pcs[0].Installing = helper =>
+        {
+            if (helper == GameHelpers.All[4])
+                _pcs[0].Worker.SetAllowed(false);
+        };
+        _jobs.StartHelpers([1]);
+
+        for (var i = 0; i < 250 && _pcs[0].Missing.Count != 8; i++)
+            await Task.Delay(20);
+        await Task.Delay(200);
+        Assert.Equal(8, _pcs[0].Missing.Count); // five done, the rest waits
+        await ChangeAsync(1, PcState.Locked);
+
+        Assert.Equal(13, Row(await FinishAsync(), 1).Finished.Count);
     }
 
     [Fact]

@@ -39,6 +39,7 @@ public sealed class GameReceiver
     private readonly string _manifestSha256;
     private readonly Func<long> _freeBytes;
     private readonly IPAddress? _from;
+    private readonly Action? _flushDisk;
 
     private readonly string _gameFolder;
     private readonly string _incoming;
@@ -51,7 +52,8 @@ public sealed class GameReceiver
 
     /// <param name="freeBytes">Free space on the disk of the games folder.</param>
     /// <param name="from">Own address to connect from; only the tests need it.</param>
-    public GameReceiver(string root, GameWorkOrder order, int port, Func<long> freeBytes, IPAddress? from = null)
+    /// <param name="flushDisk">Makes sure that everything written so far is really on the disk.</param>
+    public GameReceiver(string root, GameWorkOrder order, int port, Func<long> freeBytes, IPAddress? from = null, Action? flushDisk = null)
     {
         if (!GameFolder.IsGameName(order.Game))
             throw new GameWorkException(GameWorkProblem.Other, "Wrong game name.");
@@ -63,6 +65,7 @@ public sealed class GameReceiver
         _manifestSha256 = order.ManifestSha256;
         _freeBytes = freeBytes;
         _from = from;
+        _flushDisk = flushDisk;
         _gameFolder = GameFolder.PathIn(root, _game);
         _incoming = Path.Combine(root, GameFolder.IncomingName, _game);
     }
@@ -162,6 +165,7 @@ public sealed class GameReceiver
         var counted = 0L;
         try
         {
+            GameFolder.RefuseLinks(_root, path);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var here = LengthOf(path);
             await using (var target = new FileStream(path, here > file.Size ? FileMode.Create : FileMode.OpenOrCreate, FileAccess.ReadWrite,
@@ -216,29 +220,75 @@ public sealed class GameReceiver
 
     private void MoveIntoPlace(GameManifest manifest, List<GameFile> needed)
     {
+        // Small files may still be on their way to the disk. After a power cut they would have the right size and date but
+        // nothing in them, and would never be copied again.
+        if (needed.Count > 0)
+            _flushDisk?.Invoke();
+
+        // First all of them are tried: one that is in use (the last player left the game open) must not leave the game half new.
+        foreach (var file in needed)
+            WithFile(file.Path, () => MakeReplaceable(GameFolder.PathIn(_gameFolder, file.Path)));
+
         foreach (var file in needed)
         {
-            var from = GameFolder.PathIn(_incoming, file.Path);
-            var to = GameFolder.PathIn(_gameFolder, file.Path);
-            try
+            WithFile(file.Path, () =>
             {
+                var from = GameFolder.PathIn(_incoming, file.Path);
+                var to = GameFolder.PathIn(_gameFolder, file.Path);
+                GameFolder.RefuseLinks(_root, from);
+                GameFolder.RefuseLinks(_root, to);
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
                 File.SetLastWriteTimeUtc(from, file.ModifiedUtc);
-                if (File.Exists(to))
-                    File.SetAttributes(to, FileAttributes.Normal); // Windows refuses to replace a read-only file
                 File.Move(from, to, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                throw new GameWorkException(GameWorkProblem.CannotWrite, file.Path, ex);
-            }
+            });
         }
 
         foreach (var folder in manifest.EmptyFolders)
-            Directory.CreateDirectory(GameFolder.PathIn(_gameFolder, folder));
+        {
+            WithFile(folder, () =>
+            {
+                var path = GameFolder.PathIn(_gameFolder, folder);
+                GameFolder.RefuseLinks(_root, path);
+                Directory.CreateDirectory(path);
+            });
+        }
 
-        DeleteIncoming(_incoming);
-        DeleteWhenEmpty(Path.Combine(_root, GameFolder.IncomingName));
+        WithFile(GameFolder.IncomingName, () =>
+        {
+            GameFolder.RefuseLinks(_root, _incoming);
+            DeleteIncoming(_incoming);
+            DeleteWhenEmpty(Path.Combine(_root, GameFolder.IncomingName));
+        });
+    }
+
+    /// <summary>Throws when this file of the old game cannot be replaced now.</summary>
+    private void MakeReplaceable(string path)
+    {
+        GameFolder.RefuseLinks(_root, path);
+        if (!File.Exists(path))
+            return;
+
+        File.SetAttributes(path, FileAttributes.Normal); // Windows refuses to replace a read-only file
+        using var _ = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None); // a running program can be read, but not written
+    }
+
+    /// <summary>Tries for about two seconds: a virus scanner that looks at a file for a moment is no reason to give up.</summary>
+    private static void WithFile(string name, Action action)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 5)
+                    throw new GameWorkException(GameWorkProblem.CannotWrite, name, ex);
+                Thread.Sleep(500);
+            }
+        }
     }
 
     /// <summary>Throws away what copies that never went on have left (at the start of the client).</summary>
@@ -248,7 +298,8 @@ public sealed class GameReceiver
         if (!incoming.Exists)
             return;
 
-        foreach (var game in incoming.GetDirectories())
+        GameFolder.RefuseLinks(root, incoming.FullName);
+        foreach (var game in incoming.EnumerateDirectories("*", GameFolder.TopLevel).ToList())
         {
             var lastWrite = game.EnumerateFileSystemInfos("*", GameFolder.AllBelow).Select(f => f.LastWriteTimeUtc).Append(game.LastWriteTimeUtc).Max();
             if (nowUtc - lastWrite > KeepIncoming)

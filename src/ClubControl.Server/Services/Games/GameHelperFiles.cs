@@ -64,11 +64,9 @@ public sealed class GameHelperFiles : IGameHelperFiles
     {
         try
         {
-            await using var from = await http.GetStreamAsync(helper.Url, stop);
-            await using var target = new FileStream(to, FileMode.Create);
-            await from.CopyToAsync(target, stop);
+            await FileDownload.ToFileAsync(http, helper.Url, to, TimeSpan.FromMinutes(1), stop);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is TaskCanceledException && !stop.IsCancellationRequested))
+        catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException)
         {
             throw new IOException($"{helper.Name}: {ex.Message}", ex);
         }

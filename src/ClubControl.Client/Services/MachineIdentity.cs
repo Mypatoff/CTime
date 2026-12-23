@@ -44,19 +44,24 @@ public static class MachineIdentity
         return plus >= 0 && info.Length > plus + 8 ? info[..(plus + 8)] : info;
     }
 
-    public static string GetLocalIpAddress()
+    /// <summary>This PC's address in the club's network: other PCs copy games from it.</summary>
+    public static string GetLocalIpAddress(string serverIp)
     {
-        try
+        // The address Windows uses to reach the server; a VPN program has others. The second try is for a server on this same PC.
+        foreach (var target in new[] { serverIp, "8.8.8.8" })
         {
-            // Connecting a UDP socket sends nothing; it only makes Windows choose the address it would use to reach the internet.
-            using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            socket.Connect("8.8.8.8", 65530);
-            if ((socket.LocalEndPoint as IPEndPoint)?.Address is { } address)
-                return address.ToString();
-        }
-        catch (SocketException)
-        {
-            // A club LAN with no default gateway (no route to 8.8.8.8): use the address of the first working adapter instead.
+            try
+            {
+                // Connecting a UDP socket sends nothing; it only makes Windows choose the address.
+                using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                socket.Connect(target, 65530);
+                if ((socket.LocalEndPoint as IPEndPoint)?.Address is { } address && !IPAddress.IsLoopback(address))
+                    return address.ToString();
+            }
+            catch (SocketException)
+            {
+                // No way there: use the address of the first working adapter instead.
+            }
         }
 
         var fallback = NetworkInterface.GetAllNetworkInterfaces()

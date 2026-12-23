@@ -21,6 +21,9 @@ public interface IGamePc
     void AllowIncoming();
     long FreeBytes();
 
+    /// <summary>Everything written so far is really on the disk afterwards, as far as Windows allows it.</summary>
+    void FlushDisk();
+
     bool IsAdministrator { get; }
     List<GameHelper> MissingHelpers();
 
@@ -262,7 +265,7 @@ public sealed class GameWorker : IDisposable
 
     private async Task ReceiveAsync(GameWorkOrder order, CancellationToken stop)
     {
-        var receiver = new GameReceiver(_pc.GamesRoot, order, _port, _pc.FreeBytes, _address);
+        var receiver = new GameReceiver(_pc.GamesRoot, order, _port, _pc.FreeBytes, _address, _pc.FlushDisk);
         lock (_lock)
             _receiver = receiver;
 

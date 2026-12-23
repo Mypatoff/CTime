@@ -133,6 +133,10 @@ Name: "{autodesktop}\CTime Server"; Filename: "{app}\Server\ClubControl.Server.e
 ; Started as the user who ran setup (not the elevated process), so the server's own "start at logon" entry lands in the right profile.
 Filename: "{app}\Server\ClubControl.Server.exe"; Description: "{cm:LaunchServer}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Components: server
 
+[UninstallDelete]
+; Only there when the PC lost power while Visual C++ or DirectX was being installed
+Type: filesandordirs; Name: "{app}\Client\HelperSetup"
+
 [Code]
 const
   ClientTaskName = 'ClubControl Client';

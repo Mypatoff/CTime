@@ -44,7 +44,7 @@ public sealed class GameJobService
         public double Percent { get; set; }
         public bool IsScanning { get; set; }
         public VirusScanResult? Scan { get; set; }
-        public bool Approved { get; set; }
+        public HashSet<string> ApprovedThreats { get; } = new(); // "send anyway" is only for what the admin has seen
         public GameWorkProblem Problem { get; set; }
         public string Detail { get; set; } = "";
         public string Sha256 { get; set; } = "";
@@ -70,6 +70,7 @@ public sealed class GameJobService
         public required GameWorkKind Kind { get; init; }
         public required Item Item { get; init; }
         public int? From { get; init; }
+        public string Sha256 { get; init; } = "";
         public DateTime LastAnswerUtc { get; set; }
         public GameWorkStatus Status { get; set; } = new();
         public Queue<(DateTime AtUtc, long Bytes)> Samples { get; } = new();
@@ -225,7 +226,8 @@ public sealed class GameJobService
         {
             if (job.Items.FirstOrDefault(i => i.Name == decision.Game && i.State == GameItemState.NeedsDecision) is { } item)
             {
-                item.Approved = decision.Send;
+                if (decision.Send)
+                    item.ApprovedThreats.UnionWith(item.Scan!.Threats);
                 item.State = decision.Send ? GameItemState.Ready : GameItemState.LeftOut;
             }
         }
@@ -271,8 +273,16 @@ public sealed class GameJobService
     private bool IsFree(Member member) =>
         member.Facts is { IsOnline: true, State: PcState.Locked, TokenHash: not null } facts && _link.IsConnected(facts.MachineGuid);
 
+    /// <summary>
+    /// A PC that is asked does not switch itself off. So not those that can do nothing now: when only PCs that are off still need
+    /// a game, nobody has to stay on all night for them.
+    /// </summary>
     private static bool IsNeeded(Job job, Member member) =>
-        member == job.Source || member.Work is not null || !IsFinished(member);
+        member.Work is not null || (member == job.Source
+            ? job.Items.Any(i => i.State is GameItemState.ToPrepare or GameItemState.Preparing) || job.Members.Any(m => !IsFinished(m) && IsOn(m))
+            : !IsFinished(member) && (job.Source is null || job.Members.Any(m => m != member && IsOn(m) && (m == job.Source || job.Items.Any(i => i.Owners.Contains(m.PcId))))));
+
+    private static bool IsOn(Member member) => member.Facts is { IsOnline: true };
 
     private bool ShouldAsk(Job job, Member member, DateTime now) =>
         member.Facts is not null && IsNeeded(job, member) && (member.Work is not null || now - member.LastAskedUtc > AskWaitingPcs);
@@ -319,6 +329,10 @@ public sealed class GameJobService
         }
 
         await EndWorkAsync(job, member);
+
+        // Also when a player came in between: what was installed by then is not reported again.
+        member.InstalledHelpers.AddRange(status.InstalledHelpers);
+        member.NeedsRestart |= status.NeedsRestart;
         if (status.State == GameWorkState.Paused)
             return; // the PC is needed; it gets the same work again when it is free
 
@@ -327,6 +341,8 @@ public sealed class GameJobService
             case GameWorkKind.Prepare:
                 FinishPreparing(job, work, status);
                 break;
+            case GameWorkKind.Receive when status.State == GameWorkState.Done && work.Sha256 != work.Item.Sha256:
+                break; // the game was changed meanwhile: it gets the difference next
             case GameWorkKind.Receive when status.State == GameWorkState.Done:
                 member.Parts[work.Item].Done = true;
                 work.Item.Owners.Add(member.PcId); // from now on it helps to send this game
@@ -335,8 +351,6 @@ public sealed class GameJobService
                 FinishFailedCopy(job, member, work, status, now);
                 break;
             case GameWorkKind.InstallHelpers:
-                member.InstalledHelpers.AddRange(status.InstalledHelpers);
-                member.NeedsRestart |= status.NeedsRestart;
                 if (status.State == GameWorkState.Done)
                     member.Parts[work.Item].Done = true;
                 else
@@ -398,13 +412,19 @@ public sealed class GameJobService
         }
 
         if (item.Sha256 != status.ManifestSha256)
-            item.Owners = new HashSet<int>(); // another version than before: only the first PC has it
+        {
+            // Another version than before: only the first PC has it, and those that were done get the difference.
+            item.Owners = new HashSet<int>();
+            foreach (var member in job.Members.Where(m => m.Parts.TryGetValue(item, out var part) && part.Done))
+                (member.Parts[item].Done, member.ResultLogged) = (false, false);
+        }
+
         item.Sha256 = status.ManifestSha256;
         item.Owners.Add(job.Source!.PcId);
         item.Bytes = status.TotalBytes;
         item.Percent = 1;
         item.Scan = status.Scan;
-        item.State = item.Scan is { Threats.Count: > 0 } && !item.Approved ? GameItemState.NeedsDecision : GameItemState.Ready;
+        item.State = item.Scan is { } scan && scan.Threats.Except(item.ApprovedThreats).Any() ? GameItemState.NeedsDecision : GameItemState.Ready;
     }
 
     private static void FinishFailedCopy(Job job, Member member, Work work, GameWorkStatus status, DateTime now)
@@ -461,7 +481,10 @@ public sealed class GameJobService
     private async Task SendNextAsync(Job job, DateTime now)
     {
         var items = job.Items.Where(i => i.State == GameItemState.Ready).ToDictionary(i => i.Name);
-        var missing = job.Members.SelectMany(m => m.Parts.Where(p => p.Value.IsOpen && items.ContainsKey(p.Key.Name)).Select(p => (m.PcId, p.Key.Name))).ToList();
+        // Not to a PC that is still sending an older version of the same game: its files are in use.
+        var beingSent = job.Members.Where(m => m.Work?.From is not null).Select(m => (m.Work!.From!.Value, m.Work.Item)).ToHashSet();
+        var missing = job.Members.SelectMany(m => m.Parts.Where(p => p.Value.IsOpen && items.ContainsKey(p.Key.Name) && !beingSent.Contains((m.PcId, p.Key)))
+            .Select(p => (m.PcId, p.Key.Name))).ToList();
         if (missing.Count == 0)
             return;
 
@@ -546,7 +569,7 @@ public sealed class GameJobService
         if (await OrderAsync(job, member, HubMethodNames.StartGameWork, json, GameWorkSigning.SignOrder(member.Facts!.TokenHash!, json)) != GameWorkAnswer.Accepted)
             return false;
 
-        member.Work = new Work { Id = order.Id, Kind = order.Kind, Item = item, From = from, LastAnswerUtc = now };
+        member.Work = new Work { Id = order.Id, Kind = order.Kind, Item = item, From = from, Sha256 = order.ManifestSha256, LastAnswerUtc = now };
         return true;
     }
 

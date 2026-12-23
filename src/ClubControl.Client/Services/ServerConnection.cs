@@ -148,7 +148,7 @@ public class ServerConnection : IAsyncDisposable
             await _connection.InvokeAsync(HubMethodNames.Heartbeat, new HeartbeatRequest
             {
                 MachineGuid = _machineGuid,
-                IpAddress = MachineIdentity.GetLocalIpAddress(),
+                IpAddress = MachineIdentity.GetLocalIpAddress(ServerIp),
                 MacAddress = MachineIdentity.GetMacAddress(),
                 Hostname = MachineIdentity.GetHostname(),
                 ClientVersion = MachineIdentity.GetClientVersion(),

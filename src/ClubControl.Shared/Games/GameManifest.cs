@@ -74,6 +74,7 @@ public sealed class GameManifestBuilder
         var folder = new DirectoryInfo(GameFolder.PathIn(root, game));
         if (!folder.Exists)
             throw new DirectoryNotFoundException($"{folder.FullName} does not exist.");
+        GameFolder.RefuseLinks(root, folder.FullName);
 
         var files = folder.EnumerateFiles("*", GameFolder.AllBelow).ToList();
         var total = files.Sum(file => file.Length);

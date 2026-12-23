@@ -29,6 +29,7 @@ public sealed class GamePc : IGamePc
     public string? Token => TokenStore.Load();
     public bool IsAdministrator => Environment.IsPrivilegedProcess;
     public long FreeBytes() => new DriveInfo(Path.GetPathRoot(GamesRoot)!).AvailableFreeSpace;
+    public void FlushDisk() => DiskFlush.Run(GamesRoot);
     public void Log(string context, string message) => ClientLog.Info(context, message);
 
     // ---- desktop shortcuts ----
@@ -77,7 +78,7 @@ public sealed class GamePc : IGamePc
             {
                 try
                 {
-                    File.Copy(checkedFile, target, overwrite: true);
+                    File.WriteAllBytes(target, shortcut.Data);
                     return target;
                 }
                 catch (UnauthorizedAccessException)
@@ -172,9 +173,14 @@ public sealed class GamePc : IGamePc
 
     public async Task<(bool Installed, bool NeedsRestart, string Error)> InstallAsync(GameHelper helper, GameHelperFile file, CancellationToken stop)
     {
-        var folder = Directory.CreateTempSubdirectory("ctime-helper-").FullName;
+        // Next to the client (Program Files), not in the player's Temp folder: the installers run with administrator rights, and
+        // there a player's program could swap a file or add a DLL.
+        var folder = Path.Combine(AppContext.BaseDirectory, "HelperSetup");
         try
         {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+            Directory.CreateDirectory(folder);
             var setup = Path.Combine(folder, "setup.exe");
             await DownloadAsync(file, setup, stop);
 
@@ -194,16 +200,14 @@ public sealed class GamePc : IGamePc
         finally
         {
             try { Directory.Delete(folder, recursive: true); }
-            catch (Exception) { /* an installer may still hold a file; it is in the Temp folder */ }
+            catch (Exception) { /* an installer may still hold a file; the next one deletes it */ }
         }
     }
 
     private async Task DownloadAsync(GameHelperFile file, string to, CancellationToken stop)
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        await using var from = await http.GetStreamAsync($"{ServerUrl}{NetworkConstants.GameHelpersRoute}/{Uri.EscapeDataString(file.Name)}", stop);
-        await using var target = new FileStream(to, FileMode.CreateNew);
-        await from.CopyToAsync(target, stop);
+        await FileDownload.ToFileAsync(http, $"{ServerUrl}{NetworkConstants.GameHelpersRoute}/{Uri.EscapeDataString(file.Name)}", to, TimeSpan.FromMinutes(1), stop);
     }
 
     private const int InstallAttempts = 4;

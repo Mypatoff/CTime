@@ -278,6 +278,99 @@ public class GameCopyTests : IDisposable
         GameReceiver.CleanUp(Path.Combine(_target.Folder, "no games folder"), DateTime.UtcNow);
     }
 
+    /// <summary>False where Windows does not let this account make links (then there is nothing to test).</summary>
+    private static bool TryLink(string link, string target)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+            Directory.CreateSymbolicLink(link, target);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    [Fact]
+    public void The_clean_up_never_follows_a_link_out_of_the_games_folder()
+    {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_target.Folder, "Program Files", "Something")).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, "important.txt"), "x");
+        if (!TryLink(Path.Combine(_target.GamesRoot, GameFolder.IncomingName), Path.Combine(_target.Folder, "Program Files")))
+            return;
+
+        Assert.Throws<IOException>(() => GameReceiver.CleanUp(_target.GamesRoot, DateTime.UtcNow.AddDays(30)));
+
+        Assert.True(File.Exists(Path.Combine(elsewhere, "important.txt")));
+    }
+
+    [Theory]
+    [InlineData("game")]
+    [InlineData("incoming")]
+    public async Task A_link_in_the_games_folder_does_not_lead_the_copy_somewhere_else(string where)
+    {
+        MakeGame();
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_target.Folder, "elsewhere")).FullName;
+        if (!TryLink(where == "game" ? _target.PathOf(Game, "cstrike") : Path.Combine(_target.GamesRoot, GameFolder.IncomingName, Game, "cstrike"), elsewhere))
+            return;
+
+        var prepared = await _source.PrepareAsync(Game);
+        _source.SendTo(_target, Game, prepared.ManifestSha256);
+        var status = await _target.FinishAsync();
+
+        Assert.Equal((GameWorkState.Failed, GameWorkProblem.CannotWrite), (status.State, status.Problem));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(elsewhere));
+    }
+
+    [Fact]
+    public async Task A_file_in_use_leaves_the_old_game_as_it_was()
+    {
+        MakeGame();
+        var first = await _source.PrepareAsync(Game);
+        _source.SendTo(_target, Game, first.ManifestSha256);
+        await _target.FinishAsync();
+        var before = Contents(_target, Game);
+
+        _source.Write(Game, "hl.exe", Random(300_001));
+        _source.Write(Game, "cstrike/models/299.mdl", Random(50));
+        var second = await _source.PrepareAsync(Game);
+        using (File.Open(_target.PathOf(Game, "cstrike/models/299.mdl"), FileMode.Open, FileAccess.Read, FileShare.Read)) // the game is still running
+        {
+            _source.SendTo(_target, Game, second.ManifestSha256);
+            var status = await _target.FinishAsync();
+            Assert.Equal((GameWorkState.Failed, GameWorkProblem.CannotWrite, "cstrike/models/299.mdl"), (status.State, status.Problem, status.Detail));
+            Assert.Equal(before, Contents(_target, Game));
+        }
+
+        _source.SendTo(_target, Game, second.ManifestSha256);
+        Assert.Equal(GameWorkState.Done, (await _target.FinishAsync()).State);
+        AssertSame(_target);
+        Assert.Equal(3, _target.Flushed);
+    }
+
+    [Fact]
+    public async Task A_download_that_goes_silent_ends_with_an_error()
+    {
+        var server = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        server.Start();
+        var answer = Task.Run(async () =>
+        {
+            var client = await server.AcceptTcpClientAsync();
+            await client.GetStream().ReadAsync(new byte[4096]);
+            await client.GetStream().WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nonly the beginning"u8.ToArray());
+            return client; // and then nothing more, without closing
+        });
+
+        using var http = new HttpClient();
+        await Assert.ThrowsAsync<TimeoutException>(() => FileDownload.ToFileAsync(http, $"http://{server.LocalEndpoint}/x", Path.Combine(_target.Folder, "x"),
+            TimeSpan.FromMilliseconds(300), CancellationToken.None));
+
+        (await answer).Dispose();
+        server.Stop();
+    }
+
     [Fact]
     public async Task When_the_port_is_taken_the_PC_says_that_it_cannot_send()
     {

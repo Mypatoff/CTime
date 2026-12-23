@@ -29,6 +29,7 @@ public sealed class TestPc : IGamePc, IDisposable
     public bool IsAdministrator { get; set; } = true;
     public List<GameHelper> Missing { get; set; } = new();
     public List<string> FailsToInstall { get; } = new();
+    public Action<GameHelper>? Installing { get; set; }
     public List<string> Lines { get; } = new();
 
     public TestPc()
@@ -60,10 +61,13 @@ public sealed class TestPc : IGamePc, IDisposable
     public VirusScanResult Scan(string folder, CancellationToken stop) => ScanResult;
     public void AllowIncoming() => FirewallOpened++;
     public long FreeBytes() => Free;
+    public int Flushed { get; private set; }
+    public void FlushDisk() => Flushed++;
     public List<GameHelper> MissingHelpers() => Missing.ToList();
 
     public Task<(bool Installed, bool NeedsRestart, string Error)> InstallAsync(GameHelper helper, GameHelperFile file, CancellationToken stop)
     {
+        Installing?.Invoke(helper);
         if (FailsToInstall.Contains(helper.Id))
             return Task.FromResult((false, false, "exit code 1603"));
         Missing.RemoveAll(h => h.Id == helper.Id);

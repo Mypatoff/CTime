@@ -417,10 +417,11 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       `Services/Games/GameJobService` (memory only, all bookkeeping on one exclusive scheduler), windows `SendGamesWindow`, `GameJobWindow`, `ChoosePcsWindow`. No migration.
       Remember when changing it: (1) `IGamePc` / `IPcLink` exist so that `TestPc` can play a whole club in one test; (2) an installer is never ended halfway; (3) the checksums of
       the 13 Microsoft files are built in (`GameHelpers`), a changed file needs a valid Microsoft signature; (4) texts of states and problems are looked up by enum name (`GameTexts`), so
-      a new enum value needs a text in all three languages (`GameTextsTests` checks).
+      a new enum value needs a text in all three languages (`GameTextsTests` checks); (5) the client is elevated and players may write in `C:\Games`: every path there goes
+      through `GameFolder.RefuseLinks` before it is read, written or deleted, and nothing elevated is started from a folder players can write to.
       Also: "Update server" / "Update client" moved from the toolbar to Settings > Maintenance (the owner: too many buttons), and the toolbar no longer cuts off its last button when a
       label gets longer after the window opened (`InvalidateAll`).
-      Checked on Linux: `ClubControl.Tests` 431 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) pass; a scratch end-to-end run with real SignalR and the real client connection
+      Checked on Linux: `ClubControl.Tests` 436 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) pass, also after an independent code review whose ten findings were fixed; a scratch end-to-end run with real SignalR and the real client connection
       (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
       all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
       screen showing a new game - README "Test list for sending games".

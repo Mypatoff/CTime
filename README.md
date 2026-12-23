@@ -174,6 +174,8 @@ What it does by itself:
 - Only **locked** PCs copy. When a player comes, that PC pauses and goes on afterwards. A PC that is off gets its games when it is on again,
   as long as the server program was not closed in between (after that, send again: what is there is not copied twice).
 - PCs that have a game help to send it, so 30 PCs do not take 30 times as long.
+- If the game is still running on a PC (the last player left it open), nothing is changed there and the window says so. Restart that PC and send again.
+- `C:\Games` and everything in it must be real folders. Links (junctions) to another disk are refused, because a player could misuse them.
 - Files with the same size and date are skipped. Files that differ are replaced, also a changed settings file of the game. Nothing is
   deleted. A PC keeps at least 5 GB free, otherwise it does not start copying.
 - Windows Defender checks each game before it is sent. If it finds something, CTime asks you; many cracked games are reported, but it can
