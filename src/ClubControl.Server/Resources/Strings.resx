@@ -338,7 +338,7 @@ No: cancel, so you can choose another number.</value>
     <value>PC numbers must be unique.</value>
   </data>
   <data name="LanguageChangedNotice" xml:space="preserve">
-    <value>Restart ClubControl to fully apply the new admin panel language.</value>
+    <value>Restart CTime to fully apply the new admin panel language.</value>
   </data>
   <data name="LangEnglish" xml:space="preserve">
     <value>English</value>
@@ -413,7 +413,7 @@ No: cancel, so you can choose another number.</value>
     <value>The reset-password file was found — set a new admin password</value>
   </data>
   <data name="TitleVerifyForExit" xml:space="preserve">
-    <value>Enter the admin password to exit ClubControl</value>
+    <value>Enter the admin password to exit CTime</value>
   </data>
   <data name="TitleLogin" xml:space="preserve">
     <value>Enter the admin password</value>
@@ -566,7 +566,7 @@ No: cancel, so you can choose another number.</value>
     <value>⚠ No client</value>
   </data>
   <data name="ClientMissingTooltip" xml:space="preserve">
-    <value>The PC is switched on, but the ClubControl client is not running on it (deleted, uninstalled or closed). Check this PC.</value>
+    <value>The PC is switched on, but the CTime client is not running on it (deleted, uninstalled or closed). Check this PC.</value>
   </data>
   <data name="StatNoClient" xml:space="preserve">
     <value>No client</value>
@@ -575,10 +575,10 @@ No: cancel, so you can choose another number.</value>
     <value>Update server</value>
   </data>
   <data name="UpdateServerTitle" xml:space="preserve">
-    <value>Update ClubControl server</value>
+    <value>Update CTime server</value>
   </data>
   <data name="TitleVerifyForUpdate" xml:space="preserve">
-    <value>Enter the admin password to update ClubControl</value>
+    <value>Enter the admin password to update CTime</value>
   </data>
   <data name="UpdateServerInstalled" xml:space="preserve">
     <value>Installed: {0}</value>
@@ -617,7 +617,7 @@ No: cancel, so you can choose another number.</value>
     <value>The update failed: {0}</value>
   </data>
   <data name="UpdateServerProtectedFolder" xml:space="preserve">
-    <value>This server is installed in a protected folder ({0}) and cannot replace itself. Run ClubControl-Setup.exe from the download page instead.</value>
+    <value>This server is installed in a protected folder ({0}) and cannot replace itself. Run CTime-Setup.exe from the download page instead.</value>
   </data>
   <data name="UpdateServerOpenPage" xml:space="preserve">
     <value>Open download page</value>
@@ -808,7 +808,7 @@ No: cancel, so you can choose another number.</value>
     <value>ShopKeeper database (*.db)|*.db|All files (*.*)|*.*</value>
   </data>
   <data name="BarImportConfirm" xml:space="preserve">
-    <value>Import products and sales from this file into ClubControl?
+    <value>Import products and sales from this file into CTime?
 
 A backup of the current database is made first. This can only be done once.</value>
   </data>
@@ -988,7 +988,7 @@ Mark it as paid?</value>
     <value>It had already closed.</value>
   </data>
   <data name="ProcessesEndProtected" xml:space="preserve">
-    <value>This is a Windows or ClubControl process and cannot be ended.</value>
+    <value>This is a Windows or CTime process and cannot be ended.</value>
   </data>
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows did not let the process be ended, or it did not close within 5 seconds.</value>

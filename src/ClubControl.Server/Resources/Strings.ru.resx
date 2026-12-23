@@ -338,7 +338,7 @@
     <value>Номера ПК должны быть уникальными.</value>
   </data>
   <data name="LanguageChangedNotice" xml:space="preserve">
-    <value>Перезапустите ClubControl, чтобы полностью применить новый язык панели.</value>
+    <value>Перезапустите CTime, чтобы полностью применить новый язык панели.</value>
   </data>
   <data name="LangEnglish" xml:space="preserve">
     <value>Английский</value>
@@ -413,7 +413,7 @@
     <value>Найден файл сброса пароля — установите новый пароль администратора</value>
   </data>
   <data name="TitleVerifyForExit" xml:space="preserve">
-    <value>Введите пароль администратора, чтобы выйти из ClubControl</value>
+    <value>Введите пароль администратора, чтобы выйти из CTime</value>
   </data>
   <data name="TitleLogin" xml:space="preserve">
     <value>Введите пароль администратора</value>
@@ -566,7 +566,7 @@
     <value>⚠ Нет клиента</value>
   </data>
   <data name="ClientMissingTooltip" xml:space="preserve">
-    <value>Компьютер включён, но клиент ClubControl на нём не запущен (удалён, деинсталлирован или закрыт). Проверьте этот компьютер.</value>
+    <value>Компьютер включён, но клиент CTime на нём не запущен (удалён, деинсталлирован или закрыт). Проверьте этот компьютер.</value>
   </data>
   <data name="StatNoClient" xml:space="preserve">
     <value>Нет клиента</value>
@@ -575,10 +575,10 @@
     <value>Обновить сервер</value>
   </data>
   <data name="UpdateServerTitle" xml:space="preserve">
-    <value>Обновление сервера ClubControl</value>
+    <value>Обновление сервера CTime</value>
   </data>
   <data name="TitleVerifyForUpdate" xml:space="preserve">
-    <value>Введите пароль администратора, чтобы обновить ClubControl</value>
+    <value>Введите пароль администратора, чтобы обновить CTime</value>
   </data>
   <data name="UpdateServerInstalled" xml:space="preserve">
     <value>Установлено: {0}</value>
@@ -617,7 +617,7 @@
     <value>Обновление не удалось: {0}</value>
   </data>
   <data name="UpdateServerProtectedFolder" xml:space="preserve">
-    <value>Сервер установлен в защищённой папке ({0}) и не может заменить сам себя. Запустите ClubControl-Setup.exe со страницы загрузки.</value>
+    <value>Сервер установлен в защищённой папке ({0}) и не может заменить сам себя. Запустите CTime-Setup.exe со страницы загрузки.</value>
   </data>
   <data name="UpdateServerOpenPage" xml:space="preserve">
     <value>Открыть страницу загрузки</value>
@@ -808,7 +808,7 @@
     <value>База ShopKeeper (*.db)|*.db|Все файлы (*.*)|*.*</value>
   </data>
   <data name="BarImportConfirm" xml:space="preserve">
-    <value>Импортировать товары и продажи из этого файла в ClubControl?
+    <value>Импортировать товары и продажи из этого файла в CTime?
 
 Сначала будет сделана резервная копия текущей базы. Это можно сделать только один раз.</value>
   </data>
@@ -988,7 +988,7 @@
     <value>Он уже закрылся.</value>
   </data>
   <data name="ProcessesEndProtected" xml:space="preserve">
-    <value>Это процесс Windows или ClubControl, его нельзя завершить.</value>
+    <value>Это процесс Windows или CTime, его нельзя завершить.</value>
   </data>
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows не дал завершить процесс, или он не закрылся за 5 секунд.</value>

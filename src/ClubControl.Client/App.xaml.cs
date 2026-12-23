@@ -47,7 +47,7 @@ public partial class App : Application
 
 #if DEBUG
     private static void ShowFatalError(Exception? ex) =>
-        MessageBox.Show(ex?.ToString() ?? "Unknown error.", "ClubControl Client - unexpected error",
+        MessageBox.Show(ex?.ToString() ?? "Unknown error.", "CTime Client - unexpected error",
             MessageBoxButton.OK, MessageBoxImage.Error);
 #endif
 

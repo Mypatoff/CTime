@@ -1,14 +1,17 @@
-# ClubControl
+# CTime
 
 Computer club PC lock + billing system for Windows 11. See `SPEC.md` for the full specification
 and `CLAUDE.md` for the project rules.
 
+The program was called ClubControl before. Its files, folders and startup task still have that name on purpose: PCs that already
+have it could not be updated otherwise.
+
 One admin laptop runs **ClubControl.Server** (server + admin panel). Every gaming PC runs
 **ClubControl.Client**. Both must be on the same local network.
 
-## Installing with ClubControl-Setup.exe (recommended)
+## Installing with CTime-Setup.exe (recommended)
 
-One setup file installs either program. Download `ClubControl-Setup.exe` from the "latest" release
+One setup file installs either program. Download `CTime-Setup.exe` from the "latest" release
 on GitHub (or build it, see below) and copy it to each PC. It needs nothing else installed - .NET is
 bundled - and asks for Administrator rights once.
 
@@ -16,7 +19,7 @@ bundled - and asks for Administrator rights once.
    - **Server** - on the admin laptop. Installs to `C:\ClubControl\Server` (the setup proposes it on the
      folder page; change it if you like), a folder your normal Windows user can write to, so that
      "Update server" in the admin panel can replace the program by itself. Adds the
-     Start menu entry (and an optional desktop shortcut) named "ClubControl Server", opens the two
+     Start menu entry (and an optional desktop shortcut) named "CTime Server", opens the two
      firewall ports (TCP 5050, UDP 5051, **Private network profile only**) and offers to start it.
    - **Client** - on each gaming PC. Installs to `C:\Program Files\ClubControl\Client` - on purpose a
      folder only an administrator can change, because the client starts with administrator rights at
@@ -31,7 +34,7 @@ bundled - and asks for Administrator rights once.
      re-reads it within seconds). It creates the "ClubControl Client" startup task for that account,
      the same one `install-client.ps1` makes, and starts it.
 2. The per-PC Windows settings below (Wake-on-LAN, Fast Startup, auto-logon) are still done by hand.
-3. To update, run a newer `ClubControl-Setup.exe` over the old install with the same type. It stops
+3. To update, run a newer `CTime-Setup.exe` over the old install with the same type. It stops
    the running program first and keeps the database. An existing install stays in the folder it is in
    (a server that was installed to `C:\Program Files` by an older setup keeps working, but cannot use
    "Update server"; to move it, uninstall it and install the server again - the database stays).
@@ -41,7 +44,7 @@ bundled - and asks for Administrator rights once.
    logs) untouched**.
 
 For unattended installs the setup accepts the usual Inno Setup switches plus three of its own:
-`ClubControl-Setup.exe /VERYSILENT /TYPE=client /KioskUser="ClubPC1" /PcName="no23"` installs the client for that
+`CTime-Setup.exe /VERYSILENT /TYPE=client /KioskUser="ClubPC1" /PcName="no23"` installs the client for that
 auto-logon account and PC name without any questions (add `/NoStart=1` to not start it right away; `/PcName` is optional), and
 `/TYPE=server` installs the server (to `C:\ClubControl`; `/DIR="D:\Club"` picks another folder).
 
@@ -51,7 +54,7 @@ To build the setup yourself you need [Inno Setup 6](https://jrsoftware.org/isdl.
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 ```
 
-It publishes both programs self-contained and writes `dist\ClubControl-Setup.exe` (about 100 MB:
+It publishes both programs self-contained and writes `dist\CTime-Setup.exe` (about 100 MB:
 it contains the .NET runtime twice). The installer script is `installer/ClubControl.iss`; the
 product name and version are at its top, the icon is `assets/ClubControl.ico`.
 
@@ -85,7 +88,7 @@ and Save. Each login writes a line in the event log.
 
 Right-click a PC card > **Processes**. The window lists what runs on that PC, games and other apps first and biggest first.
 Tick "Show background processes" to see everything. Select a frozen game and click **End process** to close it without
-restarting the PC. Anything not saved in it is lost. Windows processes and ClubControl itself are grey and cannot be
+restarting the PC. Anything not saved in it is lost. Windows processes and CTime itself are grey and cannot be
 ended. Staff can use this too. Each ended process gets a line in the event log.
 
 The gaming PCs need a client build that has this window: use **Update client** once. An older client cannot answer,
@@ -193,7 +196,7 @@ Good to know:
 - It only works when the server runs from a folder your Windows user can write to: the setup's default
   `C:\ClubControl\Server`, or the unzipped `ClubControl-Server-win-x64` folder. A server in
   `C:\Program Files` (an older setup put it there) needs administrator rights: use the "Open download
-  page" button and run `ClubControl-Setup.exe` again instead.
+  page" button and run `CTime-Setup.exe` again instead.
 - The server needs internet access for this. Anyone who can push to the GitHub repository can ship a build
   this way, so keep the repository's access limited.
 - The very first time you still have to put a build with this button on the server by hand.
@@ -246,7 +249,7 @@ Safety nets:
 
 ## One-time setup per PC
 
-> Installed with `ClubControl-Setup.exe`? Then the `install-server` / `install-client` steps below (firewall rules, startup entry/task) are already done - do only the Windows settings (Wake-on-LAN, Fast Startup, auto-logon) and the first-run steps.
+> Installed with `CTime-Setup.exe`? Then the `install-server` / `install-client` steps below (firewall rules, startup entry/task) are already done - do only the Windows settings (Wake-on-LAN, Fast Startup, auto-logon) and the first-run steps.
 
 ### Admin laptop (server)
 
@@ -259,7 +262,7 @@ Safety nets:
    - Registers `ClubControl.Server.exe` to start automatically when you log in (the app also does
      this itself on every run, so this step is a safety net, not strictly required).
 3. Start `ClubControl.Server.exe` once. The first run asks you to create the admin password.
-4. ClubControl runs in the system tray (like Telegram Desktop) - closing the window only hides it.
+4. CTime runs in the system tray (like Telegram Desktop) - closing the window only hides it.
    Use the tray icon's "Exit" (password-protected) to actually quit.
 
 ### Every gaming PC (client)
@@ -352,7 +355,7 @@ auto-discovery:
   If you see the notice often, send me `server-log.txt`.
 - **Languages**: Settings > General > "Admin panel language" (Russian/Uzbek) and "Lock-screen
   language" (Uzbek/Russian/English). The lock screen/timer on the client update immediately; the
-  admin panel asks you to restart ClubControl to fully switch (already-open windows keep their
+  admin panel asks you to restart CTime to fully switch (already-open windows keep their
   text until then).
 - **Theme**: Settings > General > "Theme" (Light/Dark) - should apply immediately on Save, no
   restart needed, including the main table's row colors and grid lines.

@@ -3,7 +3,7 @@ namespace ClubControl.Shared.Dto;
 /// <summary>The subset of the server's General settings the client needs. Sent via ApplySettings.</summary>
 public class ClientSettingsDto
 {
-    public string ClubName { get; set; } = "ClubControl";
+    public string ClubName { get; set; } = "CTime";
     public string LockScreenText { get; set; } = "";
     public LockScreenLanguage LockScreenLanguage { get; set; } = LockScreenLanguage.English;
 

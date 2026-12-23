@@ -1,5 +1,5 @@
 <#
-    Builds dist\ClubControl-Setup.exe: publishes the server and the client self-contained (so the
+    Builds dist\CTime-Setup.exe: publishes the server and the client self-contained (so the
     PCs need no separate .NET install), then compiles installer\ClubControl.iss with Inno Setup.
 
     Usage (from anywhere):
@@ -40,4 +40,4 @@ if ($LASTEXITCODE -ne 0) { throw "Game screen publish failed." }
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed." }
 
 Write-Host ""
-Write-Host "Done: $root\dist\ClubControl-Setup.exe"
+Write-Host "Done: $root\dist\CTime-Setup.exe"

@@ -102,13 +102,13 @@ public partial class App : Application
             return;
 
         _lastNotice = DateTime.UtcNow;
-        _trayIcon.ShowBalloonTip(10_000, "ClubControl",
+        _trayIcon.ShowBalloonTip(10_000, "CTime",
             "An unexpected error was written to server-log.txt (in ProgramData\\ClubControl). The server keeps running.",
             System.Windows.Forms.ToolTipIcon.Warning);
     }
 
     private static void ShowFatalError(Exception? ex) =>
-        MessageBox.Show(ex?.ToString() ?? "Unknown error.", "ClubControl - unexpected error",
+        MessageBox.Show(ex?.ToString() ?? "Unknown error.", "CTime - unexpected error",
             MessageBoxButton.OK, MessageBoxImage.Error);
 
     /// <summary>
@@ -144,7 +144,7 @@ public partial class App : Application
                 "Скопируйте C:\\ProgramData\\ClubControl в надёжное место. Ничего не изменено.\n\n" +
                 "Maʼlumotlar bazasi fayli (club.db) shikastlangan va yaroqli zaxira nusxa yoʻq.\n" +
                 "C:\\ProgramData\\ClubControl papkasini xavfsiz joyga nusxalang. Hech narsa oʻzgartirilmadi.",
-                "ClubControl", MessageBoxButton.OK, MessageBoxImage.Error);
+                "CTime", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
 
@@ -156,7 +156,7 @@ public partial class App : Application
             "Повреждённый файл сохранится, не удаляется.\n\n" +
             $"Maʼlumotlar bazasi fayli (club.db) shikastlangan.\nEng yangi yaroqli nusxa ({backupDate}) tiklansinmi? Undan keyingi oʻzgarishlar yoʻqoladi. " +
             "Shikastlangan fayl oʻchirilmaydi, saqlanadi.\n\nYes / Да / Ha = restore.   No / Нет / Yoʻq = exit.",
-            "ClubControl", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            "CTime", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes)
             return false;
 
@@ -165,7 +165,7 @@ public partial class App : Application
         MessageBox.Show(
             $"Restored from {Path.GetFileName(backup)}.\nThe damaged file was kept as:\n{kept}\n\n" +
             $"Восстановлено из {Path.GetFileName(backup)}.\nПовреждённый файл сохранён как:\n{kept}",
-            "ClubControl", MessageBoxButton.OK, MessageBoxImage.Information);
+            "CTime", MessageBoxButton.OK, MessageBoxImage.Information);
         return true;
     }
 
@@ -180,9 +180,9 @@ public partial class App : Application
         if (!isFirstInstance)
         {
             MessageBox.Show(
-                "ClubControl server is already running - look for its icon in the system tray.\n" +
-                "ClubControl сервер уже запущен - найдите его значок в системном трее.",
-                "ClubControl", MessageBoxButton.OK, MessageBoxImage.Information);
+                "CTime server is already running - look for its icon in the system tray.\n" +
+                "CTime сервер уже запущен - найдите его значок в системном трее.",
+                "CTime", MessageBoxButton.OK, MessageBoxImage.Information);
             _singleInstanceMutex.Dispose();
             _singleInstanceMutex = null;
             Shutdown();
@@ -260,7 +260,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 MessageBox.Show($"The database could not be upgraded.\nБазу данных не удалось обновить.\n\n{ex.Message}",
-                    "ClubControl", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "CTime", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
                 return;
             }
@@ -463,7 +463,7 @@ public partial class App : Application
             // The exe's own icon (assets/ClubControl.ico); the generic one only if it cannot be read.
             Icon = (Environment.ProcessPath is { } exePath ? System.Drawing.Icon.ExtractAssociatedIcon(exePath) : null)
                    ?? System.Drawing.SystemIcons.Application,
-            Text = "ClubControl",
+            Text = "CTime",
             Visible = true,
             ContextMenuStrip = menu
         };

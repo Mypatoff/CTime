@@ -25,7 +25,7 @@ public static class DatabaseUpgrade
             // halfway with "table already exists" - stop with an explanation instead.
             if (!(await db.Database.GetAppliedMigrationsAsync()).Any())
                 throw new InvalidOperationException(
-                    "club.db was created by a pre-migrations version of ClubControl and cannot be upgraded in place. " +
+                    "club.db was created by a pre-migrations version of CTime and cannot be upgraded in place. " +
                     "Copy it somewhere safe, then delete it so a fresh database is created (see README).");
 
             BackupBeforeUpgrade(db, backupDirectory);

@@ -446,10 +446,10 @@ public partial class ReportsWindow : Window
         {
             Filter = "CSV (*.csv)|*.csv",
             FileName = _period == Period.Shift && _shifts.Count > 0
-                ? $"ClubControl-report-shift-{_shifts[_shiftIndex].Id}.csv"
+                ? $"CTime-report-shift-{_shifts[_shiftIndex].Id}.csv"
                 : _period == Period.Custom
-                    ? $"ClubControl-report-{_filterFrom:yyyy-MM-dd_HHmm}_to_{_filterTo:yyyy-MM-dd_HHmm}.csv"
-                    : $"ClubControl-report-{DateTime.Today:yyyy-MM-dd}.csv"
+                    ? $"CTime-report-{_filterFrom:yyyy-MM-dd_HHmm}_to_{_filterTo:yyyy-MM-dd_HHmm}.csv"
+                    : $"CTime-report-{DateTime.Today:yyyy-MM-dd}.csv"
         };
         if (dialog.ShowDialog() != true)
             return;

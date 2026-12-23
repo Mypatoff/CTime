@@ -1,9 +1,12 @@
-﻿; ClubControl setup: one installer, the admin picks "Server" (admin PC) or "Client" (gaming PC).
+﻿; CTime setup: one installer, the admin picks "Server" (admin PC) or "Client" (gaming PC).
 ; Build it with installer\build-installer.ps1 (publishes both apps first), or by hand with
 ;   ISCC.exe /DAppVersion=1.0.0 installer\ClubControl.iss
 ; Both apps are published self-contained, so nothing else (.NET) has to be installed on the PC.
 
-#define AppName "ClubControl"
+; The name people see. The program was called ClubControl before: its folders, .exe files, startup task and firewall rules still are, because
+; PCs that already have it look for them under that name.
+#define AppName "CTime"
+#define FolderName "ClubControl"
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -28,8 +31,10 @@ DefaultDirName={code:DefaultAppDir}
 DisableDirPage=yes
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+; Not the Start menu folder of an older setup, which has the old name.
+UsePreviousGroup=no
 OutputDir=..\dist
-OutputBaseFilename=ClubControl-Setup
+OutputBaseFilename=CTime-Setup
 SetupIconFile=..\assets\ClubControl.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\Server\ClubControl.Server.exe
@@ -50,12 +55,12 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 [CustomMessages]
 english.TypeServer=Server - the admin PC (admin panel, billing, reports)
 english.TypeClient=Client - a gaming PC (lock screen and timer)
-english.CompServer=ClubControl Server
-english.CompClient=ClubControl Client
+english.CompServer=CTime Server
+english.CompClient=CTime Client
 english.Desktop=Create a &desktop shortcut
-english.LaunchServer=Start ClubControl Server now
+english.LaunchServer=Start CTime Server now
 english.DirTitle=Install folder
-english.DirDescription=Where should ClubControl be installed?
+english.DirDescription=Where should CTime be installed?
 english.DirLabel=The server needs a folder your Windows user can change (C:\ClubControl), so that "Update server" in the admin panel can replace it. A gaming PC client belongs in Program Files, where only an administrator can change it.
 english.DirEmpty=Please choose a folder.
 english.KioskTitle=Windows account of this gaming PC
@@ -71,12 +76,12 @@ english.GameScreenLeft=The normal Windows desktop could not be restored for ever
 english.TaskFailed=The client could not be set to start automatically (error %1). Create the task by hand with scripts\install-client.ps1.
 russian.TypeServer=Сервер - компьютер администратора (панель, оплата, отчёты)
 russian.TypeClient=Клиент - игровой компьютер (экран блокировки и таймер)
-russian.CompServer=ClubControl Сервер
-russian.CompClient=ClubControl Клиент
+russian.CompServer=CTime Сервер
+russian.CompClient=CTime Клиент
 russian.Desktop=Создать ярлык на &рабочем столе
-russian.LaunchServer=Запустить ClubControl Сервер
+russian.LaunchServer=Запустить CTime Сервер
 russian.DirTitle=Папка установки
-russian.DirDescription=Куда установить ClubControl?
+russian.DirDescription=Куда установить CTime?
 russian.DirLabel=Серверу нужна папка, которую может изменять ваш пользователь Windows (C:\ClubControl), чтобы «Обновить сервер» в панели администратора мог заменить его. Клиент игрового ПК лучше держать в Program Files, где его может менять только администратор.
 russian.DirEmpty=Выберите папку.
 russian.KioskTitle=Учётная запись Windows этого игрового компьютера
@@ -112,10 +117,17 @@ Name: "{app}\Server"; Permissions: users-modify; Components: server
 Source: "{#ServerDir}\*"; DestDir: "{app}\Server"; Components: server; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ClientDir}\*"; DestDir: "{app}\Client"; Components: client; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Shortcuts from before the new name; [Icons] below makes them again.
+Type: files; Name: "{autoprograms}\ClubControl\ClubControl Server.lnk"
+Type: files; Name: "{autoprograms}\ClubControl\Uninstall ClubControl.lnk"
+Type: dirifempty; Name: "{autoprograms}\ClubControl"
+Type: files; Name: "{autodesktop}\ClubControl Server.lnk"; Tasks: desktopicon
+
 [Icons]
-Name: "{group}\ClubControl Server"; Filename: "{app}\Server\ClubControl.Server.exe"; Components: server
-Name: "{group}\Uninstall ClubControl"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\ClubControl Server"; Filename: "{app}\Server\ClubControl.Server.exe"; Tasks: desktopicon; Components: server
+Name: "{group}\CTime Server"; Filename: "{app}\Server\ClubControl.Server.exe"; Components: server
+Name: "{group}\Uninstall CTime"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\CTime Server"; Filename: "{app}\Server\ClubControl.Server.exe"; Tasks: desktopicon; Components: server
 
 [Run]
 ; Started as the user who ran setup (not the elevated process), so the server's own "start at logon" entry lands in the right profile.
@@ -149,9 +161,9 @@ begin
   if PreviousInstallDir <> '' then
     Result := PreviousInstallDir
   else if IsServer then
-    Result := ExpandConstant('{sd}\{#AppName}')
+    Result := ExpandConstant('{sd}\{#FolderName}')
   else
-    Result := ExpandConstant('{autopf}\{#AppName}');
+    Result := ExpandConstant('{autopf}\{#FolderName}');
 end;
 
 // DefaultDirName: used as it is when setup runs silently (/TYPE=server picks the server's folder), and as

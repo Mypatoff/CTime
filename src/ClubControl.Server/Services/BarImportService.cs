@@ -117,7 +117,7 @@ public class BarImportService
             if (version != SupportedShopVersion)
                 throw new InvalidOperationException(version < SupportedShopVersion
                     ? $"This database is from an older ShopKeeper (version {version}). Open it once with ShopKeeper 1.3 or newer, close it, then import it."
-                    : $"This database is from a newer ShopKeeper (version {version}) than this ClubControl can read.");
+                    : $"This database is from a newer ShopKeeper (version {version}) than this CTime can read.");
 
             var products = new List<OldProduct>();
             using (var r = Query(conn, "SELECT id, name, price, archived, created_at FROM products ORDER BY id"))

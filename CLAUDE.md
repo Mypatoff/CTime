@@ -1,4 +1,4 @@
-# ClubControl
+# CTime (was: ClubControl)
 
 Computer club PC lock + billing system for Windows 11. Full spec: SPEC.md (read only the sections a task needs).
 
@@ -24,6 +24,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
   the PC only if it does not (changed by the owner on 2026-12-23; before that it was always a restart).
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
+- Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
+  "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names, the update zips and
+  the GitHub address. Never rename those: "Update server" / "Update client" would break, or a club would start with an empty database.
 - EF model changes (new/changed columns, relationships) must ship with their migration in the same
   change - never push a schema-affecting edit without one (caused a prod crash loop once already).
 
@@ -394,3 +397,9 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
       everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
       during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).
+- [ ] **New name CTime** (branch `rename-ctime`, on top of `game-screen`; the owner chose it on 2026-12-23): only what people see, see Rules. The setup file is `CTime-Setup.exe`; an
+      update over an old install keeps its folder and replaces the old shortcuts (`[InstallDelete]`). A club that never typed its own club name keeps
+      "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime". The rolling "latest" release still holds the old
+      `ClubControl-Setup.exe` after the first build from `main`: it has to be deleted there once by hand.
+      Checked on Linux: `ClubControl.Tests` 383 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 206 pass, all three programs compile, and small old/new
+      server setups run over each other in Wine (shortcuts replaced, folder kept, "CTime" in the Windows app list). Not seen on real Windows yet.

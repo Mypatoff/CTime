@@ -7,7 +7,7 @@ namespace ClubControl.Shared;
 /// Makes an already-installed client's "ClubControl Client" Task Scheduler task re-launch the client
 /// every minute. That repetition is what brings back a client someone ended in Task Manager (Task
 /// Scheduler's restart-on-failure does not fire for a manual "End Task"). A fresh install gets it from
-/// install-client.ps1 / ClubControl-Setup.exe; an "Update client" only swaps files, so the new build
+/// install-client.ps1 / CTime-Setup.exe; an "Update client" only swaps files, so the new build
 /// calls this at startup to give PCs installed before the fix the same task. Kept in Shared so the
 /// cross-platform tests can check the generated script.
 /// </summary>

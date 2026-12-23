@@ -338,7 +338,7 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>Kompyuter raqamlari takrorlanmasligi kerak.</value>
   </data>
   <data name="LanguageChangedNotice" xml:space="preserve">
-    <value>Yangi panel tilini toʻliq qoʻllash uchun ClubControl-ni qayta ishga tushiring.</value>
+    <value>Yangi panel tilini toʻliq qoʻllash uchun CTime-ni qayta ishga tushiring.</value>
   </data>
   <data name="LangEnglish" xml:space="preserve">
     <value>Inglizcha</value>
@@ -413,7 +413,7 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>Parolni tiklash fayli topildi — yangi administrator parolini oʻrnating</value>
   </data>
   <data name="TitleVerifyForExit" xml:space="preserve">
-    <value>ClubControl dan chiqish uchun administrator parolini kiriting</value>
+    <value>CTime dan chiqish uchun administrator parolini kiriting</value>
   </data>
   <data name="TitleLogin" xml:space="preserve">
     <value>Administrator parolini kiriting</value>
@@ -566,7 +566,7 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>⚠ Klient yo'q</value>
   </data>
   <data name="ClientMissingTooltip" xml:space="preserve">
-    <value>Kompyuter yoqilgan, lekin unda ClubControl klienti ishlamayapti (o'chirilgan, olib tashlangan yoki yopilgan). Kompyuterni tekshiring.</value>
+    <value>Kompyuter yoqilgan, lekin unda CTime klienti ishlamayapti (o'chirilgan, olib tashlangan yoki yopilgan). Kompyuterni tekshiring.</value>
   </data>
   <data name="StatNoClient" xml:space="preserve">
     <value>Klient yo'q</value>
@@ -575,10 +575,10 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>Serverni yangilash</value>
   </data>
   <data name="UpdateServerTitle" xml:space="preserve">
-    <value>ClubControl serverini yangilash</value>
+    <value>CTime serverini yangilash</value>
   </data>
   <data name="TitleVerifyForUpdate" xml:space="preserve">
-    <value>ClubControl yangilash uchun administrator parolini kiriting</value>
+    <value>CTime yangilash uchun administrator parolini kiriting</value>
   </data>
   <data name="UpdateServerInstalled" xml:space="preserve">
     <value>Oʻrnatilgan: {0}</value>
@@ -617,7 +617,7 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>Yangilash amalga oshmadi: {0}</value>
   </data>
   <data name="UpdateServerProtectedFolder" xml:space="preserve">
-    <value>Server himoyalangan papkada ({0}) oʻrnatilgan va oʻzini almashtira olmaydi. Yuklab olish sahifasidan ClubControl-Setup.exe ni ishga tushiring.</value>
+    <value>Server himoyalangan papkada ({0}) oʻrnatilgan va oʻzini almashtira olmaydi. Yuklab olish sahifasidan CTime-Setup.exe ni ishga tushiring.</value>
   </data>
   <data name="UpdateServerOpenPage" xml:space="preserve">
     <value>Yuklab olish sahifasini ochish</value>
@@ -808,7 +808,7 @@ Yoʻq: bekor qilish, boshqa raqam tanlang.</value>
     <value>ShopKeeper bazasi (*.db)|*.db|Barcha fayllar (*.*)|*.*</value>
   </data>
   <data name="BarImportConfirm" xml:space="preserve">
-    <value>Mahsulotlar va sotuvlar shu fayldan ClubControl'ga import qilinsinmi?
+    <value>Mahsulotlar va sotuvlar shu fayldan CTime'ga import qilinsinmi?
 
 Avval joriy bazaning zaxira nusxasi olinadi. Buni faqat bir marta qilish mumkin.</value>
   </data>
@@ -988,7 +988,7 @@ To'langan deb belgilansinmi?</value>
     <value>U allaqachon yopilgan.</value>
   </data>
   <data name="ProcessesEndProtected" xml:space="preserve">
-    <value>Bu Windows yoki ClubControl jarayoni, uni tugatib boʻlmaydi.</value>
+    <value>Bu Windows yoki CTime jarayoni, uni tugatib boʻlmaydi.</value>
   </data>
   <data name="ProcessesEndFailed" xml:space="preserve">
     <value>Windows jarayonni tugatishga ruxsat bermadi yoki u 5 soniya ichida yopilmadi.</value>

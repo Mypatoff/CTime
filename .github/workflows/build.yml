@@ -53,14 +53,14 @@ jobs:
           $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           "value=$v" >> $env:GITHUB_OUTPUT
 
-      - name: Build the installer (ClubControl-Setup.exe)
+      - name: Build the installer (CTime-Setup.exe)
         run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.value }}" installer\ClubControl.iss'
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: ClubControl-Setup
-          path: dist/ClubControl-Setup.exe
+          name: CTime-Setup
+          path: dist/CTime-Setup.exe
 
       - name: Copy install scripts
         run: |
@@ -89,7 +89,7 @@ jobs:
       - name: Make checksums
         shell: pwsh
         run: |
-          $lines = foreach ($file in 'ClubControl-Server-win-x64.zip', 'ClubControl-Client-win-x64.zip', 'dist/ClubControl-Setup.exe') {
+          $lines = foreach ($file in 'ClubControl-Server-win-x64.zip', 'ClubControl-Client-win-x64.zip', 'dist/CTime-Setup.exe') {
             $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
             "$hash  $(Split-Path $file -Leaf)"
           }
@@ -107,7 +107,7 @@ jobs:
           body: Automatically built from the latest commit on main (${{ github.sha }}). Not a stability guarantee - just the newest build.
           prerelease: true
           files: |
-            dist/ClubControl-Setup.exe
+            dist/CTime-Setup.exe
             ClubControl-Server-win-x64.zip
             ClubControl-Client-win-x64.zip
             SHA256SUMS.txt
@@ -117,10 +117,10 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          name: ClubControl ${{ github.ref_name }}
+          name: CTime ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            dist/ClubControl-Setup.exe
+            dist/CTime-Setup.exe
             ClubControl-Server-win-x64.zip
             ClubControl-Client-win-x64.zip
             SHA256SUMS.txt

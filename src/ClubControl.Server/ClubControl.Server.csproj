@@ -8,9 +8,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ClubControl.Server</RootNamespace>
     <ApplicationIcon>..\..\assets\ClubControl.ico</ApplicationIcon>
-    <Product>ClubControl</Product>
+    <Product>CTime</Product>
     <SatelliteResourceLanguages>en;ru;uz</SatelliteResourceLanguages>
-    <AssemblyTitle>ClubControl Server</AssemblyTitle>
+    <AssemblyTitle>CTime Server</AssemblyTitle>
   </PropertyGroup>
 
   <ItemGroup>

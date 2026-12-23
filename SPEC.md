@@ -1,4 +1,4 @@
-# ClubControl — Specification
+# CTime — Specification
 
 Computer club PC lock and billing system for Windows 11, inspired by GameClass 3 but much simpler.
 One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same local network.
@@ -136,7 +136,7 @@ One admin and at most one shared staff account. Rules in `StaffAccount` (Shared)
 Right-click a connected computer > **Processes**: a window like Task Manager for that PC (`ProcessesWindow`), for both admin and staff.
 
 - **List:** the PC answers with its running processes (`RunningProcesses.List` on the client): name, main window title, memory, process id. By default only apps (a visible window on the player's desktop) are listed, biggest first. "Show background processes" lists all (`ProcessListView`). Refresh asks again.
-- **End process:** ends the selected process after a Yes/No question (`RunningProcesses.End`, `Process.Kill`). The PC refuses Windows-critical processes and ClubControl itself (the `ProcessNameList.ProtectedProcessNames` list, which includes explorer); those rows are grey and the button is off. The id must still belong to a process of the same name, because Windows reuses process ids. The answer is Ended, NotRunning, Protected or Failed (Windows refused, or it did not close within 5 s). An ended process writes a `ProcessEnded` line to the event log.
+- **End process:** ends the selected process after a Yes/No question (`RunningProcesses.End`, `Process.Kill`). The PC refuses Windows-critical processes and CTime itself (the `ProcessNameList.ProtectedProcessNames` list, which includes explorer); those rows are grey and the button is off. The id must still belong to a process of the same name, because Windows reuses process ids. The answer is Ended, NotRunning, Protected or Failed (Windows refused, or it did not close within 5 s). An ended process writes a `ProcessEnded` line to the event log.
 - **How:** SignalR client results. The server asks (`RemoteProcessService`, `IHubContext.Clients.Client(id).InvokeCoreAsync`) and waits at most 10 s for the PC's answer. The PCs cannot call anything new, so the hub exposes only `Heartbeat`, `ReportManualUnlock` and `ReportRepairEnded` to them. The server's SignalR message limit is 512 KB (the default 32 KB is smaller than a full process list, and an over-limit answer would close the PC's connection).
 - **Errors** are shown in the window: PC not connected, PC did not answer in 10 s, or a client from before this feature, which answers "Client didn't provide a result" (then use Update client on that PC).
 

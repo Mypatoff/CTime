@@ -10,9 +10,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ClubControl.Shell</RootNamespace>
     <ApplicationIcon>..\..\assets\ClubControl.ico</ApplicationIcon>
-    <Product>ClubControl</Product>
+    <Product>CTime</Product>
     <SatelliteResourceLanguages>en;ru;uz</SatelliteResourceLanguages>
-    <AssemblyTitle>ClubControl Game Screen</AssemblyTitle>
+    <AssemblyTitle>CTime Game Screen</AssemblyTitle>
   </PropertyGroup>
 
   <!-- Small helpers both programs need. They call Windows, so they cannot live in ClubControl.Shared. -->

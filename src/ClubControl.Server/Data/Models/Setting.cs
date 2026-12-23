@@ -10,7 +10,7 @@ public class Setting
 
     public Guid ServerId { get; set; } = Guid.NewGuid();
 
-    public string ClubName { get; set; } = "ClubControl";
+    public string ClubName { get; set; } = "CTime";
     public string LockScreenText { get; set; } = "";
     public LockScreenLanguage LockScreenLanguage { get; set; } = LockScreenLanguage.English;
     public AdminPanelLanguage AdminPanelLanguage { get; set; } = AdminPanelLanguage.Russian;

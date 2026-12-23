@@ -51,7 +51,7 @@ public class ServerUpdater
     /// <summary>
     /// The swap runs as the same user as the server, so the install folder must be one that user can
     /// write to (a folder from the zip, like E:\ClubControl-Server). C:\Program Files is not: that one
-    /// is updated by running ClubControl-Setup.exe, which asks for administrator rights itself.
+    /// is updated by running CTime-Setup.exe, which asks for administrator rights itself.
     /// </summary>
     public static bool InstallFolderIsWritable()
     {

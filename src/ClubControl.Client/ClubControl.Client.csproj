@@ -8,9 +8,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ClubControl.Client</RootNamespace>
     <ApplicationIcon>..\..\assets\ClubControl.ico</ApplicationIcon>
-    <Product>ClubControl</Product>
+    <Product>CTime</Product>
     <SatelliteResourceLanguages>en;ru;uz</SatelliteResourceLanguages>
-    <AssemblyTitle>ClubControl Client</AssemblyTitle>
+    <AssemblyTitle>CTime Client</AssemblyTitle>
   </PropertyGroup>
 
   <!-- The font of the lock screen and the game screen (Tektur, free to use: assets/fonts/Tektur-OFL.txt), built into the program. -->

@@ -82,7 +82,7 @@ public class ClientMissingMonitorService : BackgroundService
                 {
                     Type = EventType.Warning,
                     PcId = due[i].Id,
-                    Message = $"PC #{due[i].Number} is switched on but the ClubControl client is not running (deleted, uninstalled or closed). Check this PC",
+                    Message = $"PC #{due[i].Number} is switched on but the CTime client is not running (deleted, uninstalled or closed). Check this PC",
                 });
             }
         }

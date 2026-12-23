@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:look="clr-namespace:ClubControl.Client.Look"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
-        WindowStartupLocation="Manual" Background="#1C1D23" FontFamily="Segoe UI" Title="ClubControl">
+        WindowStartupLocation="Manual" Background="#1C1D23" FontFamily="Segoe UI" Title="CTime">
     <Window.Resources>
         <!-- One game: the icon stands on the light strip, the name is under it. The selected one is larger and fully lit. -->
         <DataTemplate x:Key="TileTemplate">
