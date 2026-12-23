@@ -57,7 +57,7 @@ public static class OpenWindows
     private static bool IsOnTaskbar(TopWindow window)
     {
         if (window.Title.Length == 0 || window.ProcessId == Environment.ProcessId
-            || window.ClassName.StartsWith("HwndWrapper[ClubControl.", StringComparison.Ordinal))
+            || (window.ClassName.StartsWith("HwndWrapper[ClubControl.", StringComparison.Ordinal) && !TopWindows.IsWebWindow(window.ClassName)))
             return false;
 
         var style = GetWindowLong(window.Handle, GwlExStyle);

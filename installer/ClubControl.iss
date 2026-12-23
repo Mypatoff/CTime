@@ -151,6 +151,7 @@ var
   NamePage: TInputQueryWizardPage;
   DirPage: TInputDirWizardPage;
   ProposedDir: String; // what the folder box was last filled with, to tell if the admin typed their own
+  AppsWereStopped: Boolean;
 
 // Where an earlier setup of this program put it ('' if it was never installed).
 function PreviousInstallDir: String;
@@ -269,6 +270,9 @@ procedure StopRunningApps;
 var
   Dir: String;
 begin
+  // Switched off, not only ended: it starts the client every minute, and in the middle of the installation that would be the old one
+  // again - with its files in use and its lock screen over this setup. DeinitializeSetup switches it on again.
+  RunHidden(ExpandConstant('{sys}\schtasks.exe'), '/Change /TN "' + ClientTaskName + '" /DISABLE');
   RunHidden(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "' + ClientTaskName + '"');
 
   // Only processes running from the install folder - never a copy started from somewhere else.
@@ -282,8 +286,16 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   // An update must be able to overwrite the running programs.
+  AppsWereStopped := True;
   StopRunningApps;
   Result := '';
+end;
+
+// Always called at the end, also when the setup was cancelled or failed.
+procedure DeinitializeSetup;
+begin
+  if AppsWereStopped then
+    RunHidden(ExpandConstant('{sys}\schtasks.exe'), '/Change /TN "' + ClientTaskName + '" /ENABLE');
 end;
 
 procedure AddFirewallRules;

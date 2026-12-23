@@ -21,10 +21,16 @@
     <Compile Include="..\ClubControl.Client\Native\MouseSettings.cs" Link="FromClient\MouseSettings.cs" />
     <Compile Include="..\ClubControl.Client\Native\ShortcutTarget.cs" Link="FromClient\ShortcutTarget.cs" />
     <Compile Include="..\ClubControl.Client\Native\TopWindows.cs" Link="FromClient\TopWindows.cs" />
+    <Compile Include="..\ClubControl.Client\Native\WebWindowPipe.cs" Link="FromClient\WebWindowPipe.cs" />
     <Compile Include="..\ClubControl.Client\Services\ClientLog.cs" Link="FromClient\ClientLog.cs" />
     <Compile Include="..\ClubControl.Client\Services\GameScreenStore.cs" Link="FromClient\GameScreenStore.cs" />
     <Compile Include="..\ClubControl.Client\Services\IconLoader.cs" Link="FromClient\IconLoader.cs" />
     <Compile Include="..\ClubControl.Client\Look\*.cs" Link="FromClient\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The window for web pages that programs open. The browser engine itself (WebView2) is a part of Windows 11. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 
   <!-- The font, the same as in the client (assets/fonts/Tektur-OFL.txt). -->

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -111,9 +112,17 @@ public sealed class GameTile : INotifyPropertyChanged
         {
             Status = GameStatus.Starting;
 
+            if (WebPage() is { } page)
+            {
+                ((App)Application.Current).OpenWebPage(page);
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                Status = GameStatus.Ready;
+                return;
+            }
+
             // Old games look for their files (CS 1.6: its maps) in the folder they are started in.
             var shortcut = ShortcutTarget.Read(Path);
-            var folder = GameEntries.StartFolder(shortcut?.StartIn, shortcut?.Program, System.IO.Directory.Exists);
+            var folder = GameEntries.StartFolder(shortcut?.StartIn, shortcut?.Program, Directory.Exists);
 
             // For a game that starts but misses its files: this line shows what it was started with. Once per game, so the log stays small.
             if (Logged.Add(Path))
@@ -132,6 +141,16 @@ public sealed class GameTile : INotifyPropertyChanged
         }
 
         Status = GameStatus.Ready;
+    }
+
+    /// <summary>The address when this is a link to a page our own web window shows (FACEIT).</summary>
+    private string? WebPage()
+    {
+        if (!Path.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var url = GameEntries.UrlOf(File.ReadAllText(Path));
+        return WebWindowRules.IsLikeAGame(url) ? url : null;
     }
 
     // ---- the icon's pixels ----

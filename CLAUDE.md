@@ -26,7 +26,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - Version numbers: a release raises only the last number (0.1.0 -> 0.1.1 -> 0.1.2), also for new features. 0.2.0 was an exception (big new feature + new
-  name); after 0.2.1 comes 0.2.2. Never raise the middle or first number unless the owner asks for it.
+  name); after 0.2.2 comes 0.2.3. Never raise the middle or first number unless the owner asks for it.
 - Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
   "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names and
   the update zips. Never rename those (it needs a helper program in the update that moves everything; the owner postponed that on 2026-12-23): "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
@@ -425,12 +425,40 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
       all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
       screen showing a new game - README "Test list for sending games".
-- [ ] Fix (not released yet): the game screen started a shortcut with an empty "Start in" in its own folder (explorer.exe's replacement runs in System32), so an old
+- [ ] Fix (released in v0.2.2 on 2026-12-23): the game screen started a shortcut with an empty "Start in" in its own folder (explorer.exe's replacement runs in System32), so an old
       game could miss its files; found after the owner saw no maps in CS 1.6, NOT confirmed as the cause. `GameEntries.StartFolder` (tested), `ShortcutTarget.Read`;
       each game's first start is written to game-screen-log.txt. The client part was only compiled on Linux.
-- [ ] **Update available** chip (not released yet). `UpdateNotice` asks GitHub once a day; admin only. "Update server" now reads
+- [ ] **Update available** chip (released in v0.2.2 on 2026-12-23). `UpdateNotice` asks GitHub once a day; admin only. "Update server" now reads
       `releases/latest` (the newest `vX.Y.Z` release) and compares version numbers, not commits; the rolling "latest" release is only
       for manual downloads. A release therefore needs its tag (the Build workflow checks it matches `Directory.Build.props`), and
       must not be marked pre-release. `ServerUpdateRelease.CanInstall`: only a newer release, or exactly the same build ("Built from commit"
       line that the workflow writes into the release text - keep it); a build of main has the last release's number but newer code.
       Checked on Linux: `ClubControl.Tests`, the Server compiled with XAML stubs, the real check against GitHub. The XAML was not compiled or click-tested.
+- [ ] **Web window on the game screen** (SPEC 7d; released in v0.2.2 on 2026-12-23 without a try with a real launcher first, the owner's decision; the owner asked for FACEIT first ("like an app that has no + button"), then for every program that opens a browser, both on
+      2026-12-23). `ProgramBlocker` closes the browser, reads the page from its command line (`ProcessCommandLine`) and sends it through `WebWindowPipe` to the game screen, which shows it in
+      `WebWindow` (WebView2, package `Microsoft.Web.WebView2`, only in the Shell project). `WebWindowRules` says which pages may open at all and lists the logins; `WebVisit` follows one visit and
+      decides about every page change (both Shared, tested).
+      Remember when changing it: (1) the window is the Shell program a second time (`--web-window`, addresses through its standard input), told apart by the thread name in WPF's window class
+      (`TopWindows.IsWebWindow`), so everything that looks for the game screen's windows must use `TopWindows`; (2) a site is added to a visit only when a program or its page asks for it, never after a click;
+      WebView2 reports pages the window opens itself as clicks too, so the first navigation is known by its number; (3) a login that does not work: look for "Not opened:" in game-screen-log.txt and
+      add that host to `Logins` (with paths when the rest of the site has links or search); (4) private mode and closing at the lock screen keep one player's account from the next;
+      (5) file dialogs are stopped twice, by a script in the page and by `TopWindows.CloseDialogs`. No server change, no migration, works with any server.
+      Checked on Linux: the rules, the real XAML compiled, in Wine the way from a started browser to the window, the window behind a full-screen game, links to programs and closing a file dialog, the
+      script in Chrome. NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and no real login of any launcher: the list of logins is
+      from general knowledge (every host exists) - README "Test list for the first PC". `ProcessCommandLineTests` runs only in the GitHub build.
+- [ ] **Bug search of 2026-12-23** (released in v0.2.2): the whole program was read by four reviewers, what they found was checked in the code, and the clear mistakes were fixed.
+      Lock screen: Alt+Space > Close put it away (`LockWindow.CloseForReal`, `WindowPlacement.RemoveWindowMenu`; proven in Wine before and after); it kept the size of a game's resolution
+      (`AppController.FitLockWindowsToScreens`); restart / shut down use `/f`; no auto-shutdown within 15 minutes after a repair that a reconnect ended; a session that ended while the PC was
+      disconnected now gets its after-session action.
+      Updates: the script is saved with a BOM (`ClientUpdateScript.Save`), because Windows PowerShell reads it wrongly without one: with a Cyrillic Windows user name "Update client" and "Update server" could
+      not work. The OLD client writes the script, so such a PC needs one update by hand. The way back to the old build holds the mutex too; setup switches the startup task off while it replaces files.
+      Panel: "apply to ALL" did nothing (`_shownRows`); the language fell back to the one of Windows (`Strings.Culture`); a new tariff can be given to a PC before Save; one PC with a strange MAC
+      address no longer stops "Turn on" for the others; Settings reach PCs that came online while the window was open.
+      Money: a PC that came back online while the Stop window was open was never locked (new scope in `OnStop`); a prepay session that runs out leaves its unpaid items as debts
+      (`SessionService.KeepUnpaidItemsAsync`).
+      Sending games: a PC that says "not now" is left alone for 15 s instead of blocking all (`NotNowPause`); other PCs go on sending when the first one restarted; a game that keeps changing is given up after 3
+      tries; what cannot be sent is a Warning in the log and no longer "Done"; `GameReceiver` checks the received files and the player once more before the first move; a linked folder is refused.
+      Known and left as it is (needs the owner's decision or a migration): changing a tariff changes the price of postpay sessions that are running; an unpaid bar item on a PC's bill is in "Items sold" and in the bar
+      income; "By tariff" uses the PC's tariff of today; a clock jump on the server is billed as playing time; report hours include the time locked at the limit.
+      Checked on Linux: `ClubControl.Tests` 455 and `ClubControl.Server.Tests` 237 (minus WPF-only `PcRowBindingTests`) pass, all three programs compile with their real XAML, the setup script compiles, the
+      update script was run with stand-ins for its commands. NOT checked: anything on real Windows, the setup, the resolution change.

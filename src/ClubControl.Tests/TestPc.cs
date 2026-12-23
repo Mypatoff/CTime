@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using ClubControl.Shared.Games;
@@ -45,6 +46,7 @@ public sealed class TestPc : IGamePc, IDisposable
     /// </summary>
     public ManualResetEventSlim CopyGate { get; } = new(true);
     public bool IsAtGate => _isAtGate;
+    public Action? BeforeCopy { get; set; }
     private volatile bool _isAtGate;
 
     public void RestartClient()
@@ -69,7 +71,13 @@ public sealed class TestPc : IGamePc, IDisposable
 
     public List<GameShortcut> ShortcutsOf(string game) => Shortcuts.TryGetValue(game, out var list) ? list : new();
     public void PlaceShortcuts(string game, List<GameShortcut> shortcuts) => Placed.AddRange(shortcuts.Select(s => $"{game}: {s.Name}"));
-    public VirusScanResult Scan(string folder, CancellationToken stop) => ScanResult;
+    public int Scans { get; private set; }
+    public VirusScanResult Scan(string folder, CancellationToken stop)
+    {
+        Scans++;
+        return ScanResult;
+    }
+
     public void AllowIncoming() => FirewallOpened++;
 
     /// <summary>Asked once per copy, right before the first file.</summary>
@@ -78,11 +86,18 @@ public sealed class TestPc : IGamePc, IDisposable
         _isAtGate = true;
         CopyGate.Wait(TimeSpan.FromMinutes(1));
         _isAtGate = false;
+        BeforeCopy?.Invoke();
         return Free;
     }
 
     public int Flushed { get; private set; }
-    public void FlushDisk() => Flushed++;
+    public Action? Flushing { get; set; }
+    public void FlushDisk()
+    {
+        Flushed++;
+        Flushing?.Invoke();
+    }
+
     public List<GameHelper> MissingHelpers() => Missing.ToList();
 
     public Task<(bool Installed, bool NeedsRestart, string Error)> InstallAsync(GameHelper helper, GameHelperFile file, CancellationToken stop)
@@ -120,6 +135,17 @@ public sealed class TestPc : IGamePc, IDisposable
         }
 
         throw new TimeoutException("The work did not finish within 30 s.");
+    }
+
+    /// <summary>Waits until so much of a game is here. Ends at once when the work ends before that, for example because the disk is full.</summary>
+    public async Task CopiedAsync(long bytes)
+    {
+        var waited = Stopwatch.StartNew();
+        while (Worker.Status() is { State: GameWorkState.Running } status && status.DoneBytes < bytes && waited.Elapsed < TimeSpan.FromSeconds(30))
+            await Task.Delay(1);
+
+        var now = Worker.Status();
+        Assert.True(now.State == GameWorkState.Running && now.DoneBytes >= bytes, $"{now.State} {now.Problem} {now.Detail}, {now.DoneBytes} bytes");
     }
 
     public async Task<GameWorkStatus> PrepareAsync(string game)

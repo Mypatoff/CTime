@@ -133,11 +133,11 @@ public class ServerUpdater
         // build may already have upgraded the database, and the old build cannot run on a newer one.
         var databaseCopy = Path.Combine(tempDir, "ClubControl.Server.club-before-update.db");
 
-        File.WriteAllText(scriptPath, ClientUpdateScript.Build(
+        ClientUpdateScript.Save(scriptPath, ClientUpdateScript.Build(
             Environment.ProcessId, staged.SourceDir, staged.ExtractDir, staged.InstallDir, exeName, backupDir, ServerUpdateRelease.HealthMarkerPath,
             databasePath: DbPaths.DatabasePath, databaseCopyPath: databaseCopy));
 
-        Process.Start(new ProcessStartInfo("powershell.exe", $"-WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"")
+        Process.Start(new ProcessStartInfo("powershell.exe", ClientUpdateScript.PowerShellArguments(scriptPath))
         {
             UseShellExecute = false,
             CreateNoWindow = true,

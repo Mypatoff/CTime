@@ -131,9 +131,19 @@ screen either, the client is not running: press Ctrl+Alt+Del > Task Manager > Ru
 `reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f`
 Take the tick away on the server too, or the client turns the game screen on again.
 
-**Know this:** FACEIT and some launchers log in through a browser, so that login does not work on these PCs. Steam's own browser
-keeps working. If the game screen does not work on a PC, it goes back to the normal desktop by itself and writes why to
-`%ProgramData%\ClubControl\client-log.txt`; the admin panel does not show this. The game screen's own log is
+**Launchers that log in through a browser (FACEIT, Epic, Riot, Discord...):** browsers are closed on these PCs, so CTime opens the page in its own
+window instead: no address bar, no new tabs, no downloads. It shows only the site the program asked for and the usual logins (Google, Steam,
+Apple, Microsoft, Facebook, Discord, VK...); links to other sites do not open. While a full-screen game is in front it waits on the bar.
+The login is forgotten when the window closes or the PC locks. In the launcher itself the player still has to log out, or the next player
+finds that account.
+
+- A link somebody clicks in Discord opens there too, for example a YouTube video, but the player cannot go on to another site from it.
+- When a login does not work, look at the game screen's log (below) for lines with `Not opened:` and send them to the developer.
+- FACEIT has to be installed on each PC (its anti-cheat cannot be copied with "Send games"). To put the FACEIT website on the game screen, make a
+  desktop shortcut to `https://www.faceit.com` during a repair (right-click the desktop > New > Shortcut); it appears like a game.
+
+**Know this:** Steam's own browser keeps working. If the game screen does not work on a PC, it goes back to the normal desktop by itself and
+writes why to `%ProgramData%\ClubControl\client-log.txt`; the admin panel does not show this. The game screen's own log is
 `%LocalAppData%\ClubControl\game-screen-log.txt`.
 
 ### Test list for the first PC
@@ -160,6 +170,18 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] "Update client" with the game screen on: the PC keeps working and the game screen comes back.
 - [ ] Log the Windows account off and on: the game screen and the lock screen come back.
 - [ ] Tick off: the normal desktop is back after a restart. Uninstall during a repair: also after a restart.
+
+Logins through a browser (FACEIT only on a real PC, it does not allow a virtual machine):
+
+- [ ] Log in from every launcher your players use (FACEIT, Epic, Riot, EA, Battle.net, Discord...): Edge or Chrome closes after a second and the CTime
+      window opens with that page. After the login the launcher is logged in. Try "Continue with" Google and Steam too.
+- [ ] In that window: a link to another site does not open and an orange line says so; right-click, Ctrl+N, Ctrl+P and F12 do nothing; a click on
+      your profile picture's upload does not leave a file window open.
+- [ ] Send yourself a link to a file (.zip) and to `https://www.google.com` in Discord and click them: nothing is downloaded, and Google does not open.
+- [ ] Click such a link, then start a full-screen game within a second: the window does not come up over the game, it is on the bar.
+- [ ] The window has a button on the bar, and minimising and closing it works. When the session ends, it is gone, and in the next session the
+      page asks for a login again.
+- [ ] FACEIT: a match starts, and the anti-cheat is happy with the game screen.
 
 ## Send games to other PCs
 
@@ -219,7 +241,7 @@ with a framework-dependent build would stop starting.
 ## Version numbers
 
 Each release raises the last number by one: 0.1.0 -> 0.1.1 -> 0.1.2, also when it brings new features. 0.2.0 was an exception, because of
-one big new feature (the game screen) and the new name. After it came 0.2.1.
+one big new feature (the game screen) and the new name. After it came 0.2.1 and 0.2.2.
 
 The number is in `Directory.Build.props`. Pushing a tag like `v0.2.2` makes the release on GitHub (the tag must match that
 number, or the build stops). Clubs are offered an update only when such a release is made, not on every push.

@@ -371,7 +371,7 @@ public partial class MainWindow : Window
         var timer = SlowLog.Start("Panel refresh");
         var services = Services;
         var shownEventId = _shownEventId;
-        var culture = CultureInfo.CurrentUICulture.Name;
+        var culture = Strings.Culture.Name;
         var eventsOutdated = culture != _shownEventCulture;
 
         var data = await Task.Run(async () =>
@@ -1190,12 +1190,16 @@ public partial class MainWindow : Window
 
             var failures = new List<string>();
 
+            // With fresh data: a PC that came back online while the window was open has to be told to lock.
+            using var stopScope = Services.CreateScope();
+            var stopService = stopScope.ServiceProvider.GetRequiredService<SessionService>();
+
             foreach (var target in targets)
             {
                 try
                 {
                     // Ended at the moment the window computed its numbers, so the refund recorded is the refund shown.
-                    await sessionService.EndSessionEarlyAsync(target.MachineGuid, shownAt.TryGetValue(target.MachineGuid, out var at) ? at : null);
+                    await stopService.EndSessionEarlyAsync(target.MachineGuid, shownAt.TryGetValue(target.MachineGuid, out var at) ? at : null);
                 }
                 catch (Exception ex)
                 {
@@ -1408,7 +1412,7 @@ public partial class MainWindow : Window
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
-            targets = (PcList.ItemsSource as IEnumerable<PcRow> ?? Enumerable.Empty<PcRow>()).Where(p => p.Enabled).ToList();
+            targets = _shownRows.Where(p => p.Enabled).ToList();
         }
         else
         {

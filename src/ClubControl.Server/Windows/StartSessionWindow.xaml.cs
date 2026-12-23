@@ -100,7 +100,7 @@ public partial class StartSessionWindow : Window
         if (failures.Count > 0)
             MessageBox.Show(string.Join("\n", failures), Strings.Get("SomeFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
-        if (failures.Count < _targets.Count)
+        if (started.Count > 0)
             DialogResult = true;
     }
 

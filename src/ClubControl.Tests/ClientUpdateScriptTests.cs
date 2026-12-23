@@ -158,6 +158,13 @@ public class ClientUpdateScriptTests : IDisposable
         var backup = script.IndexOf("robocopy 'C:\\Club\\Client' 'C:\\Temp\\backup' /E", StringComparison.Ordinal);
         var copy = script.IndexOf("robocopy 'C:\\Temp\\src' 'C:\\Club\\Client'", StringComparison.Ordinal);
 
+        // Going back to the old build takes it again: the new build had it, and the scheduled task could start that one once more.
+        var restore = script.IndexOf("function Restore-OldBuild", StringComparison.Ordinal);
+        var takeAgain = script.IndexOf("Take-Guard", restore, StringComparison.Ordinal);
+        Assert.True(restore > 0 && takeAgain > script.IndexOf("Stop-Process", restore, StringComparison.Ordinal)
+            && takeAgain < script.IndexOf("robocopy", restore, StringComparison.Ordinal), "the way back must hold the mutex while it copies");
+        Assert.Contains("if ($script:guard) { return }", script); // after a failed copy it is still held, and must be free after one release
+
         Assert.True(take >= 0 && take < backup && backup < copy, "the mutex must be taken before anything in the install folder is touched");
 
         // Every Start-Process (new build, old build after rollback, old build after a failed backup) lets go of it first.
@@ -176,7 +183,7 @@ public class ClientUpdateScriptTests : IDisposable
         var script = BuildScript();
 
         Assert.DoesNotContain("Mutex", script);
-        Assert.DoesNotContain("Release-Guard", script);
+        Assert.DoesNotContain("-Guard", script);
     }
 
     [Fact]
@@ -186,6 +193,23 @@ public class ClientUpdateScriptTests : IDisposable
 
         foreach (var line in script.Split(Environment.NewLine).Where(l => l.Contains("robocopy")))
             Assert.Contains("/R:5 /W:2", line);
+    }
+
+    [Fact]
+    public void Save_MarksTheFileAsUtf8BecauseWindowsPowerShellWouldReadCyrillicPathsWrongly()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            ClientUpdateScript.Save(path, BuildScript(installDir: @"C:\Users\Владимир\Club"));
+
+            Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, File.ReadAllBytes(path)[..3]);
+            Assert.Contains(@"'C:\Users\Владимир\Club'", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

@@ -23,11 +23,14 @@ public enum ProgramVerdict
 /// </summary>
 public sealed class ProgramRules
 {
-    private static readonly HashSet<string> BlockedNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Browsers
         "chrome", "msedge", "microsoftedge", "firefox", "opera", "opera_gx", "brave", "vivaldi", "iexplore", "chromium",
         "yandex", "coccoc", "maxthon", "ucbrowser", "amigo", "palemoon", "waterfox", "librewolf", "seamonkey", "whale",
+    };
+
+    private static readonly HashSet<string> BlockedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
         // Windows settings and tools
         "systemsettings", "systemsettingsadminflows", "control", "taskmgr", "regedit", "regedt32", "mmc", "msconfig",
         "perfmon", "resmon", "winstore.app", "mstsc", "windowsterminal", "wt",
@@ -97,14 +100,16 @@ public sealed class ProgramRules
     public bool CanShowByItself(string programPath, string windowsFolder) =>
         CanBeChosen(programPath) && !IsInUserFolder(programPath) && !WindowsPath.IsInside(programPath, windowsFolder);
 
+    /// <summary>A web browser: closed, but the page a program started it for may open in the game screen's own window.</summary>
+    public static bool IsBrowser(string name, string? exePath) =>
+        Browsers.Contains(name)
+        // Yandex Browser and Coc Coc are both just "browser.exe", a name some games also use for a helper.
+        || (name.Equals("browser", StringComparison.OrdinalIgnoreCase) && exePath is not null
+            && (exePath.Contains("Yandex", StringComparison.OrdinalIgnoreCase) || exePath.Contains("CocCoc", StringComparison.OrdinalIgnoreCase)));
+
     private ProgramVerdict JudgeName(string name, string? exePath)
     {
-        if (BlockedNames.Contains(name) || _extraNames.Contains(name))
-            return ProgramVerdict.BlockedName;
-
-        // Yandex Browser and Coc Coc are both just "browser.exe", a name some games also use for a helper.
-        if (name.Equals("browser", StringComparison.OrdinalIgnoreCase) && exePath is not null
-            && (exePath.Contains("Yandex", StringComparison.OrdinalIgnoreCase) || exePath.Contains("CocCoc", StringComparison.OrdinalIgnoreCase)))
+        if (BlockedNames.Contains(name) || _extraNames.Contains(name) || IsBrowser(name, exePath))
             return ProgramVerdict.BlockedName;
 
         return BlockedWithWindow.Contains(name) ? ProgramVerdict.BlockedWindow : ProgramVerdict.Allowed;

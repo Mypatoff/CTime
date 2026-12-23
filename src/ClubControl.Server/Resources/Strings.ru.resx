@@ -1174,7 +1174,7 @@
     <value>Не хватает места на диске C: {0}</value>
   </data>
   <data name="GameProblemCannotWrite" xml:space="preserve">
-    <value>Не удалось заменить файл. Может, игра там ещё запущена? {0}</value>
+    <value>Не удалось заменить файл. Может, игра там ещё запущена или файл удалил антивирус? {0}</value>
   </data>
   <data name="GameProblemFilesChanged" xml:space="preserve">
     <value>Игра изменилась во время отправки. Отправьте её ещё раз. {0}</value>
