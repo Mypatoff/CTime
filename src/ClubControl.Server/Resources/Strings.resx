@@ -574,6 +574,9 @@ No: cancel, so you can choose another number.</value>
   <data name="ToolbarUpdateServer" xml:space="preserve">
     <value>Update server</value>
   </data>
+  <data name="UpdateChip" xml:space="preserve">
+    <value>Update available: {0}</value>
+  </data>
   <data name="UpdateServerTitle" xml:space="preserve">
     <value>Update CTime server</value>
   </data>
@@ -594,6 +597,9 @@ No: cancel, so you can choose another number.</value>
   </data>
   <data name="UpdateServerUpToDate" xml:space="preserve">
     <value>You already have the newest version.</value>
+  </data>
+  <data name="UpdateServerUnreleased" xml:space="preserve">
+    <value>This server runs a build that is newer than the last release. There is nothing to install; the next release will be offered here.</value>
   </data>
   <data name="UpdateServerButton" xml:space="preserve">
     <value>Download and update</value>

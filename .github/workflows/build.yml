@@ -52,6 +52,11 @@ jobs:
         run: |
           $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           "value=$v" >> $env:GITHUB_OUTPUT
+          "commit=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          # Servers compare their own number with the release's tag, so the two must be the same.
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Tag $env:GITHUB_REF_NAME does not match the version $v in Directory.Build.props."
+          }
 
       - name: Build the installer (CTime-Setup.exe)
         run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.value }}" installer\ClubControl.iss'
@@ -119,6 +124,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: CTime ${{ github.ref_name }}
+          # "Update server" reads this line to recognise its own build (ServerUpdateRelease.Parse). GitHub's notes come after it.
+          body: Built from commit ${{ steps.version.outputs.commit }}
           generate_release_notes: true
           files: |
             dist/CTime-Setup.exe

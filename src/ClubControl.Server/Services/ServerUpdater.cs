@@ -16,8 +16,8 @@ namespace ClubControl.Server.Services;
 public record StagedServerUpdate(string SourceDir, string ExtractDir, string InstallDir);
 
 /// <summary>
-/// "Update server": looks up the newest build on GitHub (the rolling "latest" release the Build workflow
-/// publishes), downloads and checks it, refreshes the client update file for the gaming PCs, and hands
+/// "Update server": looks up the newest version on GitHub (the newest release made from a vX.Y.Z tag),
+/// downloads and checks it, refreshes the client update file for the gaming PCs, and hands
 /// the actual file swap to a short PowerShell script, because a running .exe cannot overwrite its own
 /// files. It reuses <see cref="ClientUpdateScript"/>, which already does exactly that for the client:
 /// wait for the old process to exit, back the folder up, copy the new build over it, start it, and put
@@ -70,8 +70,12 @@ public class ServerUpdater
 
     public async Task<ReleaseInfo> CheckAsync(CancellationToken ct)
     {
-        var json = await Http.GetStringAsync(ServerUpdateRelease.ApiUrl, ct);
-        return ServerUpdateRelease.Parse(json);
+        // On a worker thread: before the first byte is sent, .NET may search the network for a proxy ("Automatically
+        // detect settings" in Windows) and blocks its caller meanwhile. The panel would freeze for some seconds.
+        var json = await Task.Run(() => Http.GetStringAsync(ServerUpdateRelease.ApiUrl, ct), ct);
+
+        var release = ServerUpdateRelease.Parse(json);
+        return release.Version is not null ? release : throw new InvalidDataException("The newest release has no version number.");
     }
 
     /// <summary>

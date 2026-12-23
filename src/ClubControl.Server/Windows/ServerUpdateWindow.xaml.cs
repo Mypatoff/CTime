@@ -55,10 +55,17 @@ public partial class ServerUpdateWindow : Window
             return;
         }
 
-        var shortSha = _release.CommitSha.Length >= 7 ? "+" + _release.CommitSha[..7] : "";
-        LatestText.Text = Strings.Format("UpdateServerLatest", shortSha, _release.PublishedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
+        LatestText.Text = Strings.Format("UpdateServerLatest", _release.Version?.ToString() ?? "?", _release.PublishedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm"));
 
-        var isNewer = ServerUpdateRelease.IsNewer(ServerUpdater.InstalledVersion, _release.CommitSha);
+        if (!ServerUpdateRelease.CanInstall(ServerUpdater.InstalledVersion, _release))
+        {
+            // A build that is not released yet: say so, and do not offer to go back to the older release.
+            StatusText.Text = Strings.Get("UpdateServerUnreleased");
+            UpdateButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var isNewer = ServerUpdateRelease.IsNewer(ServerUpdater.InstalledVersion, _release.Version);
         StatusText.Text = Strings.Get(isNewer ? "UpdateServerNewer" : "UpdateServerUpToDate");
         UpdateButton.Content = Strings.Get(isNewer ? "UpdateServerButton" : "UpdateServerButtonAnyway");
 
