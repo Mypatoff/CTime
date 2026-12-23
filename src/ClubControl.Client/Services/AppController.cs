@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -84,6 +85,10 @@ public class AppController
     // to pay) or while in a session. See Setting.AutoShutdownAfterMinutes on the server.
     private readonly DispatcherTimer _autoShutdownTimer;
 
+    // A lost connection also locks a PC in repair, and staff may have an installation running there: it must not switch itself off then.
+    private static readonly TimeSpan NoShutdownAfterRepair = TimeSpan.FromMinutes(15);
+    private readonly Stopwatch _sinceRepair = new();
+
     public AppController()
     {
         Strings.Apply(_settings.LockScreenLanguage);
@@ -137,6 +142,9 @@ public class AppController
         switch (command.Type)
         {
             case CommandType.Lock:
+                // The session was ended while this PC had no connection, so it never heard "EndSession": do now what belongs to that.
+                if ((InSession || _state == PcState.LimitReached) && command.Lock?.LimitReached != true)
+                    EndSession();
                 EnterLocked(command.Lock);
                 break;
             case CommandType.Unlock:
@@ -186,6 +194,9 @@ public class AppController
 
     private void EnterLocked(LockInfo? info)
     {
+        if (InRepair)
+            _sinceRepair.Restart();
+
         // The next player starts with the club's mouse settings. Not at the cost limit: the same player may go on after paying.
         if (_gameScreen.IsUsed && info?.LimitReached != true && _state != PcState.Locked)
             MouseSettings.ResetToSaved();
@@ -251,15 +262,11 @@ public class AppController
         _sessionMinPaymentUzs = info.MinPaymentUzs;
         _sessionStopwatch.Restart();
 
-        if (isNewSession)
+        if (!sameSession)
         {
             _warnedMinutes1 = false;
             _warnedMinutes2 = false;
             _warnedCost = false;
-        }
-
-        if (!sameSession)
-        {
             _repairDuringSession = false;
             CloseUnlockPrompt();
             CloseRepairWindows();
@@ -299,6 +306,7 @@ public class AppController
         if (InSession)
             RenderTimer();
 
+        FitLockWindowsToScreens();
         UpdateGameWork();
         _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null && !ClientUpdater.IsRunning && !Games.IsBusy,
             pauseBlocking: Games.IsInstalling);
@@ -731,8 +739,11 @@ public class AppController
     {
         _autoShutdownTimer.Stop();
 
-        if (ClientUpdater.IsRunning || Games.IsNeeded)
-            UpdateAutoShutdownTimer(); // not in the middle of an update or while games are being sent: the time starts again
+        // Not in the middle of an update, while games are being sent, while a player waits for the desktop to close, or just after a
+        // repair: the time starts again.
+        if (ClientUpdater.IsRunning || Games.IsNeeded || _waitingPlayer is not null || _gameScreen.IsReturning
+            || (_sinceRepair.IsRunning && _sinceRepair.Elapsed < NoShutdownAfterRepair))
+            UpdateAutoShutdownTimer();
         else if (_state == PcState.Locked)
             PowerControl.Shutdown();
     }
@@ -757,9 +768,33 @@ public class AppController
     private void HideLockWindows()
     {
         foreach (var window in _lockWindows)
-            window.Close();
+            window.CloseForReal();
 
         _lockWindows.Clear();
+    }
+
+    /// <summary>
+    /// A game that ran in another resolution is closed when its session ends, and Windows changes the resolution back a moment
+    /// after the PC was locked: then the lock screen would cover only a part of the monitor. Also for a monitor that is plugged in now.
+    /// </summary>
+    private void FitLockWindowsToScreens()
+    {
+        var screens = System.Windows.Forms.Screen.AllScreens.Select(screen => screen.Bounds).ToHashSet();
+        if (!IsLocked || screens.Count == 0 || screens.SetEquals(_lockWindows.Select(window => window.Bounds)))
+            return;
+
+        // The new ones first, so that nothing is uncovered in between.
+        var old = _lockWindows.ToList();
+        _lockWindows.Clear();
+        ShowLockWindows();
+        foreach (var window in old)
+            window.CloseForReal();
+
+        if (_unlockWindow is null)
+            return;
+        foreach (var window in _lockWindows)
+            window.PauseTopmost = true;
+        _unlockWindow.Activate();
     }
 
     private void RefreshLockWindows()

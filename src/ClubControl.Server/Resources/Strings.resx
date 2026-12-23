@@ -1174,7 +1174,7 @@ Mark it as paid?</value>
     <value>Not enough free space on drive C: {0}</value>
   </data>
   <data name="GameProblemCannotWrite" xml:space="preserve">
-    <value>A file could not be replaced. Is the game still running there? {0}</value>
+    <value>A file could not be replaced. Is the game still running there, or did the antivirus remove the file? {0}</value>
   </data>
   <data name="GameProblemFilesChanged" xml:space="preserve">
     <value>The game was changed while it was being sent. Send it again. {0}</value>

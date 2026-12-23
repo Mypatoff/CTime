@@ -13,7 +13,15 @@ public static class Strings
 {
     private static readonly ResourceManager Manager = new(typeof(Strings).FullName!, typeof(Strings).Assembly);
 
-    /// <summary>Sets the thread's UI culture so every <see cref="Get"/> call returns the right language.</summary>
+    private static CultureInfo? _culture;
+
+    /// <summary>
+    /// The language of the panel. Kept here and not only in the thread's own culture: .NET puts that one back to the language of
+    /// Windows as soon as an async method (like the one that starts the panel) has ended.
+    /// </summary>
+    public static CultureInfo Culture => _culture ?? CultureInfo.CurrentUICulture;
+
+    /// <summary>From now on every <see cref="Get"/> call returns this language.</summary>
     public static void Apply(AdminPanelLanguage language)
     {
         var cultureName = language switch
@@ -23,11 +31,12 @@ public static class Strings
         };
 
         var culture = new CultureInfo(cultureName);
+        _culture = culture;
         CultureInfo.CurrentUICulture = culture;
         Thread.CurrentThread.CurrentUICulture = culture;
     }
 
-    public static string Get(string key) => Manager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+    public static string Get(string key) => Manager.GetString(key, Culture) ?? key;
 
     public static string Format(string key, params object[] args) =>
         string.Format(Get(key), args);

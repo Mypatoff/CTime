@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -20,8 +21,8 @@ public partial class LockWindow : Window
     private static readonly Color FreeLight = Color.FromRgb(0x4F, 0x8D, 0xFF), FreeShade = Color.FromRgb(0x1F, 0x35, 0x68);
     private static readonly Color LimitLight = Color.FromRgb(0xFF, 0xA6, 0x2B), LimitShade = Color.FromRgb(0x5B, 0x3A, 0x12);
 
-    private readonly System.Drawing.Rectangle _bounds;
     private readonly DispatcherTimer _topmostTimer;
+    private bool _mayClose;
     private string _shownShape = "";
 
     public LockWindow(System.Drawing.Rectangle bounds)
@@ -29,7 +30,7 @@ public partial class LockWindow : Window
         InitializeComponent();
 
         // Roughly the right place already; OnSourceInitialized sets the exact one in real pixels.
-        _bounds = bounds;
+        Bounds = bounds;
         Left = bounds.Left;
         Top = bounds.Top;
         Width = bounds.Width;
@@ -45,6 +46,7 @@ public partial class LockWindow : Window
         _topmostTimer.Tick += (_, _) =>
         {
             ShowClock();
+            WindowPlacement.Cover(this, Bounds); // Windows may have moved it when the resolution changed
             ReassertTopmost();
         };
         Loaded += (_, _) => _topmostTimer.Start();
@@ -52,10 +54,27 @@ public partial class LockWindow : Window
         ShowClock();
     }
 
+    /// <summary>The monitor it covers, in real pixels.</summary>
+    public System.Drawing.Rectangle Bounds { get; }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        WindowPlacement.Cover(this, _bounds);
+        WindowPlacement.RemoveWindowMenu(this);
+        WindowPlacement.Cover(this, Bounds);
+    }
+
+    /// <summary>The only way to close it. Whatever else asks for it (a key, another program) comes from the player.</summary>
+    public void CloseForReal()
+    {
+        _mayClose = true;
+        Close();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        e.Cancel = !_mayClose;
+        base.OnClosing(e);
     }
 
     /// <summary>True while the unlock prompt is open: re-asserting would put this window above it and steal its focus.</summary>

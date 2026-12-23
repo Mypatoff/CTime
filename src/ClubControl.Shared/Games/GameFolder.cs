@@ -70,6 +70,19 @@ public static class GameFolder
     private static bool IsLink(string path) =>
         new FileInfo(path).Attributes is var found && found != (FileAttributes)(-1) && found.HasFlag(FileAttributes.ReparsePoint);
 
+    /// <summary>
+    /// Throws when something in this game is only a link to another place. It would be left out of the copy, and the game would
+    /// arrive without it and not start - and nobody would know why.
+    /// </summary>
+    public static void RefuseLinksIn(DirectoryInfo game)
+    {
+        foreach (var folder in game.EnumerateDirectories("*", AllBelow).Prepend(game))
+        {
+            if (folder.EnumerateFileSystemInfos("*", LinksToo).FirstOrDefault(entry => entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) is { } link)
+                RefuseLink(link.FullName);
+        }
+    }
+
     /// <summary>The games on this PC with their size, by name. <paramref name="shortcutsOf"/> gives the desktop shortcuts of a game.</summary>
     public static List<GameInfo> List(string root, Func<string, List<string>> shortcutsOf)
     {
@@ -97,6 +110,7 @@ public static class GameFolder
 
     // Links to other folders are left out: they could lead anywhere, or in a circle. Hidden files belong to the game.
     internal static readonly EnumerationOptions TopLevel = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+    private static readonly EnumerationOptions LinksToo = new() { AttributesToSkip = 0, IgnoreInaccessible = true };
     internal static readonly EnumerationOptions AllBelow = new()
     {
         AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true, RecurseSubdirectories = true,

@@ -85,8 +85,7 @@ public sealed class GameReceiver
         CheckSpace(needed);
         await CopyAllAsync(first, needed, stop);
 
-        // From here on it only takes a moment and is not interrupted: a game that is half old and half new does not work.
-        await Task.Run(() => MoveIntoPlace(manifest, needed), CancellationToken.None);
+        await Task.Run(() => MoveIntoPlace(manifest, needed, stop), CancellationToken.None);
         return manifest;
     }
 
@@ -168,8 +167,7 @@ public sealed class GameReceiver
             GameFolder.RefuseLinks(_root, path);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var here = LengthOf(path);
-            await using (var target = new FileStream(path, here > file.Size ? FileMode.Create : FileMode.OpenOrCreate, FileAccess.ReadWrite,
-                             FileShare.None, 1, FileOptions.Asynchronous))
+            await using (var target = await OpenIncomingAsync(path, here > file.Size ? FileMode.Create : FileMode.OpenOrCreate, stop))
             {
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
@@ -218,17 +216,43 @@ public sealed class GameReceiver
         }
     }
 
-    private void MoveIntoPlace(GameManifest manifest, List<GameFile> needed)
+    /// <summary>Like <see cref="WithFile"/>: after a lost connection the virus scanner may still be looking at the unfinished file.</summary>
+    private static async Task<FileStream> OpenIncomingAsync(string path, FileMode mode, CancellationToken stop)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(path, mode, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.Asynchronous);
+            }
+            catch (Exception ex) when (attempt < 5 && ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(500, stop);
+            }
+        }
+    }
+
+    private void MoveIntoPlace(GameManifest manifest, List<GameFile> needed, CancellationToken stop)
     {
         // Small files may still be on their way to the disk. After a power cut they would have the right size and date but
         // nothing in them, and would never be copied again.
         if (needed.Count > 0)
             _flushDisk?.Invoke();
 
-        // First all of them are tried: one that is in use (the last player left the game open) must not leave the game half new.
+        // First all of them are tried: one that is in use (the last player left the game open), or that the virus scanner has taken
+        // away since it was copied, must not leave the game half new.
         foreach (var file in needed)
-            WithFile(file.Path, () => MakeReplaceable(GameFolder.PathIn(_gameFolder, file.Path)));
+        {
+            stop.ThrowIfCancellationRequested();
+            WithFile(file.Path, () =>
+            {
+                MakeReplaceable(GameFolder.PathIn(_gameFolder, file.Path));
+                CheckIncoming(file);
+            });
+        }
 
+        // From here on it only takes a moment and is not interrupted: a game that is half old and half new does not work.
+        stop.ThrowIfCancellationRequested();
         foreach (var file in needed)
         {
             WithFile(file.Path, () =>
@@ -270,6 +294,15 @@ public sealed class GameReceiver
 
         File.SetAttributes(path, FileAttributes.Normal); // Windows refuses to replace a read-only file
         using var _ = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None); // a running program can be read, but not written
+    }
+
+    private void CheckIncoming(GameFile file)
+    {
+        var path = GameFolder.PathIn(_incoming, file.Path);
+        GameFolder.RefuseLinks(_root, path);
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length != file.Size)
+            throw new IOException($"{file.Path} has {stream.Length} bytes, not {file.Size}.");
     }
 
     /// <summary>Tries for about two seconds: a virus scanner that looks at a file for a moment is no reason to give up.</summary>

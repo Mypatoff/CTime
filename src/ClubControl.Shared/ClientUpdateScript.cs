@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 
 namespace ClubControl.Shared;
 
@@ -44,6 +45,17 @@ public static class ClientUpdateScript
 
         throw new InvalidDataException($"Update zip does not contain {exeName}.");
     }
+
+    /// <summary>
+    /// How to start the script. "-NoProfile": it runs with admin rights, and the profile is a file of the player.
+    /// </summary>
+    public static string PowerShellArguments(string scriptPath) => $"-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"";
+
+    /// <summary>
+    /// Saves the script with the mark that says "this is UTF-8" (BOM). Without it Windows PowerShell reads the file in the old code
+    /// page, and with a Windows account like "Владимир" in the paths the script would not even start - after the program has closed itself.
+    /// </summary>
+    public static void Save(string scriptPath, string script) => File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
     /// <summary>
     /// Waits for the old client to exit (so its exe/dll files are no longer locked), backs up the
@@ -108,6 +120,8 @@ public static class ClientUpdateScript
         {
             $"function Restore-OldBuild {{",
             $"    Get-Process -Name {Q(processName)} -ErrorAction SilentlyContinue | Stop-Process -Force",
+            // The mutex was given back for the new build; without it the scheduled task could start that build again meanwhile.
+            $"    {(withGuard ? "Take-Guard" : "")}",
             $"    {(companionProcess is null ? "" : EndCompanion(companionProcess))}",
             "    Start-Sleep -Seconds 2",
         });
@@ -167,16 +181,20 @@ public static class ClientUpdateScript
     private static IEnumerable<string> GuardSteps(string mutexName, string processName) => new[]
     {
         "$guard = $null",
-        "try {",
-        $"    $guard = New-Object System.Threading.Mutex($false, {Q(mutexName)})",
+        "function Take-Guard {",
+        "    if ($script:guard) { return }", // still ours; taken twice it would also have to be given back twice
+        "    try {",
+        $"        $script:guard = New-Object System.Threading.Mutex($false, {Q(mutexName)})",
         // An abandoned mutex (its owner was killed) is still ours once WaitOne throws.
-        "    try { $held = $guard.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }",
-        "    if (-not $held) {",
-        $"        Get-Process -Name {Q(processName)} -ErrorAction SilentlyContinue | Stop-Process -Force",
-        "        try { $held = $guard.WaitOne(10000) } catch [System.Threading.AbandonedMutexException] { $held = $true }",
-        "    }",
-        "} catch { }",
+        "        try { $held = $script:guard.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }",
+        "        if (-not $held) {",
+        $"            Get-Process -Name {Q(processName)} -ErrorAction SilentlyContinue | Stop-Process -Force",
+        "            try { $held = $script:guard.WaitOne(10000) } catch [System.Threading.AbandonedMutexException] { $held = $true }",
+        "        }",
+        "    } catch { }",
+        "}",
         "function Release-Guard { if ($guard) { try { $guard.ReleaseMutex() } catch { }; $guard.Dispose(); $script:guard = $null } }",
+        "Take-Guard",
     };
 
     /// <summary>

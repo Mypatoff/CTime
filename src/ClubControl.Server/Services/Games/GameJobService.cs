@@ -25,6 +25,12 @@ public sealed class GameJobService
     /// <summary>Pause between two rounds of questions. Shorter only in tests.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// A PC that said "not now" is left alone for this long. The panel sees it as locked, but staff may have opened the password
+    /// window there, or it is updating itself. Without the pause it would be the first choice again every time, and all others would wait.
+    /// </summary>
+    public TimeSpan NotNowPause { get; init; } = TimeSpan.FromSeconds(15);
+
     /// <summary>A job for the helpers has only this one item.</summary>
     public const string HelpersItem = "helpers";
 
@@ -34,6 +40,7 @@ public sealed class GameJobService
     private static readonly TimeSpan AskWaitingPcs = TimeSpan.FromSeconds(15); // so that they do not switch themselves off
     private static readonly TimeSpan AvoidPair = TimeSpan.FromMinutes(1);
     private const int MaxAttempts = 5;
+    private const int MaxChanges = 3;                                          // then somebody is using the game on the first PC
     private const int HelpersAtOnce = 4;                                       // they all download from this server
 
     private sealed class Item
@@ -48,6 +55,8 @@ public sealed class GameJobService
         public GameWorkProblem Problem { get; set; }
         public string Detail { get; set; } = "";
         public string Sha256 { get; set; } = "";
+        public int Changes { get; set; }
+        public bool FailureLogged { get; set; }
         public HashSet<int> Owners { get; set; } = new();
         public List<GameHelperFile> Helpers { get; set; } = new();
         public bool IsOut => State is GameItemState.LeftOut or GameItemState.Failed;
@@ -83,6 +92,7 @@ public sealed class GameJobService
         public Dictionary<Item, Part> Parts { get; } = new(); // empty for the PC the games come from
         public Work? Work { get; set; }
         public DateTime LastAskedUtc { get; set; }
+        public DateTime NotNowUntilUtc { get; set; }
         public bool NeedsRestart { get; set; }
         public List<string> InstalledHelpers { get; } = new();
         public bool ResultLogged { get; set; }
@@ -206,7 +216,8 @@ public sealed class GameJobService
 
         var stopped = job.Stop.IsCancellationRequested;
         await Task.WhenAll(job.Members.Where(m => m.Work is not null).Select(m => EndWorkAsync(job, m)));
-        await LogAsync(stopped ? "Stopped by the admin" : "Finished on all PCs", null);
+        await LogFailedItemsAsync(job);
+        await LogAsync(stopped ? "Stopped by the admin" : job.Items.All(i => i.State == GameItemState.Failed) ? "Ended, nothing could be done" : "Finished on all PCs", null);
         lock (_lock) // last of all: whoever sees that the job has ended can be sure that nothing of it still runs
         {
             View = MakeView(job, isRunning: false, DateTime.UtcNow) with { WasStopped = stopped };
@@ -246,6 +257,7 @@ public sealed class GameJobService
             await InstallNextAsync(job, now);
         }
 
+        await LogFailedItemsAsync(job);
         foreach (var member in job.Members.Where(m => !m.ResultLogged && m.Parts.Count > 0 && IsFinished(m)).ToList())
         {
             member.ResultLogged = true;
@@ -270,7 +282,8 @@ public sealed class GameJobService
 
     /// <summary>Connected, locked, and nobody is on the way to play on it: it may work.</summary>
     private bool IsFree(Member member) =>
-        member.Facts is { IsOnline: true, State: PcState.Locked, TokenHash: not null } facts && _link.IsConnected(facts.MachineGuid);
+        member.Facts is { IsOnline: true, State: PcState.Locked, TokenHash: not null } facts && _link.IsConnected(facts.MachineGuid)
+        && member.NotNowUntilUtc <= DateTime.UtcNow;
 
     /// <summary>
     /// A PC that is asked does not switch itself off. So not those that can do nothing now: when only PCs that are off still need
@@ -442,7 +455,13 @@ public sealed class GameJobService
                 // Somebody changed the game since its list was made. On the first PC that means: make the list again.
                 work.Item.Owners.Remove(work.From!.Value);
                 if (work.From == job.Source!.PcId && work.Item.State == GameItemState.Ready)
-                    work.Item.State = GameItemState.ToPrepare;
+                {
+                    // Not for ever: a game that is open there changes its files all the time, and every new list is a new virus scan.
+                    if (++work.Item.Changes < MaxChanges)
+                        work.Item.State = GameItemState.ToPrepare;
+                    else
+                        (work.Item.State, work.Item.Problem, work.Item.Detail) = (GameItemState.Failed, status.Problem, status.Detail);
+                }
                 CountAttempt(member, work, status.Problem, status.Detail);
                 break;
             default:
@@ -470,6 +489,14 @@ public sealed class GameJobService
     private async Task PrepareNextAsync(Job job, DateTime now)
     {
         var source = job.Source!;
+
+        // The first PC has lost its list (its client was restarted). The others that have the game send it meanwhile; only when none
+        // of them can, the first PC reads the whole game again.
+        foreach (var game in job.Items.Where(i => i.State == GameItemState.Ready && !i.Owners.Contains(source.PcId)
+                     && job.Members.Any(m => m.Parts.TryGetValue(i, out var part) && part.IsOpen)
+                     && !job.Members.Any(m => i.Owners.Contains(m.PcId) && IsFree(m))))
+            game.State = GameItemState.ToPrepare;
+
         if (source.Work is not null || !IsFree(source) || job.Items.FirstOrDefault(i => i.State == GameItemState.ToPrepare) is not { } item)
             return;
 
@@ -509,10 +536,7 @@ public sealed class GameJobService
             case GameWorkAnswer.Accepted:
                 break;
             case GameWorkAnswer.NotReady:
-                // Its client was restarted, so it does not have the list any more. Only the first PC can make it again.
-                item.Owners.Remove(from.PcId);
-                if (from == job.Source && item.State == GameItemState.Ready)
-                    item.State = GameItemState.ToPrepare;
+                item.Owners.Remove(from.PcId); // its client was restarted, so it does not have the list any more
                 return;
             case GameWorkAnswer.CannotSend:
                 job.Avoid[(from.PcId, to.PcId)] = now + AvoidPair;
@@ -579,17 +603,31 @@ public sealed class GameJobService
             var answer = await _link.AskAsync<GameWorkAnswer>(member.Facts!.MachineGuid, AnswerTimeout, method, json, signature);
             if (answer == GameWorkAnswer.Refused)
                 ServerLog.Info("GameJobService", $"PC #{member.Facts.Number} refused {method}: its token does not fit.");
+            if (answer is GameWorkAnswer.Refused or GameWorkAnswer.NotNow)
+                member.NotNowUntilUtc = DateTime.UtcNow + NotNowPause;
             return answer;
         }
         catch (Exception ex)
         {
             if (PcLink.IsOldClient(ex))
                 FailAll(job, member, GameWorkProblem.OldClient);
+            member.NotNowUntilUtc = DateTime.UtcNow + NotNowPause;
             return GameWorkAnswer.NotNow;
         }
     }
 
     // ---- telling the admin ----
+
+    /// <summary>What could not be sent to anybody. The window may be closed by now, so it has to be in the event log.</summary>
+    private async Task LogFailedItemsAsync(Job job)
+    {
+        foreach (var item in job.Items.Where(i => i.State == GameItemState.Failed && !i.FailureLogged).ToList())
+        {
+            item.FailureLogged = true;
+            await LogAsync($"{(job.Kind == GameJobKind.SendGames ? $"{item.Name} cannot be sent" : "Visual C++ and DirectX cannot be installed")}: {item.Problem} {item.Detail}".TrimEnd(),
+                job.Source?.PcId, EventType.Warning);
+        }
+    }
 
     private async Task LogResultAsync(Job job, Member member)
     {
@@ -600,7 +638,7 @@ public sealed class GameJobService
 
         if (done.Count > 0)
             await LogAsync($"{(job.Kind == GameJobKind.SendGames ? "Got" : "Installed")} {string.Join(", ", done)}{(member.NeedsRestart ? " (restart the PC once)" : "")}", member.PcId);
-        else if (job.Kind == GameJobKind.InstallHelpers && failed.Count == 0)
+        else if (job.Kind == GameJobKind.InstallHelpers && member.Parts.Values.Any(p => p.Done))
             await LogAsync("Visual C++ and DirectX were already installed", member.PcId);
 
         foreach (var (item, part) in failed)
@@ -638,6 +676,7 @@ public sealed class GameJobService
     {
         var parts = member.Parts.Where(p => !p.Key.IsOut).ToList();
         var failed = parts.FirstOrDefault(p => p.Value.Problem != GameWorkProblem.None);
+        var nothingToSend = parts.Count == 0 && member != job.Source && job.Items.Any(i => i.State == GameItemState.Failed);
         var work = member.Work;
 
         var state = work?.Kind switch
@@ -647,7 +686,7 @@ public sealed class GameJobService
             GameWorkKind.InstallHelpers => GameRowState.Installing,
             _ => member == job.Source ? IdleState(member, GameRowState.Source)
                 : parts.Any(p => p.Value.IsOpen) ? IdleState(member, GameRowState.Waiting)
-                : failed.Value is not null ? GameRowState.Failed
+                : failed.Value is not null || nothingToSend ? GameRowState.Failed
                 : GameRowState.Done,
         };
 

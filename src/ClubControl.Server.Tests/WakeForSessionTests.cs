@@ -15,6 +15,15 @@ public class WakeForSessionTests
     }
 
     [Fact]
+    public void An_address_that_cannot_be_woken_is_left_out_instead_of_stopping_the_others()
+    {
+        var pc = OfflinePc();
+        pc.MacAddress = "00-00-00-00-00-00-00-E0"; // a virtual network adapter
+
+        Assert.False(PowerService.NeedsWakeUp(pc));
+    }
+
+    [Fact]
     public void A_PC_that_is_already_connected_is_not_woken()
     {
         var pc = OfflinePc();

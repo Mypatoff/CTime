@@ -25,6 +25,7 @@ public partial class SettingsWindow : Window
 
     private Setting _setting = null!;
     private ObservableCollection<Tariff> _tariffs = null!;
+    private int _nextTariffId;
     private List<Pc> _pcs = null!;
     private Dictionary<int, int?> _openedWithNumbers = null!;
     private AdminPanelLanguage _openedWithLanguage;
@@ -142,6 +143,7 @@ public partial class SettingsWindow : Window
     {
         _setting = await SettingsHelper.GetOrCreateAsync(_db);
         _tariffs = new ObservableCollection<Tariff>(await TariffsHelper.GetAllAsync(_db));
+        _nextTariffId = _tariffs.Select(t => t.Id).DefaultIfEmpty().Max() + 1;
         _pcs = await LoadPcsAsync();
         _openedWithNumbers = _pcs.ToDictionary(p => p.Id, p => p.Number);
         _openedWithLanguage = _setting.AdminPanelLanguage;
@@ -195,7 +197,8 @@ public partial class SettingsWindow : Window
 
     private void OnAddTariff(object sender, RoutedEventArgs e)
     {
-        var tariff = new Tariff { Name = Strings.Get("NewTariffDefaultName"), Kind = ResourceKind.Computer };
+        // It gets its number now and not when it is saved, so that a PC can already be given this tariff.
+        var tariff = new Tariff { Id = _nextTariffId++, Name = Strings.Get("NewTariffDefaultName"), Kind = ResourceKind.Computer };
         _db.Tariffs.Add(tariff);
         _tariffs.Add(tariff);
     }

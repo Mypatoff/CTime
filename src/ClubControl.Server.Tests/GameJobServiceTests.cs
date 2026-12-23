@@ -32,7 +32,9 @@ public sealed class GameJobServiceTests : IDisposable
             .BuildServiceProvider();
         using var scope = _services.CreateScope();
         scope.ServiceProvider.GetRequiredService<ClubDbContext>().Database.EnsureCreated();
-        _jobs = new GameJobService(_services.GetRequiredService<IServiceScopeFactory>(), _link, _helperFiles) { Interval = TimeSpan.FromMilliseconds(20) };
+        _jobs = new GameJobService(_services.GetRequiredService<IServiceScopeFactory>(), _link, _helperFiles) {
+            Interval = TimeSpan.FromMilliseconds(20), NotNowPause = TimeSpan.FromMilliseconds(400),
+        };
     }
 
     public void Dispose()
@@ -275,6 +277,83 @@ public sealed class GameJobServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_PC_that_says_not_now_does_not_keep_the_others_waiting()
+    {
+        AddPcs(4);
+        _pcs[1].Worker.SetAllowed(false); // the panel sees it as locked, but its password window is open
+        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2, 3, 4]);
+
+        await WaitAsync(_ => Has(3, "Dota") && Has(4, "Dota"));
+        Assert.False(Has(2, "Dota"));
+
+        _pcs[1].Worker.SetAllowed(true);
+        Assert.Equal(GameRowState.Done, Row(await FinishAsync(), 2).State);
+        Assert.True(Has(2, "Dota"));
+    }
+
+    [Fact]
+    public async Task When_the_first_PC_has_restarted_the_others_go_on_sending()
+    {
+        AddPcs(3);
+        await ChangeAsync(3, PcState.PostpaySession);
+        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2, 3]);
+        await WaitAsync(v => Row(v, 2).State == GameRowState.Done);
+
+        var scans = _pcs[0].Scans;
+        await ChangeAsync(1, PcState.PostpaySession);
+        _pcs[0].RestartClient();
+        _pcs[0].Worker.SetAllowed(false);
+        await ChangeAsync(3, PcState.Locked);
+
+        await FinishAsync();
+        Assert.True(Has(3, "Dota"));
+        Assert.Equal(scans, _pcs[0].Scans);
+    }
+
+    [Fact]
+    public async Task When_nobody_else_has_the_game_a_restarted_first_PC_reads_it_again()
+    {
+        AddPcs(2);
+        await ChangeAsync(2, PcState.PostpaySession);
+        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2]);
+        await WaitAsync(v => v.Items[0].State == GameItemState.Ready);
+        _pcs[0].RestartClient();
+        await ChangeAsync(2, PcState.Locked);
+
+        await FinishAsync();
+        Assert.True(Has(2, "Dota"));
+        Assert.Equal(2, _pcs[0].Scans);
+    }
+
+    [Fact]
+    public async Task A_game_that_is_changed_all_the_time_is_given_up_with_the_reason()
+    {
+        AddPcs(4);
+        var game = MakeGame("Dota", 100_000);
+        // Every time a copy is about to begin, the game has changed again on the first PC.
+        foreach (var pc in _pcs.Skip(1))
+            pc.BeforeCopy = () => _pcs[0].Write("Dota", "data/big.pak", System.Security.Cryptography.RandomNumberGenerator.GetBytes(90_000 + Random.Shared.Next(9_000)));
+        _jobs.StartSending(1, [game], [2, 3, 4]);
+
+        var view = await FinishAsync();
+        Assert.Equal((GameItemState.Failed, GameWorkProblem.FilesChanged), (view.Items[0].State, view.Items[0].Problem));
+        Assert.Equal(3, _pcs[0].Scans);
+        Assert.All(new[] { 2, 3, 4 }, id => Assert.Equal(GameRowState.Failed, Row(view, id).State));
+    }
+
+    [Fact]
+    public async Task A_game_that_cannot_be_read_is_not_reported_as_finished()
+    {
+        AddPcs(2);
+        _jobs.StartSending(1, [new GameInfo("Not there", 1, 1, [])], [2]);
+
+        Assert.Equal(GameRowState.Failed, Row(await FinishAsync(), 2).State);
+        var log = await LogAsync();
+        Assert.Contains(log, line => line.StartsWith("1 Warning: Not there cannot be sent: CannotRead"));
+        Assert.DoesNotContain(log, line => line.Contains("Finished"));
+    }
+
+    [Fact]
     public async Task Stop_ends_everything_and_a_new_job_can_start()
     {
         AddPcs(3);
@@ -354,6 +433,8 @@ public sealed class GameJobServiceTests : IDisposable
 
         var view = await FinishAsync();
         Assert.Equal((GameItemState.Failed, GameWorkProblem.CannotDownload, "no internet"), (view.Items[0].State, view.Items[0].Problem, view.Items[0].Detail));
+        Assert.Equal(GameRowState.Failed, Row(view, 1).State);
+        Assert.Equal([" Warning: Visual C++ and DirectX cannot be installed: CannotDownload no internet", " Games: Ended, nothing could be done"], (await LogAsync())[^2..]);
     }
 
     private sealed class FakeHelperFiles : IGameHelperFiles

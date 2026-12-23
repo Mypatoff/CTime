@@ -214,13 +214,10 @@ public class SessionService
     /// </summary>
     public async Task<bool> MarkManualUnlockAsync(Guid machineGuid)
     {
-        var pc = await GetPcAsync(machineGuid);
-        if (pc.State is not (PcState.Locked or PcState.Free))
-            return false;
-
-        pc.State = PcState.ManualUnlocked;
-        await _db.SaveChangesAsync();
-        return true;
+        // One database statement, like below: a session the admin starts at the same moment must win.
+        return await _db.Pcs
+            .Where(p => p.MachineGuid == machineGuid && (p.State == PcState.Locked || p.State == PcState.Free))
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PcState.ManualUnlocked)) > 0;
     }
 
     /// <summary>
@@ -444,13 +441,42 @@ public class SessionService
             try
             {
                 if (BillingCalculator.IsPrepayExpired(session.PlannedEndUtc!.Value, now) && await StillActiveOnSamePcAsync(session))
+                {
+                    await KeepUnpaidItemsAsync(session);
                     await CloseSessionAsync(session, session.PlannedEndUtc.Value, "Prepay session time ran out");
+                }
             }
             catch (Exception ex)
             {
                 ServerLog.Error($"EndExpiredPrepaySessions (session {session.Id})", ex);
             }
         }
+    }
+
+    /// <summary>
+    /// A session that runs out by itself has no Stop window, so nobody has collected the money for what the player bought on top of
+    /// the time. Bar items leave the bill and are ordinary debts from now on: the Unpaid list has them, and they can be paid or
+    /// cancelled there. Items typed in by hand are in no list, so the log says what is still to be collected.
+    /// Does not save; <see cref="CloseSessionAsync"/> saves it together with the end of the session.
+    /// </summary>
+    private async Task KeepUnpaidItemsAsync(Session session)
+    {
+        var items = await _db.SessionExtras.Where(x => x.SessionId == session.Id).ToListAsync();
+        if (items.Count == 0)
+            return;
+
+        foreach (var sale in await _db.BarSales.Where(s => s.SessionId == session.Id && s.SessionExtraId != null).ToListAsync())
+        {
+            var item = items.First(x => x.Id == sale.SessionExtraId);
+            sale.SessionExtraId = null;
+            sale.SessionExtra = null;
+            _db.SessionExtras.Remove(item);
+            items.Remove(item);
+        }
+
+        if (items.Count > 0)
+            LogEvent(EventType.Warning, session.PcId, session.Id,
+                $"Time ran out, items still to be paid: {items.Sum(x => x.AmountUzs)} UZS ({string.Join(", ", items.Select(x => x.Description))})");
     }
 
     /// <summary>
@@ -687,7 +713,8 @@ public class SessionService
     /// <summary>Pushes the current General settings to every online, configured PC (SPEC section 8).</summary>
     public async Task BroadcastSettingsAsync()
     {
-        var onlinePcs = await _db.Pcs.Where(p => p.IsOnline && p.Number != null).ToListAsync();
+        // Not tracked: Settings has all PCs loaded since it was opened, and one that came online since then would be left out.
+        var onlinePcs = await _db.Pcs.AsNoTracking().Where(p => p.IsOnline && p.Number != null).ToListAsync();
         foreach (var pc in onlinePcs)
             await SendCommandAsync(pc, await BuildApplySettingsCommandAsync(pc));
     }
