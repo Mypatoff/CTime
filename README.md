@@ -77,7 +77,7 @@ Workers can use the admin panel without the admin password. In **Settings > Staf
 - Staff log in with the staff login and password. They can start, stop and move sessions, add items, sell at the bar
   (and cancel a sale), turn PCs on, restart and shut them down, and open and close the shift. Reports show them only the
   current shift, to hand over its cash.
-- Only the admin can open Settings, use Update server and Update client, change bar products and prices (the Bar's
+- Only the admin can open Settings, use Update server and Update client, send games and install Visual C++ / DirectX, change bar products and prices (the Bar's
   Products tab), see reports for days, weeks, months and older shifts, and exit the server from the tray.
 
 The **Log out** button (right end of the toolbar, it shows who is logged in) hides the panel and asks for the next login.
@@ -159,6 +159,45 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] Log the Windows account off and on: the game screen and the lock screen come back.
 - [ ] Tick off: the normal desktop is back after a restart. Uninstall during a repair: also after a restart.
 
+## Send games to other PCs
+
+Install or copy a game on one PC, and CTime copies it to all the others, with its desktop icon. Made for games that work from their
+folder (CS 1.6, GTA, NFS and so on). Steam games are better updated by Steam itself.
+
+1. On one PC put every game in its own folder in **`C:\Games`**: `C:\Games\GTA San Andreas\gta_sa.exe`. Make a shortcut on the desktop
+   that starts it. Without a shortcut the other PCs get the files but no icon.
+2. On the server right-click that PC > **Send games to other PCs** (or Settings > Maintenance). Tick the games and the PCs, click Send.
+3. A window shows how far every PC is. You can close it: a small label at the top of the main window shows the percentage, and a click on it
+   opens the window again.
+
+What it does by itself:
+- Only **locked** PCs copy. When a player comes, that PC pauses and goes on afterwards. A PC that is off gets its games when it is on again,
+  as long as the server program was not closed in between (after that, send again: what is there is not copied twice).
+- PCs that have a game help to send it, so 30 PCs do not take 30 times as long.
+- Files with the same size and date are skipped. Files that differ are replaced, also a changed settings file of the game. Nothing is
+  deleted. A PC keeps at least 5 GB free, otherwise it does not start copying.
+- Windows Defender checks each game before it is sent. If it finds something, CTime asks you; many cracked games are reported, but it can
+  also be a real virus, and it would be on every PC. If Defender is off, the window says that the game was not checked.
+- The first time a PC sends games, CTime adds one firewall rule on it: "CTime games (TCP 5052)", only for CTime's own client and only for PCs in the
+  same network. Uninstalling the client removes it.
+
+**A game does not start on the other PCs?** Then it needs something its own installer would have brought:
+- Settings > Maintenance > **Install Visual C++ and DirectX** installs the packages most games need (Visual C++ 2005 to 2022, DirectX June 2010) on the PCs
+  you tick, without windows, and only what is missing. The server downloads them once from Microsoft (about 200 MB), so it needs internet the first time.
+- Some games also keep things in the registry or in Documents (their key, their settings). CTime does not copy those; such a game has to be
+  installed on every PC.
+
+### Test list for sending games
+
+- [ ] Right-click the PC with the games: the list shows them with size and shortcut name.
+- [ ] Send a small game to one other PC: it arrives in `C:\Games`, the icon is on the desktop, the game starts. With the game screen on, the game appears there too.
+- [ ] Send it again: it is finished almost at once.
+- [ ] Start a session on a PC while it copies: "In use, continues later"; the game runs normally. Stop the session: it goes on.
+- [ ] Switch a PC off in the middle and on again: it goes on and does not start from zero.
+- [ ] The firewall rule "CTime games (TCP 5052)" is on the PC that sent the game.
+- [ ] Install Visual C++ and DirectX on one PC: Windows' app list shows them, and a second run says that nothing was missing.
+- [ ] Log in as staff: no "Send games" and no Maintenance.
+
 ## Building without the setup
 
 ```
@@ -184,14 +223,14 @@ The number is in `Directory.Build.props`. Pushing a tag like `v0.2.1` makes the 
 
 Once a server runs a build that has this button, you never need to reinstall it by hand again:
 
-1. Click **⬆ Update server** (top right). It asks GitHub for the newest build (the "latest" release that
+1. Open **Settings > Maintenance** and click **⬆ Update server**. It asks GitHub for the newest build (the "latest" release that
    every push to `main` produces) and shows the installed and the newest version.
 2. Click **Download and update** and enter the admin password. It downloads the server zip and the client
    zip, checks both against the published `SHA256SUMS.txt` (a download that does not match is thrown
    away), and **replaces the client update file** (`ClientUpdate\ClubControl.Client.zip` in the server's own
    folder, see "Updating the client later") with the new client zip. Then the server closes, swaps its own files and starts again by itself in
    about 30 seconds. Log in again.
-3. To update the gaming PCs afterwards, select them and use "Update client" as described below - the zip is
+3. To update the gaming PCs afterwards, use "Update client" as described below - the zip is
    already in place.
 
 Good to know:
@@ -220,8 +259,8 @@ After the first install, you do not need to walk to every PC again for a client-
    is not there), overwriting whatever was there. "Update server" does this for you. (A server in a
    protected folder such as Program Files cannot write there and keeps using the older place,
    `%ProgramData%\ClubControl\ClientUpdate\ClubControl.Client.zip`; if both exist the newer file is used.)
-3. In the admin panel, select the PC(s) to update (or none, to update every enabled PC) and click
-   "Update client" (or right-click > "Update client"). Each selected online PC downloads the zip
+3. In the admin panel, open **Settings > Maintenance**, click "Update client" and tick the PCs (or right-click
+   one or more PCs > "Update client"). Each of them that is online downloads the zip
    from the server, swaps its own files, and restarts itself - no manual copying, no reinstalling
    the Task Scheduler task. (Each start of the client also checks that task and, if it was made by an
    older install, adds the "re-launch every minute" repetition that brings back a client ended in
@@ -424,6 +463,10 @@ migration requires actually building the WPF project.
   deployment project of its own. If the club's network is ever not fully trusted (e.g. a shared
   building network, guest Wi-Fi on the same VLAN, anything beyond PCs you physically control),
   put the server behind a LAN-only reverse proxy/VPN or revisit this before relying on it.
+- **Sending games.** The order to copy or install is signed for each PC with its secret token, and so is the list of files with their
+  SHA-256 checksums; a file that does not match is not used. A PC only listens on port 5052 while it has a game to send, and only answers the PC the server
+  named. The files themselves are not encrypted on the LAN. Shortcuts are accepted only if they start something inside that game's folder. The Visual C++
+  and DirectX installers must match the checksums built into CTime or carry a valid Microsoft signature.
 - **Per-PC identity.** A gaming PC's `MachineGuid` alone is no longer enough to speak for it.
   The first time a PC heartbeats *after* you give it a number and tariff (Settings > Computers &
   Other), the server mints a random secret token for it, sends it once, and the client stores

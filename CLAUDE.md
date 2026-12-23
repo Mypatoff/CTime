@@ -22,6 +22,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
   account may be set, only on PCs where the admin turned it on, and it must always be possible to undo. Never the
   machine-wide (HKLM) value, never policies, never kill explorer.exe to get back: ask it to close itself (`WindowsDesktop`), and restart
   the PC only if it does not (changed by the owner on 2026-12-23; before that it was always a restart).
+  Firewall rules CTime adds: TCP 5050 and UDP 5051 on the server, and TCP 5052 on gaming PCs that send games (own program, local network only).
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - Version numbers: a release raises only the last number (0.1.0 -> 0.1.1 -> 0.1.2), also for new features. 0.2.0 was an exception (big new feature + new
@@ -411,3 +412,15 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       both back. (2) A PC that was not connected when its turn came was skipped without a word; now it shows as failed and gets a Warning line
       (`ClientUpdateTracker.Missed`). Found by reading the code after the owner said some PCs did not update; NOT confirmed as the cause (no client-log.txt seen).
       Tests: `ClientUpdateTrackerTests`; client part only compiled. PCs need one more update with the old behaviour before (1) protects them.
+- [ ] **Send games to other PCs + Install Visual C++ and DirectX** (SPEC 7e; branch `send-games`, for v0.2.1; the owner asked for it on 2026-12-23). Engine in
+      `ClubControl.Shared/Games` (plain .NET, tested with real files and sockets), Windows parts in the client's `GamePc`, the job for the whole club in the server's
+      `Services/Games/GameJobService` (memory only, all bookkeeping on one exclusive scheduler), windows `SendGamesWindow`, `GameJobWindow`, `ChoosePcsWindow`. No migration.
+      Remember when changing it: (1) `IGamePc` / `IPcLink` exist so that `TestPc` can play a whole club in one test; (2) an installer is never ended halfway; (3) the checksums of
+      the 13 Microsoft files are built in (`GameHelpers`), a changed file needs a valid Microsoft signature; (4) texts of states and problems are looked up by enum name (`GameTexts`), so
+      a new enum value needs a text in all three languages (`GameTextsTests` checks).
+      Also: "Update server" / "Update client" moved from the toolbar to Settings > Maintenance (the owner: too many buttons), and the toolbar no longer cuts off its last button when a
+      label gets longer after the window opened (`InvalidateAll`).
+      Checked on Linux: `ClubControl.Tests` 431 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) pass; a scratch end-to-end run with real SignalR and the real client connection
+      (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
+      all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
+      screen showing a new game - README "Test list for sending games".

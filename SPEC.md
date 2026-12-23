@@ -28,6 +28,7 @@ One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same 
 - **Delete (Settings > Computers):** a PC/resource that never had a session is removed. One with session history is kept so reports still show it, but renamed "*Old PC 6" (`Pc.RetiredPrefix`), without number, machine id and token, disabled and hidden from the Settings grid and the main panel; its number can be used again. Refused while a session is running on it (`PcRetirement.RemoveAsync`). No schema change.
 - Once a PC has a number and class, the server mints it a random secret token on its next heartbeat and sends it once; the client stores it and must present it on every later heartbeat, or the server ignores that heartbeat entirely (no state change, no commands). This stops a second machine from taking over a PC's identity merely by knowing or guessing its MachineGuid. Clearing a PC's number (Settings) revokes its token; reassigning a number re-provisions a fresh one. See README.md "Security notes" for the full rationale and the accepted plain-HTTP (no TLS) trade-off.
 - First run of the server (elevated) adds Windows Firewall inbound rules for TCP 5050 and UDP 5051, Private profile only. The firewall is never disabled.
+- A gaming PC that sends games to others adds one rule for TCP 5052, local network only (section 7e).
 
 ## 3. Time
 
@@ -99,7 +100,7 @@ One club, one admin laptop (server), up to ~30 gaming PCs (clients) on the same 
 - On open: login prompt. First run asks to create the admin password (stored hashed, PBKDF2). Until a staff account exists it asks only for the admin password; after that it asks for a login and a password (admin or staff, section 7b).
 - Password reset: if a file named `reset-password` exists next to the exe at startup, allow setting a new password, then delete the file.
 - **Main window = one screen, GameClass style:**
-  - Toolbar: Start, Stop, Move | Turn on, Restart, Shut down (each with "selected / all").
+  - Toolbar: only what is used every day: Start, Stop, Move, Add item, Sell | Turn on, Restart, Shut down (each with "selected / all") | Open/Close shift, Settings, Reports, Log out. Things needed now and then (Update server, Update client, Send games, Install Visual C++ and DirectX) are in Settings > Maintenance; Update client and Send games are also in the right-click menu.
   - Table, one row per PC, multi-select. Columns: connection dot (green online / grey offline), PC number, class, state, session type, amount (paid or current cost), start, end, remaining.
   - Card colours: offline (switched off / not connected) = red, connected and free = blue, session running (prepay or postpay) = green, limit reached = orange. Offline overrides the others; nothing is greyed out.
   - Event log panel at the bottom; drag the bar above it to resize it, down to the edge to hide it, double-click the bar to hide / show (the height is remembered in `%ProgramData%\ClubControl\log-panel-height.txt`). It lists (PC connected/disconnected, session started/ended/extended/moved, warnings, limit reached, manual unlock, power commands). Events are also saved in the database.
@@ -128,7 +129,7 @@ One admin and at most one shared staff account. Rules in `StaffAccount` (Shared)
 - **Logging in:** once a staff account exists, the login window also asks for a login: `admin` with the admin password, or the staff login with the staff password. Logins ignore upper/lower case and spaces around them; passwords do not. Both share the login lockout (5 tries, then 30 s, doubling). Without a staff account the window asks only for the admin password, as before. Every login writes a `LoggedIn` line to the event log.
 - **Log out:** the "Log out (Admin / Staff)" button at the right end of the action bar hides the panel and shows the login window for the next user. The server keeps serving the PCs the whole time. Cancel leaves the panel in the tray, and "Open panel" then asks for a login first. The event log is emptied only when the server starts, not at a Log out.
 - **Staff can:** Start, Stop, Move, Add item (and remove items), Sell, the Bar page (selling, cancelling sales, Unpaid: mark paid / cancel), Turn on / Restart / Shut down, Processes (section 7c), Open / Close shift, and Reports for the current shift.
-- **Admin only:** Settings, Update server, Update client, the Bar's Products tab (products, prices, cup price, import of the old shop), Reports for days / weeks / months and older shifts, and tray Exit (admin password, as before). The buttons are hidden for staff (`MainWindow.ApplyRole`, `BarView.ApplyRole`).
+- **Admin only:** Settings, Update server, Update client, Send games, Install Visual C++ and DirectX (section 7e), the Bar's Products tab (products, prices, cup price, import of the old shop), Reports for days / weeks / months and older shifts, and tray Exit (admin password, as before). The buttons are hidden for staff (`MainWindow.ApplyRole`, `BarView.ApplyRole`).
 - **Reports for staff:** only the newest shift (the open one, or the one just closed, to hand over its cash). There are no Day / Week / Month buttons and no arrows, the Bar tab lists only that shift, and the CSV export has only that shift.
 
 ## 7c. Processes on a PC
@@ -153,12 +154,25 @@ For PCs where the admin ticks "Game screen" (Settings > Computers, `Pc.GameScree
 - **Uninstall** runs `remove-game-screen.ps1` (removes the value for every account on the PC) before files are deleted.
 - **Limits:** Steam's own browser works (Steam needs it). A renamed browser in another folder is not recognised. Logins that open a browser (FACEIT, some launchers) do not work. On an administrator account this keeps players out, not a determined attacker.
 
+## 7e. Sending games to other PCs
+Admin only. One job at a time, kept in memory (`GameJobService`): closing the server ends it, and sending again continues where it was. No database table.
+- **What is sent:** folders in `C:\Games` of one PC (each folder = one game) and the desktop shortcuts that start something in them. Not the registry, not saved games in Documents. Nothing is deleted on the other PCs; a file that differs is replaced.
+- **How:** the server asks and the PCs answer (SignalR client results, no new method that a PC can call). The files go directly between the PCs over TCP 5052 (`GameSender` / `GameReceiver`, own small protocol `GameWire`). A PC that has a game sends it on to others (`GameSendPlan`), so the number of senders doubles.
+- **Only locked PCs work** (`GameWorker.SetAllowed`). A session, an update or a repair pauses the work; it goes on afterwards. Restarts for the game screen and auto-shutdown wait until the work is done, and the program blocker does not end the installers.
+- **Safe copy:** files arrive in `C:\Games\.ctime-incoming` and are moved into place when the whole game is there and every SHA-256 is right. A broken copy continues later; leftovers go after 3 days. 5 GB stay free.
+- **Security:** orders and offers are signed with the PC's own token (`GameWorkSigning`); the signed checksum covers the list of files, and the list covers every file. A sender listens only while it has an offer, answers only the PC it was told, and gives out only files on the list. Names and paths are checked on both sides; a shortcut is accepted only if it starts something in that game's folder.
+- **Viruses:** the first PC scans each game with Windows Defender before it is sent (`-DisableRemediation`: nothing is deleted there). A finding stops that game until the admin decides; the other games go on. "Not checked" is shown too.
+- **Firewall:** the sending PC adds "CTime games (TCP 5052)": this program, this port, local subnet only, all network profiles (the network of gaming PCs is often set to "public"). Removed by the uninstaller.
+- **Visual C++ and DirectX** (`GameHelpers`): 13 Microsoft packages. The server downloads them once to `%ProgramData%\ClubControl\GameHelpers` and checks each against the built-in checksum, or, if Microsoft changed the file, its signature (`GameHelperFiles`). Each PC looks what is missing, downloads that from the server, checks it again and installs it silently, four PCs at a time. A setup that fails is tried again up to 3 times, because Windows installs only one thing at a time. The client must run as administrator.
+- **Errors** are shown per PC: no space, a file in use, no connection (firewall), old client, not an administrator. The event log gets one line per PC and one at the end.
+
 ## 8. Settings
 
 - **Computers:** number, class (Standard / VIP), enabled switch (disabled PCs stay locked and are hidden from "all"), IP/MAC/hostname shown read-only.
 - **Tariffs:** one per class: price per hour, minimum payment, maximum payment.
 - **General:** club name, lock-screen text, lock-screen language (Uzbek / Russian / English), admin panel language (Russian / Uzbek), warning minutes, after-session action (close process list / restart), process list, PC unlock password, change admin password (current + new + confirm; empty = unchanged).
 - **Staff:** the staff login and password (section 7b).
+- **Maintenance:** buttons that work at once, without Save: Send games, Install Visual C++ and DirectX, Update client, Update server.
 
 ## 9. Reports
 
