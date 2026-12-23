@@ -122,7 +122,8 @@ public class PowerService
             // It may have gone offline while it was waiting for its turn.
             if (!ClubHub.TryGetConnectionId(pc.MachineGuid, out var connectionId))
             {
-                _updates.Cancel(pc.MachineGuid);
+                _updates.Missed(pc.MachineGuid, DateTime.UtcNow);
+                await LogEventAsync("Not updated: the PC was not connected when its turn came. Press Update client for it again", EventType.Warning, pc.Id);
                 continue;
             }
 
@@ -170,9 +171,9 @@ public class PowerService
         return sent;
     }
 
-    private async Task LogEventAsync(string message)
+    private async Task LogEventAsync(string message, EventType type = EventType.PowerCommand, int? pcId = null)
     {
-        _db.EventLogEntries.Add(new EventLogEntry { Type = EventType.PowerCommand, Message = message });
+        _db.EventLogEntries.Add(new EventLogEntry { Type = type, PcId = pcId, Message = message });
         await _db.SaveChangesAsync();
     }
 

@@ -14,7 +14,10 @@ public enum ClientUpdateStatus
     Updated,
     /// <summary>The PC restarted but reports the same version: it was already that build, or the update was rolled back.</summary>
     Unchanged,
-    /// <summary>Nothing happened within <see cref="ClientUpdateTracker.Timeout"/>: the PC neither restarted nor changed version.</summary>
+    /// <summary>
+    /// Nothing happened within <see cref="ClientUpdateTracker.Timeout"/>: the PC neither restarted nor changed version. Also a PC
+    /// that was not connected when its turn came.
+    /// </summary>
     NoResponse,
 }
 
@@ -70,13 +73,16 @@ public class ClientUpdateTracker
         }
     }
 
-    /// <summary>A waiting PC that will not be sent the command after all (it went offline): forget it.</summary>
-    public void Cancel(Guid machineGuid)
+    /// <summary>
+    /// A waiting PC that was not connected when its turn came (it was just restarting, for example), so it was not sent the
+    /// command. Shown like an update that failed: the admin has to press Update client for it again.
+    /// </summary>
+    public void Missed(Guid machineGuid, DateTime nowUtc)
     {
         lock (_lock)
         {
             if (_entries.TryGetValue(machineGuid, out var entry) && entry.Status == ClientUpdateStatus.Waiting)
-                _entries.Remove(machineGuid);
+                Finish(entry, ClientUpdateStatus.NoResponse, entry.VersionNow, nowUtc);
         }
     }
 

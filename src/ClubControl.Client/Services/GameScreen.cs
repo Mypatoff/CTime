@@ -119,7 +119,7 @@ public sealed class GameScreen
 
     /// <summary>Called every second.</summary>
     /// <param name="inRepair">Staff have the PC open, with or without a player's session running.</param>
-    /// <param name="isIdle">Locked, and nobody is typing the password.</param>
+    /// <param name="isIdle">Locked, nobody is typing the password, and no update is running.</param>
     public void Tick(bool inRepair, bool isIdle)
     {
         if (IsRestarting)

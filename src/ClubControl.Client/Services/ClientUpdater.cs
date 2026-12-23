@@ -31,6 +31,12 @@ public static class ClientUpdater
     private static int _updateInProgress;
 
     /// <summary>
+    /// An update is being downloaded or handed over. The PC must not restart or switch itself off now: the update would be lost and
+    /// the PC would come back with the old version.
+    /// </summary>
+    public static bool IsRunning => Volatile.Read(ref _updateInProgress) != 0;
+
+    /// <summary>
     /// Called on the UI thread, so everything heavy (hashing the zip, writing it, deleting and extracting
     /// folders) is moved to a worker thread here. Done on the UI thread it would freeze the window for
     /// seconds, and Windows removes a low-level keyboard hook whose thread does not answer in time.

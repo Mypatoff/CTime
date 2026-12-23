@@ -288,7 +288,7 @@ public class AppController
         if (InSession)
             RenderTimer();
 
-        _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null);
+        _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null && !ClientUpdater.IsRunning);
 
         // Windows silently removes a low-level keyboard hook whose thread answered too slowly, and nothing tells us.
         // While locked the hook is what blocks Win / Alt+Tab, so it is put in again about every 30 seconds.
@@ -699,7 +699,9 @@ public class AppController
     {
         _autoShutdownTimer.Stop();
 
-        if (_state == PcState.Locked)
+        if (ClientUpdater.IsRunning)
+            UpdateAutoShutdownTimer(); // not in the middle of an update: the time starts again
+        else if (_state == PcState.Locked)
             PowerControl.Shutdown();
     }
 

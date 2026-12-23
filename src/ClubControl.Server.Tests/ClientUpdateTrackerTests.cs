@@ -36,7 +36,7 @@ public class ClientUpdateTrackerTests
     }
 
     [Fact]
-    public void A_waiting_PC_starts_its_five_minutes_when_the_command_is_sent_and_can_be_cancelled()
+    public void A_waiting_PC_starts_its_five_minutes_when_the_command_is_sent()
     {
         var tracker = new ClientUpdateTracker();
         tracker.Queued(Pc, "1.0.0+old", T0);
@@ -44,11 +44,33 @@ public class ClientUpdateTrackerTests
 
         Assert.Empty(tracker.CheckTimeouts(T0.AddMinutes(7)));   // only 4 minutes since it was sent
         Assert.Single(tracker.CheckTimeouts(T0.AddMinutes(8)));  // 5 minutes since it was sent
+    }
 
-        var other = Guid.NewGuid();
-        tracker.Queued(other, "1.0.0+old", T0);
-        tracker.Cancel(other);
-        Assert.Null(tracker.Get(other, T0));
+    [Fact]
+    public void A_PC_that_was_not_connected_at_its_turn_shows_as_failed_until_it_is_updated()
+    {
+        var tracker = new ClientUpdateTracker();
+        tracker.Queued(Pc, "1.0.0+old", T0);
+        tracker.Missed(Pc, T0.AddMinutes(1));
+
+        Assert.Equal(ClientUpdateStatus.NoResponse, tracker.Get(Pc, T0.AddHours(5))!.Status);
+        Assert.Empty(tracker.CheckTimeouts(T0.AddMinutes(30)));                                 // already logged, not a second time
+        Assert.Null(tracker.OnHeartbeat(Pc, "1.0.0+old", "conn-2", T0.AddMinutes(2)));          // back, still the old version
+
+        tracker.Started(Pc, "1.0.0+old", "conn-2", T0.AddMinutes(3));                           // the admin pressed Update client again
+        Assert.Equal(ClientUpdateStatus.Updated, tracker.OnHeartbeat(Pc, "1.0.0+new", "conn-3", T0.AddMinutes(4))!.Status);
+    }
+
+    [Fact]
+    public void Only_a_waiting_PC_can_miss_its_turn()
+    {
+        var tracker = new ClientUpdateTracker();
+        tracker.Missed(Pc, T0);
+        Assert.Null(tracker.Get(Pc, T0));
+
+        tracker.Started(Pc, "1.0.0+old", "conn-1", T0);
+        tracker.Missed(Pc, T0.AddSeconds(1));
+        Assert.Equal(ClientUpdateStatus.Updating, tracker.Get(Pc, T0.AddSeconds(1))!.Status);
     }
 
     [Fact]
