@@ -70,15 +70,16 @@ jobs:
       - name: Upload server build
         uses: actions/upload-artifact@v4
         with:
-          name: ClubControl-Server
+          name: CTime-Server
           path: publish/server
 
       - name: Upload client build
         uses: actions/upload-artifact@v4
         with:
-          name: ClubControl-Client
+          name: CTime-Client
           path: publish/client
 
+      # These two keep the old name ClubControl: "Update server" in every installed version looks for exactly these files.
       - name: Zip builds for the release
         run: |
           Compress-Archive -Path publish/server/* -DestinationPath ClubControl-Server-win-x64.zip

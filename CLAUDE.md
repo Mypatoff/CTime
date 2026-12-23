@@ -403,7 +403,6 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).
 - [x] **New name CTime** (v0.2.0; the owner chose it on 2026-12-23): only what people see, see Rules. The setup file is `CTime-Setup.exe`; an
       update over an old install keeps its folder and replaces the old shortcuts (`[InstallDelete]`). A club that never typed its own club name keeps
-      "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime". The rolling "latest" release still holds the old
-      `ClubControl-Setup.exe` after the first build from `main`: it has to be deleted there once by hand.
+      "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime".
       Checked on Linux: `ClubControl.Tests` 383 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 206 pass, all three programs compile, and small old/new
       server setups run over each other in Wine (shortcuts replaced, folder kept, "CTime" in the Windows app list). Not seen on real Windows yet.
