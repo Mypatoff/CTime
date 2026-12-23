@@ -144,6 +144,8 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] From the last game straight to the Play button: the selected game does not change on the way.
 - [ ] The PC number is at the top left and the remaining time at the top right; in a normal window the time becomes the small label again.
 - [ ] Steam, a Steam game and CS 1.6 start with the Play button and with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
+- [ ] CS 1.6 > New Game shows its maps. If not: look for "GameTile.Start" in the game screen's log. "used" must be the folder with `hl.exe`, and the
+      arguments must contain `-game cstrike` (they are missing when `hl.exe` itself was added in "Choose games" instead of the game's shortcut).
 - [ ] The bar is hidden in a full-screen game and on the lock screen.
 - [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.
 - [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.

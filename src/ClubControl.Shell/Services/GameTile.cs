@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -6,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ClubControl.Client.Native;
 using ClubControl.Client.Services;
 using ClubControl.Shared;
 
@@ -25,6 +27,8 @@ public sealed class GameTile : INotifyPropertyChanged
     public static readonly Color ClubLight = Color.FromRgb(0x4F, 0x8D, 0xFF);
 
     private const double TileSize = 84;
+
+    private static readonly HashSet<string> Logged = new(StringComparer.OrdinalIgnoreCase);
 
     private GameStatus _status;
     private bool _isSelected;
@@ -107,11 +111,16 @@ public sealed class GameTile : INotifyPropertyChanged
         {
             Status = GameStatus.Starting;
 
-            var info = new ProcessStartInfo(Path) { UseShellExecute = true };
-            // Old games look for their files in the folder they are started in; a shortcut knows its own.
-            if (Path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                info.WorkingDirectory = System.IO.Path.GetDirectoryName(Path) ?? "";
-            Process.Start(info)?.Dispose();
+            // Old games look for their files (CS 1.6: its maps) in the folder they are started in.
+            var shortcut = ShortcutTarget.Read(Path);
+            var folder = GameEntries.StartFolder(shortcut?.StartIn, shortcut?.Program, System.IO.Directory.Exists);
+
+            // For a game that starts but misses its files: this line shows what it was started with. Once per game, so the log stays small.
+            if (Logged.Add(Path))
+                ClientLog.Info("GameTile.Start", shortcut is null ? Path
+                    : $"{Path} -> {shortcut.Program} {shortcut.Arguments} (Start in: \"{shortcut.StartIn}\", used: \"{folder}\")");
+
+            Process.Start(new ProcessStartInfo(Path) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
 
             await Task.Delay(TimeSpan.FromSeconds(8));
         }
