@@ -118,4 +118,20 @@ public class GameScreenFilesTests
     public void The_server_update_does_not_touch_the_game_screen() =>
         Assert.DoesNotContain("ClubControl.Shell",
             ClientUpdateScript.Build(1, @"C:\new", @"C:\x", @"C:\app", "ClubControl.Server.exe", @"C:\bak", @"C:\ok.flag"));
+
+    // ---- the folder a game is started in ----
+
+    [Theory]
+    [InlineData(@"C:\Games\CS", @"C:\Games\CS\hl.exe", @"C:\Games\CS")]            // the shortcut says it
+    [InlineData(@"C:\Games\CS", @"C:\Games\CS\bin\start.exe", @"C:\Games\CS")]    // and may know better than the program's folder
+    [InlineData("\"C:\\Games\\CS\"", @"C:\Games\CS\hl.exe", @"C:\Games\CS")]
+    [InlineData("", @"C:\Games\CS\hl.exe", @"C:\Games\CS")]                       // empty: was the game screen's own folder
+    [InlineData(null, @"C:\Games\CS\hl.exe", @"C:\Games\CS")]
+    [InlineData(@"D:\Gone", @"C:\Games\CS\hl.exe", @"C:\Games\CS")]
+    [InlineData("", @"C:\hl.exe", @"C:\")]
+    [InlineData(null, null, "")]                                                  // a Steam link
+    public void StartFolder_IsStartInOrTheFolderOfTheProgram(string? startIn, string? program, string expected)
+    {
+        Assert.Equal(expected, GameEntries.StartFolder(startIn, program, folder => folder == @"C:\Games\CS"));
+    }
 }

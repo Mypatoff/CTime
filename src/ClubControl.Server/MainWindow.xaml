@@ -129,6 +129,11 @@
                             BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Visibility="Collapsed" MouseLeftButtonUp="OnGameJobChipClick">
                         <TextBlock x:Name="GameJobChipText" Style="{StaticResource ChipTextStyle}" FontWeight="Bold" />
                     </Border>
+                    <!-- A newer version has been released (admin only): click to see it and update -->
+                    <Border x:Name="UpdateChip" Style="{StaticResource ChipStyle}" Margin="12,0,0,0" Cursor="Hand"
+                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Visibility="Collapsed" MouseLeftButtonUp="OnUpdateChipClick">
+                        <TextBlock x:Name="UpdateChipText" Style="{StaticResource ChipTextStyle}" FontWeight="Bold" />
+                    </Border>
                     <!-- Bar sales nobody has paid yet; shown on both pages, only while there are some -->
                     <Border x:Name="UnpaidChip" Style="{StaticResource ChipStyle}" Margin="12,0,0,0" Cursor="Hand"
                             BorderBrush="{StaticResource ErrorBrush}" BorderThickness="2" Visibility="Collapsed" MouseLeftButtonUp="OnUnpaidChipClick">

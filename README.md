@@ -11,8 +11,8 @@ One admin laptop runs **ClubControl.Server** (server + admin panel). Every gamin
 
 ## Installing with CTime-Setup.exe (recommended)
 
-One setup file installs either program. Download `CTime-Setup.exe` from the "latest" release
-on GitHub (or build it, see below) and copy it to each PC. It needs nothing else installed - .NET is
+One setup file installs either program. Download `CTime-Setup.exe` from the
+[newest release](https://github.com/Mypatoff/CTime/releases/latest) on GitHub (or build it, see below) and copy it to each PC. It needs nothing else installed - .NET is
 bundled - and asks for Administrator rights once.
 
 1. Run it and choose the setup type:
@@ -144,6 +144,8 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] From the last game straight to the Play button: the selected game does not change on the way.
 - [ ] The PC number is at the top left and the remaining time at the top right; in a normal window the time becomes the small label again.
 - [ ] Steam, a Steam game and CS 1.6 start with the Play button and with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
+- [ ] CS 1.6 > New Game shows its maps. If not: look for "GameTile.Start" in the game screen's log. "used" must be the folder with `hl.exe`, and the
+      arguments must contain `-game cstrike` (they are missing when `hl.exe` itself was added in "Choose games" instead of the game's shortcut).
 - [ ] The bar is hidden in a full-screen game and on the lock screen.
 - [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.
 - [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.
@@ -219,14 +221,18 @@ with a framework-dependent build would stop starting.
 Each release raises the last number by one: 0.1.0 -> 0.1.1 -> 0.1.2, also when it brings new features. 0.2.0 was an exception, because of
 one big new feature (the game screen) and the new name. After it came 0.2.1.
 
-The number is in `Directory.Build.props`. Pushing a tag like `v0.2.2` makes the release on GitHub.
+The number is in `Directory.Build.props`. Pushing a tag like `v0.2.2` makes the release on GitHub (the tag must match that
+number, or the build stops). Clubs are offered an update only when such a release is made, not on every push.
 
 ## Updating the server ("Update server" in the admin panel)
 
 Once a server runs a build that has this button, you never need to reinstall it by hand again:
 
-1. Open **Settings > Maintenance** and click **⬆ Update server**. It asks GitHub for the newest build (the "latest" release that
-   every push to `main` produces) and shows the installed and the newest version.
+When a newer version has been released, an **Update available** chip appears at the top of the main panel (admin only). The server
+asks GitHub once a day; without internet nothing is shown. Nothing is installed until you do it yourself:
+
+1. Click the chip, or open **Settings > Maintenance** and click **⬆ Update server**. It shows the installed and the newest released
+   version. (Builds of `main` that are not released yet are only on the "latest" download page, not offered here. A server that runs such a build is never taken back to the older release; it waits for the next one.)
 2. Click **Download and update** and enter the admin password. It downloads the server zip and the client
    zip, checks both against the published `SHA256SUMS.txt` (a download that does not match is thrown
    away), and **replaces the client update file** (`ClientUpdate\ClubControl.Client.zip` in the server's own

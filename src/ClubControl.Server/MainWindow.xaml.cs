@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += async (_, _) =>
         {
+            ShowUpdateNotice();
+
             // Skipped while the previous refresh is still loading, and while the window is hidden in the tray
             // (nobody sees it; it refreshes once as soon as it is shown again).
             if (IsVisible && !_refreshing)
@@ -263,10 +265,38 @@ public partial class MainWindow : Window
         if (!admin)
             _gameJobWindow?.Close();
         BarPage.ApplyRole(admin);
+        ShowUpdateNotice();
 
         var who = Strings.Get(admin ? "RoleAdmin" : "RoleStaff");
         SetToolbarLabel(LogOutButton, "🚪", Strings.Format("LogOutFormat", who));
         FitToolbar(); // buttons appeared or disappeared
+    }
+
+    /// <summary>
+    /// The "Update available" chip, for the admin only (staff cannot update). Runs every second: it starts
+    /// the daily check when one is due, without waiting for it, and shows what the last one found.
+    /// </summary>
+    private void ShowUpdateNotice()
+    {
+        var notice = Services.GetRequiredService<UpdateNotice>();
+        if (CurrentUser.IsAdmin)
+            _ = notice.CheckIfDueAsync();
+
+        if (CurrentUser.IsAdmin && notice.NewVersion is { } version)
+        {
+            UpdateChipText.Text = Strings.Format("UpdateChip", version);
+            UpdateChip.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UpdateChip.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnUpdateChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (CurrentUser.IsAdmin)
+            new ServerUpdateWindow { Owner = this }.ShowDialog();
     }
 
     private async void OnLogOut(object sender, RoutedEventArgs e) => await ((App)Application.Current).LogOutAsync();

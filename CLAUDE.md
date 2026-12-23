@@ -425,3 +425,12 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
       all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
       screen showing a new game - README "Test list for sending games".
+- [ ] Fix (not released yet): the game screen started a shortcut with an empty "Start in" in its own folder (explorer.exe's replacement runs in System32), so an old
+      game could miss its files; found after the owner saw no maps in CS 1.6, NOT confirmed as the cause. `GameEntries.StartFolder` (tested), `ShortcutTarget.Read`;
+      each game's first start is written to game-screen-log.txt. The client part was only compiled on Linux.
+- [ ] **Update available** chip (not released yet). `UpdateNotice` asks GitHub once a day; admin only. "Update server" now reads
+      `releases/latest` (the newest `vX.Y.Z` release) and compares version numbers, not commits; the rolling "latest" release is only
+      for manual downloads. A release therefore needs its tag (the Build workflow checks it matches `Directory.Build.props`), and
+      must not be marked pre-release. `ServerUpdateRelease.CanInstall`: only a newer release, or exactly the same build ("Built from commit"
+      line that the workflow writes into the release text - keep it); a build of main has the last release's number but newer code.
+      Checked on Linux: `ClubControl.Tests`, the Server compiled with XAML stubs, the real check against GitHub. The XAML was not compiled or click-tested.

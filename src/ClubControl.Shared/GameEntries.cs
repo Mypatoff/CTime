@@ -44,6 +44,22 @@ public static class GameEntries
     }
 
     /// <summary>
+    /// The folder a game must be started in. Old games (CS 1.6) look for their files, such as the maps, from there. A shortcut
+    /// whose "Start in" is empty or gone would pass on the game screen's own folder, so then it is the folder of the program.
+    /// </summary>
+    /// <param name="startIn">"Start in" of the shortcut, or null.</param>
+    /// <param name="program">The program that gets started, or null when it is not known (a Steam link).</param>
+    public static string StartFolder(string? startIn, string? program, Func<string, bool> folderExists)
+    {
+        var folder = Environment.ExpandEnvironmentVariables(startIn ?? "").Trim().Trim('"');
+        if (folder.Length > 0 && folderExists(folder))
+            return folder;
+
+        var own = program is null ? "" : WindowsPath.Folder(program);
+        return own.EndsWith(':') ? own + "\\" : own; // "C:" alone would mean the current folder of that drive
+    }
+
+    /// <summary>
     /// The address inside a .url shortcut ("steam://rungameid/730"), or null. A web address would open a browser, which the
     /// game screen closes at once - see <see cref="OpensBrowser"/>.
     /// </summary>

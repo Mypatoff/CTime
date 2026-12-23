@@ -219,6 +219,7 @@ public partial class App : Application
         builder.Services.AddScoped<BarService>();
         builder.Services.AddScoped<BarImportService>();
         builder.Services.AddSingleton<ClientUpdateTracker>();
+        builder.Services.AddSingleton<UpdateNotice>();
         builder.Services.AddSingleton<ClientMissingTracker>();
         builder.Services.AddSingleton<AuthRejectionTracker>();
         builder.Services.AddSingleton<HeartbeatTracker>();
