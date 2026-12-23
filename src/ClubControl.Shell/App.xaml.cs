@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -31,6 +32,7 @@ public partial class App : Application
     private EventWaitHandle? _openDesktopSignal;
     private Stopwatch? _openingDesktop;
     private DateTime _configWritten;
+    private readonly WebWindowProcess _webWindow = new();
 
     /// <summary>The exit code after which Windows does not start its shell again.</summary>
     private const int EndedOnPurpose = 1;
@@ -57,6 +59,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        if (e.Args.Contains(WebWindowProcess.Argument))
+        {
+            WebWindow.RunAsProgram();
+            return;
+        }
 
         // Windows starts its shell again when it is gone. Not wanted while the real desktop is open (a repair), while the client's
         // files are being replaced, or when a copy is already running.
@@ -87,6 +95,17 @@ public partial class App : Application
         _tick.Start();
 
         Task.Run(LogonPrograms.StartOnce);
+        Task.Run(() => WebWindowPipe.ListenAsync(page => Dispatcher.BeginInvoke(() => OpenWebPage(page))));
+    }
+
+    /// <summary>
+    /// Shows FACEIT in the web window: the client closed a browser that was started for it, or the player chose a link to it. Not
+    /// behind the lock screen, where nobody asked for it.
+    /// </summary>
+    public void OpenWebPage(string page)
+    {
+        if (!TopWindows.IsLockScreenUp())
+            _webWindow.Show(page);
     }
 
     /// <summary>
@@ -163,6 +182,8 @@ public partial class App : Application
             foreach (var window in _desktops)
                 window.StopMotion();
         }
+        if (_webWindow.IsOpen && TopWindows.IsLockScreenUp())
+            _webWindow.Close(); // the next player must not find somebody's account in it
         CheckWindowsDesktop();
     }
 

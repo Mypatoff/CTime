@@ -131,7 +131,14 @@ screen either, the client is not running: press Ctrl+Alt+Del > Task Manager > Ru
 `reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f`
 Take the tick away on the server too, or the client turns the game screen on again.
 
-**Know this:** FACEIT and some launchers log in through a browser, so that login does not work on these PCs. Steam's own browser
+**FACEIT:** its login opens in a browser, and browsers are closed on these PCs. So CTime opens that page in its own small window, where only
+FACEIT and its logins (Steam, Google, Apple; not Facebook) work: no address bar, no new tabs, no downloads. The login is forgotten when the
+window closes or the PC locks. In the FACEIT app itself the player still has to log out, or the next player finds that account. FACEIT
+has to be installed on each PC (its anti-cheat cannot be copied with "Send games"). To put the FACEIT website on the game screen, make a desktop
+shortcut to `https://www.faceit.com` during a repair (right-click the desktop > New > Shortcut); it appears like a game. When a login
+does not work, look at the game screen's log (below) for lines with `Not opened:` and send them to the developer.
+
+**Know this:** some other launchers log in through a browser too; that does not work on these PCs. Steam's own browser
 keeps working. If the game screen does not work on a PC, it goes back to the normal desktop by itself and writes why to
 `%ProgramData%\ClubControl\client-log.txt`; the admin panel does not show this. The game screen's own log is
 `%LocalAppData%\ClubControl\game-screen-log.txt`.
@@ -158,6 +165,16 @@ keeps working. If the game screen does not work on a PC, it goes back to the nor
 - [ ] "Update client" with the game screen on: the PC keeps working and the game screen comes back.
 - [ ] Log the Windows account off and on: the game screen and the lock screen come back.
 - [ ] Tick off: the normal desktop is back after a restart. Uninstall during a repair: also after a restart.
+
+FACEIT (on a real PC, not in a virtual machine: FACEIT does not allow that):
+
+- [ ] Log in from the FACEIT app: Edge or Chrome closes after a second and the CTime window opens with FACEIT's page. After the login the
+      app is logged in. Try the ways your players use: e-mail, Steam, Google.
+- [ ] In that window: a link to another site (Discord, YouTube) does not open and an orange line says so; right-click, Ctrl+N, Ctrl+P and F12 do
+      nothing; a click on your profile picture's upload does not open a file window.
+- [ ] The window has a button on the bar, and minimising and closing it works. When the session ends, it is gone, and in the next session FACEIT's
+      page asks for a login again.
+- [ ] A match starts, and the anti-cheat is happy with the game screen.
 
 ## Send games to other PCs
 

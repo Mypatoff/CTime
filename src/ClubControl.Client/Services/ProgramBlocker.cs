@@ -13,7 +13,8 @@ namespace ClubControl.Client.Services;
 
 /// <summary>
 /// Closes the programs players may not use (<see cref="ProgramRules"/> decides which). Runs once a second on a worker thread, so
-/// a slow look at the process list never delays the lock screen or the keyboard hook.
+/// a slow look at the process list never delays the lock screen or the keyboard hook. A browser that was started for FACEIT is closed
+/// too, but its page opens in the game screen's own web window (<see cref="WebWindowRules"/>).
 /// </summary>
 public sealed class ProgramBlocker
 {
@@ -21,6 +22,7 @@ public sealed class ProgramBlocker
     private readonly Dictionary<int, (string Name, ProgramVerdict Verdict)> _judged = new();
     private ProgramRules? _judgedWith;
     private int _isChecking;
+    private (string Page, long Time) _lastPage;
 
     /// <summary>The name of a program the player saw being closed. Raised on a worker thread.</summary>
     public event Action<string>? Closed;
@@ -100,6 +102,7 @@ public sealed class ProgramBlocker
         if (known.Verdict == ProgramVerdict.Allowed || (known.Verdict == ProgramVerdict.BlockedWindow && !hasWindow))
             return;
 
+        var page = known.Verdict == ProgramVerdict.BlockedName ? WebWindowRules.PageIn(ProcessCommandLine.Of(process.Id)) : null;
         try
         {
             process.Kill();
@@ -111,8 +114,25 @@ public sealed class ProgramBlocker
             return;
         }
 
+        if (page is not null && ShowInWebWindow(page))
+            return;
+
         if (hasWindow || known.Verdict == ProgramVerdict.BlockedFolder)
             Closed?.Invoke(name);
+    }
+
+    /// <summary>A browser that starts itself a second time (Edge does, to get rid of admin rights) must not load the login twice.</summary>
+    private bool ShowInWebWindow(string page)
+    {
+        var now = Environment.TickCount64;
+        if (_lastPage.Page == page && now - _lastPage.Time < 5000)
+            return true;
+
+        if (!WebWindowPipe.Send(page))
+            return false;
+
+        _lastPage = (page, now);
+        return true;
     }
 
     /// <summary>Full path of a running program, or null when Windows does not tell.</summary>

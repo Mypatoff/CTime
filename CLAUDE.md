@@ -425,3 +425,12 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
       all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
       screen showing a new game - README "Test list for sending games".
+- [ ] **FACEIT window on the game screen** (SPEC 7d; branch `faceit-window`; the owner asked for it on 2026-12-23: "like an app that has no + button"). FACEIT's login
+      opens a browser, which `ProgramBlocker` closes; now it reads the page from that browser's command line (`ProcessCommandLine`) and sends it through `WebWindowPipe` to
+      the game screen, which shows it in `WebWindow` (WebView2, package `Microsoft.Web.WebView2`, only in the Shell project). What may open is only in `WebWindowRules` (Shared, tested).
+      Remember when changing it: (1) the window is the Shell program a second time (`--web-window`, addresses through its standard input), told apart by the thread name in WPF's window class
+      (`TopWindows.IsWebWindow`), so everything that looks for the game screen's windows must use `TopWindows`; (2) never add a site that has links or search on its pages, a
+      player would get out there; (3) private mode and closing at the lock screen keep one player's account from the next. No server change, no migration, works with any server.
+      Checked on Linux: the rules (`WebWindowRulesTests`), the real XAML compiled, the way from a started browser to the window in Wine, the script against file dialogs in Chrome.
+      NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and FACEIT's real login, whose sites and way back to the app are
+      not documented - README "Test list for the first PC", part FACEIT. `ProcessCommandLineTests` runs only in the GitHub build.

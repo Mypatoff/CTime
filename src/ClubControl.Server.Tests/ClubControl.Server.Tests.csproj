@@ -34,4 +34,9 @@
     <Compile Include="..\ClubControl.Tests\TestPc.cs" Link="TestPc.cs" />
   </ItemGroup>
 
+  <!-- A part of the client that only Windows can answer. -->
+  <ItemGroup>
+    <Compile Include="..\ClubControl.Client\Native\ProcessCommandLine.cs" Link="ProcessCommandLine.cs" />
+  </ItemGroup>
+
 </Project>

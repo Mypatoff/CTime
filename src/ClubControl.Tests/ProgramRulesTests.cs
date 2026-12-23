@@ -25,6 +25,7 @@ public class ProgramRulesTests
     [InlineData("browser", @"D:\Games\Some Game\browser.exe")]
     [InlineData("explorer", @"C:\Windows\explorer.exe")]
     [InlineData("powershell2", null)]
+    [InlineData("msedgewebview2", @"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\131.0.2903.70\msedgewebview2.exe")] // the FACEIT window needs it
     public void Games_and_Windows_itself_are_left_alone(string name, string? path) =>
         Assert.Equal(ProgramVerdict.Allowed, Rules().Judge(name, path));
 

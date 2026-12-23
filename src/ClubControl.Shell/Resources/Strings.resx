@@ -40,4 +40,22 @@
   <data name="PcNumberFormat" xml:space="preserve">
     <value>PC {0}</value>
   </data>
+  <data name="WebOnlyFaceit" xml:space="preserve">
+    <value>Only FACEIT and its login open here</value>
+  </data>
+  <data name="WebNoDownloads" xml:space="preserve">
+    <value>Downloads are turned off here</value>
+  </data>
+  <data name="WebPageFailed" xml:space="preserve">
+    <value>The page did not open. Check the internet and try again.</value>
+  </data>
+  <data name="WebMissing" xml:space="preserve">
+    <value>This PC has no Microsoft Edge WebView2, which this window needs. Please tell the staff.</value>
+  </data>
+  <data name="WebBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="WebReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
 </root>

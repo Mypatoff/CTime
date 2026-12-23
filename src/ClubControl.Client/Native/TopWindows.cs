@@ -14,8 +14,18 @@ public static class TopWindows
     private const string GameScreenClass = "HwndWrapper[ClubControl.Shell";
     private const string ClientClass = "HwndWrapper[ClubControl.Client";
 
+    /// <summary>
+    /// WPF puts the name of the thread into the class too. The web window is the same program as the game screen, but for everybody
+    /// here it is a window like that of any other program; its thread has this name.
+    /// </summary>
+    public const string WebWindowThread = "Web";
+
     /// <summary>The normal Windows desktop with its taskbar is there (explorer.exe runs as the shell, not only as a folder window).</summary>
     public static bool IsDesktopOpen() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
+
+    public static bool IsWebWindow(string className) => className.StartsWith($"{GameScreenClass};{WebWindowThread};", StringComparison.Ordinal);
+
+    private static bool IsGameScreen(string className) => className.StartsWith(GameScreenClass, StringComparison.Ordinal) && !IsWebWindow(className);
 
     /// <summary>What the hidden "Exit Explorer" item of the taskbar menu does: the desktop ends itself.</summary>
     public static void AskDesktopToExit()
@@ -49,7 +59,7 @@ public static class TopWindows
             return false;
 
         var className = ClassNameOf(hwnd);
-        if (className is "Progman" or "WorkerW" or "Shell_TrayWnd" || className.StartsWith(GameScreenClass, StringComparison.Ordinal))
+        if (className is "Progman" or "WorkerW" or "Shell_TrayWnd" || IsGameScreen(className))
             return false; // the desktop, the taskbar and the game screen can be "full screen" too
 
         return CoversMonitor(hwnd);
@@ -66,7 +76,7 @@ public static class TopWindows
             return true;
 
         var className = ClassNameOf(hwnd);
-        return className.StartsWith(GameScreenClass, StringComparison.Ordinal) || className.StartsWith(ClientClass, StringComparison.Ordinal);
+        return IsGameScreen(className) || className.StartsWith(ClientClass, StringComparison.Ordinal);
     }
 
     /// <summary>The client's lock screen is showing. Its password window may be in front of it, so all windows are looked at.</summary>

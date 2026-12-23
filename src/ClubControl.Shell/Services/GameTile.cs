@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -107,6 +108,14 @@ public sealed class GameTile : INotifyPropertyChanged
         {
             Status = GameStatus.Starting;
 
+            if (WebPage() is { } page)
+            {
+                ((App)Application.Current).OpenWebPage(page);
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                Status = GameStatus.Ready;
+                return;
+            }
+
             var info = new ProcessStartInfo(Path) { UseShellExecute = true };
             // Old games look for their files in the folder they are started in; a shortcut knows its own.
             if (Path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
@@ -123,6 +132,16 @@ public sealed class GameTile : INotifyPropertyChanged
         }
 
         Status = GameStatus.Ready;
+    }
+
+    /// <summary>The address when this is a link to a page our own web window shows (FACEIT).</summary>
+    private string? WebPage()
+    {
+        if (!Path.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var url = GameEntries.UrlOf(File.ReadAllText(Path));
+        return WebWindowRules.IsPage(url) ? url : null;
     }
 
     // ---- the icon's pixels ----

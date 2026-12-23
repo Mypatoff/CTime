@@ -35,14 +35,18 @@ public static class GameScanner
         Files(Environment.SpecialFolder.CommonDesktopDirectory, recursive: false)
             .Concat(Files(Environment.SpecialFolder.DesktopDirectory, recursive: false));
 
-    /// <summary>False for something that would be closed right after it starts (a browser, Windows settings, a link to a web page).</summary>
+    /// <summary>
+    /// False for something that would be closed right after it starts (a browser, Windows settings, a link to a web page). A link to
+    /// FACEIT is fine: the game screen has its own window for it.
+    /// </summary>
     public static bool CanBeChosen(string path, ProgramRules rules)
     {
         if (path.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
         {
             try
             {
-                return !GameEntries.OpensBrowser(GameEntries.UrlOf(File.ReadAllText(path)));
+                var url = GameEntries.UrlOf(File.ReadAllText(path));
+                return !GameEntries.OpensBrowser(url) || WebWindowRules.IsPage(url);
             }
             catch (Exception)
             {
