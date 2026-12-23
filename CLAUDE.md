@@ -407,12 +407,12 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime".
       Checked on Linux: `ClubControl.Tests` 383 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 206 pass, all three programs compile, and small old/new
       server setups run over each other in Wine (shortcuts replaced, folder kept, "CTime" in the Windows app list). Not seen on real Windows yet.
-- [ ] Fix (branch `fix-client-update`, for v0.2.1): two ways a PC could miss "Update client". (1) The client could restart the PC for the game screen
+- [ ] Fix (on `main` since 2026-12-23, for v0.2.1): two ways a PC could miss "Update client". (1) The client could restart the PC for the game screen
       (just ticked or unticked, locked and idle), or switch it off by auto-shutdown, while the update was still downloading; `ClientUpdater.IsRunning` now holds
       both back. (2) A PC that was not connected when its turn came was skipped without a word; now it shows as failed and gets a Warning line
       (`ClientUpdateTracker.Missed`). Found by reading the code after the owner said some PCs did not update; NOT confirmed as the cause (no client-log.txt seen).
       Tests: `ClientUpdateTrackerTests`; client part only compiled. PCs need one more update with the old behaviour before (1) protects them.
-- [ ] **Send games to other PCs + Install Visual C++ and DirectX** (SPEC 7e; branch `send-games`, for v0.2.1; the owner asked for it on 2026-12-23). Engine in
+- [ ] **Send games to other PCs + Install Visual C++ and DirectX** (SPEC 7e; on `main` since 2026-12-23, for v0.2.1; the owner asked for it on 2026-12-23). Engine in
       `ClubControl.Shared/Games` (plain .NET, tested with real files and sockets), Windows parts in the client's `GamePc`, the job for the whole club in the server's
       `Services/Games/GameJobService` (memory only, all bookkeeping on one exclusive scheduler), windows `SendGamesWindow`, `GameJobWindow`, `ChoosePcsWindow`. No migration.
       Remember when changing it: (1) `IGamePc` / `IPcLink` exist so that `TestPc` can play a whole club in one test; (2) an installer is never ended halfway; (3) the checksums of

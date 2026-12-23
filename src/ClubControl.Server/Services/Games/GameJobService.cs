@@ -206,13 +206,12 @@ public sealed class GameJobService
 
         var stopped = job.Stop.IsCancellationRequested;
         await Task.WhenAll(job.Members.Where(m => m.Work is not null).Select(m => EndWorkAsync(job, m)));
-        lock (_lock)
+        await LogAsync(stopped ? "Stopped by the admin" : "Finished on all PCs", null);
+        lock (_lock) // last of all: whoever sees that the job has ended can be sure that nothing of it still runs
         {
             View = MakeView(job, isRunning: false, DateTime.UtcNow) with { WasStopped = stopped };
             _job = null;
         }
-
-        await LogAsync(stopped ? "Stopped by the admin" : "Finished on all PCs", null);
     }
 
     private static bool IsFinished(Job job) => job.Members.All(m => m.Work is null && IsFinished(m));

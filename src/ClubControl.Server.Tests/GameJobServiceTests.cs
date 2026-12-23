@@ -38,6 +38,7 @@ public sealed class GameJobServiceTests : IDisposable
     public void Dispose()
     {
         _jobs.Stop();
+        SpinWait.SpinUntil(() => _jobs.View is not { IsRunning: true }, TimeSpan.FromSeconds(30)); // Windows deletes no file that is still open
         _pcs.ForEach(pc => pc.Dispose());
         _services.Dispose();
         Directory.Delete(_folder, recursive: true);
@@ -101,7 +102,6 @@ public sealed class GameJobServiceTests : IDisposable
 
     private async Task<List<string>> LogAsync()
     {
-        await Task.Delay(100); // the last line is written right after the end
         using var scope = _services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<ClubDbContext>().EventLogEntries.OrderBy(e => e.Id)
             .Select(e => $"{e.PcId} {e.Type}: {e.Message}").ToListAsync();
