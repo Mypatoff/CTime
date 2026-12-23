@@ -31,7 +31,7 @@ public class ServerUpdater
     {
         // No overall time limit: the files are large and the admin can cancel. GitHub's API requires a User-Agent.
         var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ClubControl-Updater");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("CTime-Updater");
         return http;
     }
 

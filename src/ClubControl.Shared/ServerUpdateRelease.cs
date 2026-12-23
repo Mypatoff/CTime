@@ -26,8 +26,8 @@ public record ReleaseInfo(string CommitSha, DateTime PublishedUtc, IReadOnlyList
 public static class ServerUpdateRelease
 {
     /// <summary>The release the Build workflow keeps up to date with the newest build of main.</summary>
-    public const string ApiUrl = "https://api.github.com/repos/Mypatoff/ClubControl/releases/tags/latest";
-    public const string PageUrl = "https://github.com/Mypatoff/ClubControl/releases/tag/latest";
+    public const string ApiUrl = "https://api.github.com/repos/Mypatoff/CTime/releases/tags/latest";
+    public const string PageUrl = "https://github.com/Mypatoff/CTime/releases/tag/latest";
 
     public const string ServerZip = "ClubControl-Server-win-x64.zip";
     public const string ClientZip = "ClubControl-Client-win-x64.zip";

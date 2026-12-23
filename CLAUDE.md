@@ -25,8 +25,10 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
-  "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names, the update zips and
-  the GitHub address. Never rename those: "Update server" / "Update client" would break, or a club would start with an empty database.
+  "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names and
+  the update zips. Never rename those: "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
+  project is now Mypatoff/CTime; servers up to v0.1.6 still ask for Mypatoff/ClubControl and GitHub forwards them, so never create a new project with that
+  old name: it would end the forwarding.
 - EF model changes (new/changed columns, relationships) must ship with their migration in the same
   change - never push a schema-affecting edit without one (caused a prod crash loop once already).
 
@@ -372,7 +374,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Checked on Linux: `ClubControl.Tests` 268 pass; Client and Server compile against the WPF reference assemblies with XAML stubs;
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 200 pass; the real `ServerConnection` against an old and a new hub.
       NOT checked on Windows: the hotkey itself - unlock a PC, press it again (also hold it), and look at the card.
-- [ ] **Game screen instead of explorer.exe** (SPEC 7d; branch `game-screen`, not merged): written completely, being tested on Windows VMs. The
+- [x] **Game screen instead of explorer.exe** (SPEC 7d; released in v0.2.0 on 2026-12-23 after the owner tried it on Windows VMs). The
       owner chose to test when it was finished instead of running `scripts/game-screen-test/` first (that kit still works on its own).
       New program `ClubControl.Shell` (published into the client's folder; shares source files with the client by link), rules in
       Shared (`GameScreenPlan`, `ProgramRules`, `ShellCommand`, `GameEntries`, `GameScreenConfig`, `NormalRightsTask`), client side in
@@ -397,7 +399,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 204 pass, incl. the migration. The GitHub build of 2026-12-22 compiled
       everything for real (XAML, installer) and the game screen came up on a Windows 11 VM (2026-12-23). NOT checked yet: repair (also
       during a session), closing it without a restart (does Windows 11 let explorer go, and does it stay away?), blocking, games, "Update client", uninstall - README "Test list for the first PC". The server does not show when a PC gave up (client-log.txt only).
-- [ ] **New name CTime** (branch `rename-ctime`, on top of `game-screen`; the owner chose it on 2026-12-23): only what people see, see Rules. The setup file is `CTime-Setup.exe`; an
+- [x] **New name CTime** (v0.2.0; the owner chose it on 2026-12-23): only what people see, see Rules. The setup file is `CTime-Setup.exe`; an
       update over an old install keeps its folder and replaces the old shortcuts (`[InstallDelete]`). A club that never typed its own club name keeps
       "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime". The rolling "latest" release still holds the old
       `ClubControl-Setup.exe` after the first build from `main`: it has to be deleted there once by hand.
