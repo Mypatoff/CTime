@@ -1,6 +1,6 @@
 <Project>
   <!-- The one place the app version lives. Change it for each release, then tag the commit v<version>. -->
   <PropertyGroup>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
   </PropertyGroup>
 </Project>

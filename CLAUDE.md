@@ -26,7 +26,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - Version numbers: a release raises only the last number (0.1.0 -> 0.1.1 -> 0.1.2), also for new features. 0.2.0 was an exception (big new feature + new
-  name); next is 0.2.1. Never raise the middle or first number unless the owner asks for it.
+  name); after 0.2.1 comes 0.2.2. Never raise the middle or first number unless the owner asks for it.
 - Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
   "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names and
   the update zips. Never rename those (it needs a helper program in the update that moves everything; the owner postponed that on 2026-12-23): "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
@@ -407,12 +407,12 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       "ClubControl" on its screens until it does (Settings > General); only new installs start with "CTime".
       Checked on Linux: `ClubControl.Tests` 383 and `ClubControl.Server.Tests` (minus WPF-only `PcRowBindingTests`) 206 pass, all three programs compile, and small old/new
       server setups run over each other in Wine (shortcuts replaced, folder kept, "CTime" in the Windows app list). Not seen on real Windows yet.
-- [ ] Fix (on `main` since 2026-12-23, for v0.2.1): two ways a PC could miss "Update client". (1) The client could restart the PC for the game screen
+- [ ] Fix (released in v0.2.1 on 2026-12-23): two ways a PC could miss "Update client". (1) The client could restart the PC for the game screen
       (just ticked or unticked, locked and idle), or switch it off by auto-shutdown, while the update was still downloading; `ClientUpdater.IsRunning` now holds
       both back. (2) A PC that was not connected when its turn came was skipped without a word; now it shows as failed and gets a Warning line
       (`ClientUpdateTracker.Missed`). Found by reading the code after the owner said some PCs did not update; NOT confirmed as the cause (no client-log.txt seen).
       Tests: `ClientUpdateTrackerTests`; client part only compiled. PCs need one more update with the old behaviour before (1) protects them.
-- [ ] **Send games to other PCs + Install Visual C++ and DirectX** (SPEC 7e; on `main` since 2026-12-23, for v0.2.1; the owner asked for it on 2026-12-23). Engine in
+- [ ] **Send games to other PCs + Install Visual C++ and DirectX** (SPEC 7e; released in v0.2.1 on 2026-12-23 without a try on real gaming PCs first, the owner's decision). Engine in
       `ClubControl.Shared/Games` (plain .NET, tested with real files and sockets), Windows parts in the client's `GamePc`, the job for the whole club in the server's
       `Services/Games/GameJobService` (memory only, all bookkeeping on one exclusive scheduler), windows `SendGamesWindow`, `GameJobWindow`, `ChoosePcsWindow`. No migration.
       Remember when changing it: (1) `IGamePc` / `IPcLink` exist so that `TestPc` can play a whole club in one test; (2) an installer is never ended halfway; (3) the checksums of
