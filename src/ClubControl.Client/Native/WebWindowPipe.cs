@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Security.Principal;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,7 +35,8 @@ public static class WebWindowPipe
         {
             try
             {
-                using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out);
+                // "Identification": whoever is at the other end may see who we are, but never act with the client's admin rights.
+                using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Identification);
                 pipe.Connect((int)Patience.TotalMilliseconds);
                 pipe.Write(Encoding.UTF8.GetBytes(address + "\n")); // what is written stays readable after this side has closed
                 return true;
