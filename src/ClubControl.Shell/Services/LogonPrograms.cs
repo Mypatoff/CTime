@@ -91,7 +91,8 @@ public static class LogonPrograms
                 continue;
 
             using var approved = hive.OpenSubKey(ApprovedKey + "StartupFolder");
-            foreach (var file in Directory.EnumerateFiles(path).Where(GameEntries.IsLaunchable))
+            // No scripts: one of the two folders belongs to the player, and a script is only a text file.
+            foreach (var file in Directory.EnumerateFiles(path).Where(file => GameEntries.IsLaunchable(file) && !ScriptFile.Is(file)))
             {
                 if (ShellCommand.IsStartupEnabled(approved?.GetValue(Path.GetFileName(file)) as byte[]))
                     yield return (file, "");

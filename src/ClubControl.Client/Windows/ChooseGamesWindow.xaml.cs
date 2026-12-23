@@ -72,7 +72,7 @@ public partial class ChooseGamesWindow : Window
         var dialog = new OpenFileDialog
         {
             Title = Strings.Get("ChooseGamesAdd"),
-            Filter = "*.exe;*.lnk;*.url|*.exe;*.lnk;*.url",
+            Filter = "*.exe;*.lnk;*.url;*.bat;*.cmd|*.exe;*.lnk;*.url;*.bat;*.cmd",
             DereferenceLinks = false // keep the shortcut: it knows the start folder and the arguments
         };
         if (dialog.ShowDialog(this) != true)

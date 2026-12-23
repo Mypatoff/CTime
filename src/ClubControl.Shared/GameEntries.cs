@@ -9,7 +9,7 @@ public sealed record GameEntry(string Name, string Path, bool OnDesktop = false)
 /// </summary>
 public static class GameEntries
 {
-    private static readonly string[] Extensions = { ".lnk", ".url", ".exe" };
+    private static readonly string[] Extensions = { ".lnk", ".url", ".exe", ".bat", ".cmd" };
 
     /// <summary>"Counter-Strike 2.lnk" becomes "Counter-Strike 2".</summary>
     public static string NameOf(string path)

@@ -129,7 +129,15 @@ public sealed class GameTile : INotifyPropertyChanged
                 ClientLog.Info("GameTile.Start", shortcut is null ? Path
                     : $"{Path} -> {shortcut.Program} {shortcut.Arguments} (Start in: \"{shortcut.StartIn}\", used: \"{folder}\")");
 
-            Process.Start(new ProcessStartInfo(Path) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
+            // Windows says so when a program is gone; the command line that runs a script would only end without a word.
+            var isScript = shortcut is not null && ScriptFile.Is(shortcut.Program);
+            if (isScript && !File.Exists(shortcut!.Program))
+                throw new FileNotFoundException("The script is gone.", shortcut.Program);
+
+            var start = isScript
+                ? ScriptFile.StartInfo(shortcut!.Program, shortcut.Arguments, folder)
+                : new ProcessStartInfo(Path) { UseShellExecute = true, WorkingDirectory = folder };
+            Process.Start(start)?.Dispose();
 
             await Task.Delay(TimeSpan.FromSeconds(8));
         }
