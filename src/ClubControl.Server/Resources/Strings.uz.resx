@@ -1002,4 +1002,193 @@ To'langan deb belgilansinmi?</value>
   <data name="GameScreenHint" xml:space="preserve">
     <value>O'yinlar ekrani: o'yinchilar Windows ish stoli o'rniga faqat shu kompyuterda tanlangan o'yinlarni ko'radi. Kompyuter bloklangan va bo'sh paytda bir marta qayta yuklanadi. O'yinlarni tanlash uchun shu kompyuterda Ctrl+Shift+F12 ni bosing.</value>
   </data>
+  <data name="TabMaintenance" xml:space="preserve">
+    <value>Xizmat koʻrsatish</value>
+  </data>
+  <data name="MaintSendGamesHint" xml:space="preserve">
+    <value>Oʻyinlarni va ularning yorliqlarini bitta kompyuterdan qolganlariga koʻchiradi. Oʻyinni bir marta oʻrnating va hammasiga yuboring.</value>
+  </data>
+  <data name="MaintHelpersHint" xml:space="preserve">
+    <value>Koʻp oʻyinlar ishlashi uchun kerak boʻlgan Visual C++ 2005–2022 va DirectX ni oʻrnatadi. Faqat kompyuterda yoʻq boʻlganlarini.</value>
+  </data>
+  <data name="MaintUpdateClientHint" xml:space="preserve">
+    <value>Serverdagi klient versiyasini oʻyin kompyuterlariga oʻrnatadi, har bir necha soniyada bittadan. Har bir kompyuterda klient bir marta qayta ishga tushadi.</value>
+  </data>
+  <data name="MaintUpdateServerHint" xml:space="preserve">
+    <value>Internetdan CTimeʼning yangi versiyasini tekshiradi va shu kompyuterga oʻrnatadi.</value>
+  </data>
+  <data name="MaintUpdateButton" xml:space="preserve">
+    <value>Yangilash</value>
+  </data>
+  <data name="PcChecklistAll" xml:space="preserve">
+    <value>Barcha kompyuterlar</value>
+  </data>
+  <data name="SendGamesMenu" xml:space="preserve">
+    <value>Oʻyinlarni boshqa kompyuterlarga yuborish</value>
+  </data>
+  <data name="SendGamesTitle" xml:space="preserve">
+    <value>Oʻyinlarni boshqa kompyuterlarga yuborish</value>
+  </data>
+  <data name="SendGamesHint" xml:space="preserve">
+    <value>Faqat bloklangan kompyuterlar nusxa oladi, oʻyinchilarga xalaqit bermaydi. Oʻchiq yoki band kompyuter oʻyinlarni keyinroq oladi, buning uchun CTime shu kompyuterda ishlab turishi kerak. Bor fayllar qayta koʻchirilmaydi, hech narsa oʻchirilmaydi.</value>
+  </data>
+  <data name="SendGamesFrom" xml:space="preserve">
+    <value>Qaysi kompyuterdan</value>
+  </data>
+  <data name="SendGamesTo" xml:space="preserve">
+    <value>Shu kompyuterlarga</value>
+  </data>
+  <data name="SendGamesButton" xml:space="preserve">
+    <value>Yuborish</value>
+  </data>
+  <data name="SendGamesChoosePc" xml:space="preserve">
+    <value>Oʻyinlar bor kompyuterni tanlang.</value>
+  </data>
+  <data name="SendGamesLoading" xml:space="preserve">
+    <value>Bu kompyuterdagi oʻyinlar oʻqilmoqda…</value>
+  </data>
+  <data name="SendGamesNoneFormat" xml:space="preserve">
+    <value>Oʻyin topilmadi. Bu kompyuterda har bir oʻyin {0} ichida oʻz papkasida turishi kerak.</value>
+  </data>
+  <data name="SendGamesNotConnected" xml:space="preserve">
+    <value>Bu kompyuter hozir ulanmagan.</value>
+  </data>
+  <data name="SendGamesShortcutsFormat" xml:space="preserve">
+    <value>Ish stolidagi yorliq: {0}</value>
+  </data>
+  <data name="SendGamesNoShortcut" xml:space="preserve">
+    <value>Ish stolida yorliq yoʻq: oʻyinchilar bu oʻyinni koʻrmaydi</value>
+  </data>
+  <data name="SendGamesSummaryFormat" xml:space="preserve">
+    <value>Oʻyinlar: {0}, har bir kompyuterga {1}. Kompyuterlar: {2}</value>
+  </data>
+  <data name="GameJobBusy" xml:space="preserve">
+    <value>Hali yuborish yoki oʻrnatish davom etmoqda. Tugashini kuting yoki toʻxtating.</value>
+  </data>
+  <data name="GameJobTitleSend" xml:space="preserve">
+    <value>Oʻyinlar yuborilmoqda</value>
+  </data>
+  <data name="GameJobTitleHelpers" xml:space="preserve">
+    <value>Visual C++ va DirectX oʻrnatilmoqda</value>
+  </data>
+  <data name="GameJobColProgress" xml:space="preserve">
+    <value>Bajarildi</value>
+  </data>
+  <data name="GameJobStop" xml:space="preserve">
+    <value>Toʻxtatish</value>
+  </data>
+  <data name="GameJobStopConfirm" xml:space="preserve">
+    <value>Barcha kompyuterlarda toʻxtatilsinmi? Koʻchirilganlari keyingi safar uchun saqlanadi.</value>
+  </data>
+  <data name="GameJobStopped" xml:space="preserve">
+    <value>Toʻxtatildi</value>
+  </data>
+  <data name="GameJobFinished" xml:space="preserve">
+    <value>Tugadi</value>
+  </data>
+  <data name="GameJobHint" xml:space="preserve">
+    <value>Oynani yopish mumkin, ish davom etadi.</value>
+  </data>
+  <data name="GameJobChipQuestion" xml:space="preserve">
+    <value>Oʻyin haqida savol</value>
+  </data>
+  <data name="GameRowWaiting" xml:space="preserve">
+    <value>Navbat kutmoqda</value>
+  </data>
+  <data name="GameRowPcOff" xml:space="preserve">
+    <value>Oʻchiq</value>
+  </data>
+  <data name="GameRowPcInUse" xml:space="preserve">
+    <value>Band, keyinroq davom etadi</value>
+  </data>
+  <data name="GameRowSource" xml:space="preserve">
+    <value>Oʻyinlar shu yerdan olinadi</value>
+  </data>
+  <data name="GameRowDone" xml:space="preserve">
+    <value>Tayyor</value>
+  </data>
+  <data name="GameRowFailed" xml:space="preserve">
+    <value>Amalga oshmadi</value>
+  </data>
+  <data name="GameRowPreparingFormat" xml:space="preserve">
+    <value>{0} tayyorlanmoqda</value>
+  </data>
+  <data name="GameRowCopyingFormat" xml:space="preserve">
+    <value>{0} koʻchirilmoqda</value>
+  </data>
+  <data name="GameRowInstallingFormat" xml:space="preserve">
+    <value>{0} oʻrnatilmoqda</value>
+  </data>
+  <data name="GameRowSending" xml:space="preserve">
+    <value>boshqa kompyuterga yubormoqda</value>
+  </data>
+  <data name="GameRowNothingToDo" xml:space="preserve">
+    <value>hammasi bor edi</value>
+  </data>
+  <data name="GameRowNeedsRestart" xml:space="preserve">
+    <value>bu kompyuterni bir marta qayta yuklang</value>
+  </data>
+  <data name="GameItemScanningFormat" xml:space="preserve">
+    <value>{0} viruslarga tekshirilmoqda. Bu bir necha daqiqa olishi mumkin.</value>
+  </data>
+  <data name="GameItemLeftOutFormat" xml:space="preserve">
+    <value>{0} yuborilmaydi.</value>
+  </data>
+  <data name="GameNotScannedFormat" xml:space="preserve">
+    <value>Viruslarga tekshirilmadi, oʻsha kompyuterda Windows Defender oʻchiq yoki tekshira olmadi: {0}</value>
+  </data>
+  <data name="GameVirusFormat" xml:space="preserve">
+    <value>Windows Defender {0} ichida topdi: {1}. Buzilgan oʻyinlarda bu koʻp uchraydi, lekin haqiqiy virus ham boʻlishi mumkin.</value>
+  </data>
+  <data name="GameVirusSend" xml:space="preserve">
+    <value>Baribir yuborish</value>
+  </data>
+  <data name="GameVirusLeaveOut" xml:space="preserve">
+    <value>Yubormaslik</value>
+  </data>
+  <data name="GameHelpersTitle" xml:space="preserve">
+    <value>Visual C++ va DirectX ni oʻrnatish</value>
+  </data>
+  <data name="GameHelpersHint" xml:space="preserve">
+    <value>CTime fayllarni Microsoft saytidan bir marta yuklab oladi (taxminan 200 MB) va bloklangan kompyuterlarga hech qanday oynasiz oʻrnatadi. Oʻchiq yoki band kompyuterlar keyinroq oladi.</value>
+  </data>
+  <data name="GameHelpersButton" xml:space="preserve">
+    <value>Oʻrnatish</value>
+  </data>
+  <data name="GameHelpersDownloadingFormat" xml:space="preserve">
+    <value>Microsoft saytidan yuklab olinmoqda: {0}</value>
+  </data>
+  <data name="GameProblemCannotConnect" xml:space="preserve">
+    <value>Oʻyin bor kompyuterga ulanib boʻlmadi ({0}). Balki u yerda brandmauer yoki antivirus CTimeʼni bloklayotgandir.</value>
+  </data>
+  <data name="GameProblemConnectionLost" xml:space="preserve">
+    <value>Aloqa qayta-qayta uzildi {0}</value>
+  </data>
+  <data name="GameProblemNotEnoughSpace" xml:space="preserve">
+    <value>C diskida joy yetmaydi: {0}</value>
+  </data>
+  <data name="GameProblemCannotWrite" xml:space="preserve">
+    <value>Faylni almashtirib boʻlmadi. Balki oʻyin hali ochiqdir? {0}</value>
+  </data>
+  <data name="GameProblemFilesChanged" xml:space="preserve">
+    <value>Yuborish vaqtida oʻyin oʻzgardi. Uni qayta yuboring. {0}</value>
+  </data>
+  <data name="GameProblemCannotRead" xml:space="preserve">
+    <value>Faylni oʻqib boʻlmadi: {0}</value>
+  </data>
+  <data name="GameProblemNeedsAdministrator" xml:space="preserve">
+    <value>Bu kompyuterdagi Windows hisobi administrator emas, shuning uchun CTime u yerda hech narsa oʻrnata olmaydi {0}</value>
+  </data>
+  <data name="GameProblemInstallFailed" xml:space="preserve">
+    <value>Oʻrnatilmadi: {0}</value>
+  </data>
+  <data name="GameProblemOldClient" xml:space="preserve">
+    <value>Avval bu kompyuterda klientni yangilang {0}</value>
+  </data>
+  <data name="GameProblemCannotDownload" xml:space="preserve">
+    <value>Fayllarni Microsoft saytidan yuklab boʻlmadi. Bu kompyuterda internet bormi? {0}</value>
+  </data>
+  <data name="GameProblemOther" xml:space="preserve">
+    <value>{0}</value>
+  </data>
 </root>

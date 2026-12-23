@@ -1,0 +1,20 @@
+<UserControl x:Class="ClubControl.Server.Windows.PcChecklist"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <CheckBox x:Name="AllCheck" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="10,8" Click="OnAll" />
+        <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource DividerBrush}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="PcItems" Margin="10,6">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Click="OnOne" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1002,4 +1002,193 @@
   <data name="GameScreenHint" xml:space="preserve">
     <value>Экран игр: вместо рабочего стола Windows игроки видят только игры, выбранные на этом ПК. ПК один раз перезагрузится, когда будет заблокирован и свободен. Чтобы выбрать игры, нажмите на этом ПК Ctrl+Shift+F12.</value>
   </data>
+  <data name="TabMaintenance" xml:space="preserve">
+    <value>Обслуживание</value>
+  </data>
+  <data name="MaintSendGamesHint" xml:space="preserve">
+    <value>Копирует игры и их ярлыки с одного ПК на остальные. Установите игру один раз и отправьте всем.</value>
+  </data>
+  <data name="MaintHelpersHint" xml:space="preserve">
+    <value>Устанавливает то, без чего многие игры не запускаются: Visual C++ 2005–2022 и DirectX. Только то, чего нет на ПК.</value>
+  </data>
+  <data name="MaintUpdateClientHint" xml:space="preserve">
+    <value>Ставит на игровые ПК ту версию клиента, которая есть на сервере, по одному ПК раз в несколько секунд. Клиент на каждом ПК один раз перезапустится.</value>
+  </data>
+  <data name="MaintUpdateServerHint" xml:space="preserve">
+    <value>Проверяет в интернете новую версию CTime и устанавливает её на этот компьютер.</value>
+  </data>
+  <data name="MaintUpdateButton" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="PcChecklistAll" xml:space="preserve">
+    <value>Все ПК</value>
+  </data>
+  <data name="SendGamesMenu" xml:space="preserve">
+    <value>Отправить игры на другие ПК</value>
+  </data>
+  <data name="SendGamesTitle" xml:space="preserve">
+    <value>Отправить игры на другие ПК</value>
+  </data>
+  <data name="SendGamesHint" xml:space="preserve">
+    <value>Копируют только заблокированные ПК, игрокам это не мешает. ПК, который выключен или занят, получит игры позже, пока CTime работает на этом компьютере. То, что уже есть, заново не копируется, и ничего не удаляется.</value>
+  </data>
+  <data name="SendGamesFrom" xml:space="preserve">
+    <value>С какого ПК</value>
+  </data>
+  <data name="SendGamesTo" xml:space="preserve">
+    <value>На эти ПК</value>
+  </data>
+  <data name="SendGamesButton" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="SendGamesChoosePc" xml:space="preserve">
+    <value>Выберите ПК, на котором есть игры.</value>
+  </data>
+  <data name="SendGamesLoading" xml:space="preserve">
+    <value>Читаю список игр на этом ПК…</value>
+  </data>
+  <data name="SendGamesNoneFormat" xml:space="preserve">
+    <value>Игр не найдено. На этом ПК каждая игра должна лежать в своей папке внутри {0}.</value>
+  </data>
+  <data name="SendGamesNotConnected" xml:space="preserve">
+    <value>Этот ПК сейчас не подключён.</value>
+  </data>
+  <data name="SendGamesShortcutsFormat" xml:space="preserve">
+    <value>Ярлык на рабочем столе: {0}</value>
+  </data>
+  <data name="SendGamesNoShortcut" xml:space="preserve">
+    <value>Нет ярлыка на рабочем столе: игроки не увидят эту игру</value>
+  </data>
+  <data name="SendGamesSummaryFormat" xml:space="preserve">
+    <value>Игр: {0}, на каждый ПК {1}. ПК: {2}</value>
+  </data>
+  <data name="GameJobBusy" xml:space="preserve">
+    <value>Ещё идёт отправка или установка. Подождите, пока она закончится, или остановите её.</value>
+  </data>
+  <data name="GameJobTitleSend" xml:space="preserve">
+    <value>Отправка игр</value>
+  </data>
+  <data name="GameJobTitleHelpers" xml:space="preserve">
+    <value>Установка Visual C++ и DirectX</value>
+  </data>
+  <data name="GameJobColProgress" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="GameJobStop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="GameJobStopConfirm" xml:space="preserve">
+    <value>Остановить на всех ПК? То, что уже скопировано, сохранится до следующего раза.</value>
+  </data>
+  <data name="GameJobStopped" xml:space="preserve">
+    <value>Остановлено</value>
+  </data>
+  <data name="GameJobFinished" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="GameJobHint" xml:space="preserve">
+    <value>Окно можно закрыть, работа продолжится.</value>
+  </data>
+  <data name="GameJobChipQuestion" xml:space="preserve">
+    <value>Вопрос об игре</value>
+  </data>
+  <data name="GameRowWaiting" xml:space="preserve">
+    <value>Ждёт очереди</value>
+  </data>
+  <data name="GameRowPcOff" xml:space="preserve">
+    <value>Выключен</value>
+  </data>
+  <data name="GameRowPcInUse" xml:space="preserve">
+    <value>Занят, продолжит позже</value>
+  </data>
+  <data name="GameRowSource" xml:space="preserve">
+    <value>Игры берутся отсюда</value>
+  </data>
+  <data name="GameRowDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="GameRowFailed" xml:space="preserve">
+    <value>Не получилось</value>
+  </data>
+  <data name="GameRowPreparingFormat" xml:space="preserve">
+    <value>Готовит {0}</value>
+  </data>
+  <data name="GameRowCopyingFormat" xml:space="preserve">
+    <value>Копирует {0}</value>
+  </data>
+  <data name="GameRowInstallingFormat" xml:space="preserve">
+    <value>Устанавливает {0}</value>
+  </data>
+  <data name="GameRowSending" xml:space="preserve">
+    <value>отправляет другому ПК</value>
+  </data>
+  <data name="GameRowNothingToDo" xml:space="preserve">
+    <value>всё уже было</value>
+  </data>
+  <data name="GameRowNeedsRestart" xml:space="preserve">
+    <value>перезагрузите этот ПК один раз</value>
+  </data>
+  <data name="GameItemScanningFormat" xml:space="preserve">
+    <value>Проверяю {0} на вирусы. Это может занять несколько минут.</value>
+  </data>
+  <data name="GameItemLeftOutFormat" xml:space="preserve">
+    <value>{0} не отправляется.</value>
+  </data>
+  <data name="GameNotScannedFormat" xml:space="preserve">
+    <value>Не проверено на вирусы, Windows Defender на том ПК выключен или не смог проверить: {0}</value>
+  </data>
+  <data name="GameVirusFormat" xml:space="preserve">
+    <value>Windows Defender нашёл в {0}: {1}. Так часто бывает со взломанными играми, но это может быть и настоящий вирус.</value>
+  </data>
+  <data name="GameVirusSend" xml:space="preserve">
+    <value>Всё равно отправить</value>
+  </data>
+  <data name="GameVirusLeaveOut" xml:space="preserve">
+    <value>Не отправлять</value>
+  </data>
+  <data name="GameHelpersTitle" xml:space="preserve">
+    <value>Установить Visual C++ и DirectX</value>
+  </data>
+  <data name="GameHelpersHint" xml:space="preserve">
+    <value>CTime один раз скачает файлы с сайта Microsoft (около 200 МБ) и установит их на заблокированных ПК без каких-либо окон. ПК, которые выключены или заняты, получат их позже.</value>
+  </data>
+  <data name="GameHelpersButton" xml:space="preserve">
+    <value>Установить</value>
+  </data>
+  <data name="GameHelpersDownloadingFormat" xml:space="preserve">
+    <value>Скачиваю с сайта Microsoft: {0}</value>
+  </data>
+  <data name="GameProblemCannotConnect" xml:space="preserve">
+    <value>Не удалось подключиться к ПК с игрой ({0}). Возможно, CTime там блокирует брандмауэр или антивирус.</value>
+  </data>
+  <data name="GameProblemConnectionLost" xml:space="preserve">
+    <value>Соединение постоянно обрывалось {0}</value>
+  </data>
+  <data name="GameProblemNotEnoughSpace" xml:space="preserve">
+    <value>Не хватает места на диске C: {0}</value>
+  </data>
+  <data name="GameProblemCannotWrite" xml:space="preserve">
+    <value>Не удалось заменить файл. Может, игра там ещё запущена? {0}</value>
+  </data>
+  <data name="GameProblemFilesChanged" xml:space="preserve">
+    <value>Игра изменилась во время отправки. Отправьте её ещё раз. {0}</value>
+  </data>
+  <data name="GameProblemCannotRead" xml:space="preserve">
+    <value>Не удалось прочитать файл: {0}</value>
+  </data>
+  <data name="GameProblemNeedsAdministrator" xml:space="preserve">
+    <value>Учётная запись Windows на этом ПК не администратор, поэтому CTime не может там ничего установить {0}</value>
+  </data>
+  <data name="GameProblemInstallFailed" xml:space="preserve">
+    <value>Не установлено: {0}</value>
+  </data>
+  <data name="GameProblemOldClient" xml:space="preserve">
+    <value>Сначала обновите клиент на этом ПК {0}</value>
+  </data>
+  <data name="GameProblemCannotDownload" xml:space="preserve">
+    <value>Не удалось скачать файлы с сайта Microsoft. Есть ли на этом компьютере интернет? {0}</value>
+  </data>
+  <data name="GameProblemOther" xml:space="preserve">
+    <value>{0}</value>
+  </data>
 </root>

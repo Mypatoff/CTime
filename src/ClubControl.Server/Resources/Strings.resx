@@ -1002,4 +1002,193 @@ Mark it as paid?</value>
   <data name="GameScreenHint" xml:space="preserve">
     <value>Game screen: players see only the games chosen on that PC instead of the Windows desktop. The PC restarts once when it is locked and idle. To choose the games, press Ctrl+Shift+F12 on that PC.</value>
   </data>
+  <data name="TabMaintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="MaintSendGamesHint" xml:space="preserve">
+    <value>Copies games and their desktop icons from one PC to the others. Install a game once, send it everywhere.</value>
+  </data>
+  <data name="MaintHelpersHint" xml:space="preserve">
+    <value>Installs what many games need to start: Visual C++ 2005–2022 and DirectX. Only what is missing on a PC.</value>
+  </data>
+  <data name="MaintUpdateClientHint" xml:space="preserve">
+    <value>Installs the client version this server has on the gaming PCs, one PC every few seconds. Each PC restarts its client once.</value>
+  </data>
+  <data name="MaintUpdateServerHint" xml:space="preserve">
+    <value>Checks for a new CTime version on the internet and installs it on this computer.</value>
+  </data>
+  <data name="MaintUpdateButton" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="PcChecklistAll" xml:space="preserve">
+    <value>All PCs</value>
+  </data>
+  <data name="SendGamesMenu" xml:space="preserve">
+    <value>Send games to other PCs</value>
+  </data>
+  <data name="SendGamesTitle" xml:space="preserve">
+    <value>Send games to other PCs</value>
+  </data>
+  <data name="SendGamesHint" xml:space="preserve">
+    <value>Only locked PCs copy, so players are never disturbed. A PC that is off or in use gets the games later, as long as CTime runs on this computer. Files a PC already has are not copied again, and nothing is deleted.</value>
+  </data>
+  <data name="SendGamesFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SendGamesTo" xml:space="preserve">
+    <value>To these PCs</value>
+  </data>
+  <data name="SendGamesButton" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="SendGamesChoosePc" xml:space="preserve">
+    <value>Choose the PC that has the games.</value>
+  </data>
+  <data name="SendGamesLoading" xml:space="preserve">
+    <value>Reading the games on this PC…</value>
+  </data>
+  <data name="SendGamesNoneFormat" xml:space="preserve">
+    <value>No games found. Put every game in its own folder in {0} on that PC.</value>
+  </data>
+  <data name="SendGamesNotConnected" xml:space="preserve">
+    <value>This PC is not connected right now.</value>
+  </data>
+  <data name="SendGamesShortcutsFormat" xml:space="preserve">
+    <value>Icon on the desktop: {0}</value>
+  </data>
+  <data name="SendGamesNoShortcut" xml:space="preserve">
+    <value>No icon on the desktop: players will not see this game</value>
+  </data>
+  <data name="SendGamesSummaryFormat" xml:space="preserve">
+    <value>Games: {0}, {1} for each PC. PCs: {2}</value>
+  </data>
+  <data name="GameJobBusy" xml:space="preserve">
+    <value>Something is still being sent or installed. Wait until it has finished, or stop it.</value>
+  </data>
+  <data name="GameJobTitleSend" xml:space="preserve">
+    <value>Sending games</value>
+  </data>
+  <data name="GameJobTitleHelpers" xml:space="preserve">
+    <value>Installing Visual C++ and DirectX</value>
+  </data>
+  <data name="GameJobColProgress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="GameJobStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="GameJobStopConfirm" xml:space="preserve">
+    <value>Stop on all PCs? What has been copied so far is kept for the next time.</value>
+  </data>
+  <data name="GameJobStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="GameJobFinished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="GameJobHint" xml:space="preserve">
+    <value>You can close this window, the work goes on.</value>
+  </data>
+  <data name="GameJobChipQuestion" xml:space="preserve">
+    <value>Question about a game</value>
+  </data>
+  <data name="GameRowWaiting" xml:space="preserve">
+    <value>Waiting for its turn</value>
+  </data>
+  <data name="GameRowPcOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="GameRowPcInUse" xml:space="preserve">
+    <value>In use, continues later</value>
+  </data>
+  <data name="GameRowSource" xml:space="preserve">
+    <value>The games come from here</value>
+  </data>
+  <data name="GameRowDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="GameRowFailed" xml:space="preserve">
+    <value>Did not work</value>
+  </data>
+  <data name="GameRowPreparingFormat" xml:space="preserve">
+    <value>Preparing {0}</value>
+  </data>
+  <data name="GameRowCopyingFormat" xml:space="preserve">
+    <value>Copying {0}</value>
+  </data>
+  <data name="GameRowInstallingFormat" xml:space="preserve">
+    <value>Installing {0}</value>
+  </data>
+  <data name="GameRowSending" xml:space="preserve">
+    <value>sends to another PC</value>
+  </data>
+  <data name="GameRowNothingToDo" xml:space="preserve">
+    <value>nothing was missing</value>
+  </data>
+  <data name="GameRowNeedsRestart" xml:space="preserve">
+    <value>restart this PC once</value>
+  </data>
+  <data name="GameItemScanningFormat" xml:space="preserve">
+    <value>Checking {0} for viruses. This can take a few minutes.</value>
+  </data>
+  <data name="GameItemLeftOutFormat" xml:space="preserve">
+    <value>{0} was left out.</value>
+  </data>
+  <data name="GameNotScannedFormat" xml:space="preserve">
+    <value>Not checked for viruses, Windows Defender on that PC is off or could not scan: {0}</value>
+  </data>
+  <data name="GameVirusFormat" xml:space="preserve">
+    <value>Windows Defender found something in {0}: {1}. Cracked games often cause this, but it can also be a real virus.</value>
+  </data>
+  <data name="GameVirusSend" xml:space="preserve">
+    <value>Send anyway</value>
+  </data>
+  <data name="GameVirusLeaveOut" xml:space="preserve">
+    <value>Leave it out</value>
+  </data>
+  <data name="GameHelpersTitle" xml:space="preserve">
+    <value>Install Visual C++ and DirectX</value>
+  </data>
+  <data name="GameHelpersHint" xml:space="preserve">
+    <value>CTime downloads the files once from Microsoft (about 200 MB) and installs them on locked PCs, without any window. PCs that are off or in use follow later.</value>
+  </data>
+  <data name="GameHelpersButton" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="GameHelpersDownloadingFormat" xml:space="preserve">
+    <value>Downloading from Microsoft: {0}</value>
+  </data>
+  <data name="GameProblemCannotConnect" xml:space="preserve">
+    <value>Could not connect to the PC that has the game ({0}). Is a firewall or antivirus there blocking CTime?</value>
+  </data>
+  <data name="GameProblemConnectionLost" xml:space="preserve">
+    <value>The connection broke again and again {0}</value>
+  </data>
+  <data name="GameProblemNotEnoughSpace" xml:space="preserve">
+    <value>Not enough free space on drive C: {0}</value>
+  </data>
+  <data name="GameProblemCannotWrite" xml:space="preserve">
+    <value>A file could not be replaced. Is the game still running there? {0}</value>
+  </data>
+  <data name="GameProblemFilesChanged" xml:space="preserve">
+    <value>The game was changed while it was being sent. Send it again. {0}</value>
+  </data>
+  <data name="GameProblemCannotRead" xml:space="preserve">
+    <value>A file could not be read: {0}</value>
+  </data>
+  <data name="GameProblemNeedsAdministrator" xml:space="preserve">
+    <value>The Windows account on this PC is not an administrator, so CTime cannot install anything there {0}</value>
+  </data>
+  <data name="GameProblemInstallFailed" xml:space="preserve">
+    <value>Not installed: {0}</value>
+  </data>
+  <data name="GameProblemOldClient" xml:space="preserve">
+    <value>Update the client on this PC first {0}</value>
+  </data>
+  <data name="GameProblemCannotDownload" xml:space="preserve">
+    <value>The files could not be downloaded from Microsoft. Does this computer have internet? {0}</value>
+  </data>
+  <data name="GameProblemOther" xml:space="preserve">
+    <value>{0}</value>
+  </data>
 </root>

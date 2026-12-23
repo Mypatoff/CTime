@@ -16,6 +16,7 @@ using ClubControl.Server.Hubs;
 using ClubControl.Server.Resources;
 using ClubControl.Server.Security;
 using ClubControl.Server.Services;
+using ClubControl.Server.Services.Games;
 using ClubControl.Server.Windows;
 using ClubControl.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,12 @@ public partial class MainWindow : Window
                 await RefreshAsync();
         };
         _refreshTimer.Start();
+        // Logged out: the next user may be staff, who do not get the games window.
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible)
+                _gameJobWindow?.Close();
+        };
         IsVisibleChanged += async (_, _) =>
         {
             if (IsVisible && !_refreshing)
@@ -167,15 +174,22 @@ public partial class MainWindow : Window
 
     private double ToolbarWidth()
     {
-        // WPF hands back the size from the last layout when a panel is not marked dirty, and a button changed here
-        // does not mark its panel dirty by itself. Without this the answer is one look behind and the bar picks the wrong one.
-        ActionLeft.InvalidateMeasure();
-        ActionRight.InvalidateMeasure();
+        // WPF hands back the size from the last layout for everything that is not marked dirty, and a new text marks only the
+        // innermost part of its button. Without this the answer is one look behind and the last button gets cut off.
+        InvalidateAll(ActionLeft);
+        InvalidateAll(ActionRight);
 
         var infinite = new Size(double.PositiveInfinity, double.PositiveInfinity);
         ActionLeft.Measure(infinite);
         ActionRight.Measure(infinite);
         return ActionLeft.DesiredSize.Width + ActionRight.DesiredSize.Width;
+    }
+
+    private static void InvalidateAll(DependencyObject part)
+    {
+        (part as UIElement)?.InvalidateMeasure();
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++)
+            InvalidateAll(VisualTreeHelper.GetChild(part, i));
     }
 
     private void ApplyToolbarLabels(bool iconsOnly)
@@ -209,10 +223,8 @@ public partial class MainWindow : Window
         SetToolbarLabel(TurnOnButton, "⚡", Strings.Get("ToolbarTurnOn"));
         SetToolbarLabel(RestartButton, "🔁", Strings.Get("ToolbarRestart"));
         SetToolbarLabel(ShutDownButton, "⏻", Strings.Get("ToolbarShutDown"));
-        SetToolbarLabel(UpdateClientButton, "⬇", Strings.Get("ToolbarUpdateClient"));
         SetToolbarLabel(SettingsButton, "⚙", Strings.Get("ToolbarSettings"));
         SetToolbarLabel(ReportsButton, "📊", Strings.Get("ToolbarReports"));
-        SetToolbarLabel(UpdateServerButton, "⬆", Strings.Get("ToolbarUpdateServer"));
 
         CtxStart.Header = Strings.Get("ToolbarStart");
         CtxStop.Header = Strings.Get("ToolbarStop");
@@ -222,6 +234,7 @@ public partial class MainWindow : Window
         CtxRestart.Header = Strings.Get("ToolbarRestart");
         CtxShutDown.Header = Strings.Get("ToolbarShutDown");
         CtxProcesses.Header = "📋 " + Strings.Get("ProcessesMenu");
+        CtxSendGames.Header = "🎮 " + Strings.Get("SendGamesMenu");
         CtxUpdateClient.Header = Strings.Get("ToolbarUpdateClient");
         CtxReports.Header = "📊 " + Strings.Get("ToolbarReports");
 
@@ -245,9 +258,10 @@ public partial class MainWindow : Window
         var adminOnly = admin ? Visibility.Visible : Visibility.Collapsed;
 
         SettingsButton.Visibility = adminOnly;
-        UpdateServerButton.Visibility = adminOnly;
-        UpdateClientButton.Visibility = adminOnly;
+        CtxSendGames.Visibility = adminOnly;
         CtxUpdateClient.Visibility = adminOnly;
+        if (!admin)
+            _gameJobWindow?.Close();
         BarPage.ApplyRole(admin);
 
         var who = Strings.Get(admin ? "RoleAdmin" : "RoleStaff");
@@ -376,8 +390,9 @@ public partial class MainWindow : Window
         var updates = services.GetRequiredService<ClientUpdateTracker>();
         var clientMissing = services.GetRequiredService<ClientMissingTracker>();
         var rejections = services.GetRequiredService<AuthRejectionTracker>();
+        var gameJob = services.GetRequiredService<GameJobService>().View is { IsRunning: true } running ? running : null;
         var rows = pcs.Select(pc => BuildRow(pc, data.TariffNames, snapshots.GetValueOrDefault(pc.Id), updates.Get(pc.MachineGuid, DateTime.UtcNow),
-            clientMissing.IsMissing(pc.MachineGuid), rejections.IsRejected(pc.MachineGuid, DateTime.UtcNow))).ToList();
+            clientMissing.IsMissing(pc.MachineGuid), rejections.IsRejected(pc.MachineGuid, DateTime.UtcNow), GameTexts.Card(gameJob, pc.Id))).ToList();
 
         // The same cards in the same order (the usual case, every second): the cards on screen just take the new
         // values, and only those that changed redraw. Rebuilding all of them every second was most of this
@@ -406,6 +421,11 @@ public partial class MainWindow : Window
 
         UpdateCounters(rows);
         UpdateShiftControls(data.OpenShift);
+
+        GameJobChip.Visibility = gameJob is null ? Visibility.Collapsed : Visibility.Visible;
+        GameJobChipText.Text = gameJob is null ? "" : gameJob.Items.Any(i => i.State == GameItemState.NeedsDecision)
+            ? "🎮 " + Strings.Get("GameJobChipQuestion")
+            : $"🎮 {gameJob.Percent:P0}";
 
         ApplyBarEnabled(data.BarEnabled);
         UnpaidChip.Visibility = data.BarEnabled && data.Unpaid.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -526,7 +546,7 @@ public partial class MainWindow : Window
         await RefreshAsync();
     }
 
-    private static PcRow BuildRow(Pc pc,Dictionary<int, string> tariffNames, SessionService.ActiveSessionSnapshot? snap, ClientUpdateInfo? update, bool clientMissing, bool authRejected)
+    private static PcRow BuildRow(Pc pc,Dictionary<int, string> tariffNames, SessionService.ActiveSessionSnapshot? snap, ClientUpdateInfo? update, bool clientMissing, bool authRejected, string gameWork)
     {
         var amount = "";
         var start = "";
@@ -578,6 +598,7 @@ public partial class MainWindow : Window
             Note = snap?.Note ?? "",
             ExtrasUzs = snap?.ExtrasUzs ?? 0,
             Update = update,
+            GameWork = gameWork,
             ClientMissing = clientMissing,
             AuthRejected = authRejected,
             ClientVersion = pc.IsOnline ? ClubHub.GetClientVersion(pc.MachineGuid) : ""
@@ -1227,6 +1248,84 @@ public partial class MainWindow : Window
         await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true);
     }
 
+    /// <summary>Settings > Maintenance > Update client: the admin ticks the PCs in a list instead of selecting cards.</summary>
+    public async Task UpdateClientsAsync(Window owner)
+    {
+        if (!CurrentUser.IsAdmin)
+            return;
+
+        var choose = new ChoosePcsWindow(Services, Strings.Get("ToolbarUpdateClient"), Strings.Get("MaintUpdateClientHint"), Strings.Get("MaintUpdateButton")) { Owner = owner };
+        if (choose.ShowDialog() != true)
+            return;
+
+        var chosen = _shownRows.Where(row => choose.ChosenIds.Contains(row.Id)).ToList();
+        if (chosen.Count > 0) // an empty list would mean "all PCs" there
+            await RunPowerActionAsync((power, pcs) => power.UpdateClientAsync(pcs), checkActiveSessions: true, chosen);
+    }
+
+    // ---- sending games, installing Visual C++ / DirectX (SPEC 7e), admin only ----
+
+    private GameJobWindow? _gameJobWindow;
+
+    /// <summary>Right-click > Send games: from the PC under the mouse.</summary>
+    private void OnSendGames(object sender, RoutedEventArgs e)
+    {
+        var selected = PcList.SelectedItems.Cast<PcRow>().ToList();
+        SendGames(this, selected.Count == 1 ? selected[0].Id : null);
+    }
+
+    /// <summary>Asks what to send and starts it, or shows the job that is still running.</summary>
+    public void SendGames(Window owner, int? fromPcId = null)
+    {
+        if (!CurrentUser.IsAdmin)
+            return;
+
+        if (Services.GetRequiredService<GameJobService>().View is { IsRunning: true }
+            || new SendGamesWindow(Services, fromPcId) { Owner = owner }.ShowDialog() == true)
+            ShowGameJob(owner);
+    }
+
+    public void InstallGameHelpers(Window owner)
+    {
+        if (!CurrentUser.IsAdmin)
+            return;
+
+        var jobs = Services.GetRequiredService<GameJobService>();
+        if (jobs.View is not { IsRunning: true })
+        {
+            var choose = new ChoosePcsWindow(Services, Strings.Get("GameHelpersTitle"), Strings.Get("GameHelpersHint"), Strings.Get("GameHelpersButton")) { Owner = owner };
+            if (choose.ShowDialog() != true || !jobs.StartHelpers(choose.ChosenIds))
+                return;
+        }
+
+        ShowGameJob(owner);
+    }
+
+    private void OnGameJobChipClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (CurrentUser.IsAdmin)
+            ShowGameJob(this);
+    }
+
+    /// <summary>Beside the main panel it stays open while the admin works on; over Settings it has to be closed first.</summary>
+    private void ShowGameJob(Window owner)
+    {
+        if (owner != this)
+        {
+            new GameJobWindow(Services) { Owner = owner }.ShowDialog();
+            return;
+        }
+
+        if (_gameJobWindow is null)
+        {
+            _gameJobWindow = new GameJobWindow(Services) { Owner = this };
+            _gameJobWindow.Closed += (_, _) => _gameJobWindow = null;
+            _gameJobWindow.Show();
+        }
+
+        _gameJobWindow.Activate();
+    }
+
     /// <summary>Right-click > Processes: what runs on one connected PC, and ending one (a frozen game). Staff may use it too.</summary>
     private void OnProcesses(object sender, RoutedEventArgs e)
     {
@@ -1249,7 +1348,7 @@ public partial class MainWindow : Window
     /// "Update client" sends one PC every few seconds, so a whole club takes minutes. A second click meanwhile would send
     /// every PC the command again (and queue a second download), so only one power action runs at a time.
     /// </summary>
-    private async Task RunPowerActionAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
+    private async Task RunPowerActionAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions, List<PcRow>? chosen = null)
     {
         if (_powerBusy)
         {
@@ -1260,7 +1359,7 @@ public partial class MainWindow : Window
         _powerBusy = true;
         try
         {
-            await RunPowerActionCoreAsync(action, checkActiveSessions);
+            await RunPowerActionCoreAsync(action, checkActiveSessions, chosen);
         }
         finally
         {
@@ -1268,9 +1367,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task RunPowerActionCoreAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions)
+    private async Task RunPowerActionCoreAsync(Func<PowerService, List<Pc>, Task<int>> action, bool checkActiveSessions, List<PcRow>? chosen)
     {
-        var selected = PcList.SelectedItems.Cast<PcRow>().ToList();
+        var selected = chosen ?? PcList.SelectedItems.Cast<PcRow>().ToList();
         List<PcRow> targets;
 
         if (selected.Count == 0)
@@ -1322,12 +1421,6 @@ public partial class MainWindow : Window
             ((App)Application.Current).ApplyThemeAndRefreshWindows(newTheme);
         else if (saved)
             await RefreshAsync();
-    }
-
-    private void OnUpdateServer(object sender, RoutedEventArgs e)
-    {
-        if (CurrentUser.IsAdmin)
-            new ServerUpdateWindow { Owner = this }.ShowDialog();
     }
 
     // ---- the two main pages ----

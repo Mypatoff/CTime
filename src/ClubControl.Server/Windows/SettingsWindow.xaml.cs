@@ -59,6 +59,18 @@ public partial class SettingsWindow : Window
         Closed += (_, _) => _scope.Dispose();
     }
 
+    // ---- Maintenance: the main window does the work, this window is only the place for the buttons ----
+
+    private MainWindow Panel => (MainWindow)Owner;
+
+    private void OnSendGames(object sender, RoutedEventArgs e) => Panel.SendGames(this);
+
+    private void OnGameHelpers(object sender, RoutedEventArgs e) => Panel.InstallGameHelpers(this);
+
+    private async void OnUpdateClients(object sender, RoutedEventArgs e) => await Panel.UpdateClientsAsync(this);
+
+    private void OnUpdateServer(object sender, RoutedEventArgs e) => new ServerUpdateWindow { Owner = this }.ShowDialog();
+
     private void ApplyLocalization()
     {
         Title = Strings.Get("SettingsTitle");
@@ -112,6 +124,15 @@ public partial class SettingsWindow : Window
         OnlineColumn.Header = Strings.Get("ColumnOnline");
 
         StaffTab.Header = Strings.Get("TabStaff");
+        MaintenanceTab.Header = Strings.Get("TabMaintenance");
+        SendGamesButton.Content = "🎮 " + Strings.Get("SendGamesTitle");
+        SendGamesText.Text = Strings.Get("MaintSendGamesHint");
+        GameHelpersButton.Content = "🧩 " + Strings.Get("GameHelpersTitle");
+        GameHelpersText.Text = Strings.Get("MaintHelpersHint");
+        UpdateClientsButton.Content = "⬇ " + Strings.Get("ToolbarUpdateClient");
+        UpdateClientsText.Text = Strings.Get("MaintUpdateClientHint");
+        UpdateServerButton.Content = "⬆ " + Strings.Get("ToolbarUpdateServer");
+        UpdateServerText.Text = Strings.Get("MaintUpdateServerHint");
         StaffHintText.Text = Strings.Format("StaffHint", StaffAccount.AdminLogin);
         StaffLoginLabel.Text = Strings.Get("LabelStaffLogin");
         StaffPasswordLabel.Text = Strings.Get("LabelStaffPassword");

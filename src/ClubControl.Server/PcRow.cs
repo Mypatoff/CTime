@@ -57,6 +57,7 @@ public class PcRow : INotifyPropertyChanged
         if (EndDisplay != fresh.EndDisplay) { EndDisplay = fresh.EndDisplay; otherChanged = true; }
         if (ClientVersion != fresh.ClientVersion) { ClientVersion = fresh.ClientVersion; otherChanged = true; }
         if (!Equals(Update, fresh.Update)) { Update = fresh.Update; otherChanged = true; }
+        if (GameWork != fresh.GameWork) { GameWork = fresh.GameWork; otherChanged = true; }
         if (AuthRejected != fresh.AuthRejected) { AuthRejected = fresh.AuthRejected; otherChanged = true; }
         if (ClientMissing != fresh.ClientMissing) { ClientMissing = fresh.ClientMissing; otherChanged = true; }
         if (Note != fresh.Note) { Note = fresh.Note; otherChanged = true; }
@@ -106,6 +107,9 @@ public class PcRow : INotifyPropertyChanged
     /// <summary>Progress / result of the last "Update client" on this PC; null when there is nothing to show.</summary>
     public ClientUpdateInfo? Update { get; set; }
 
+    /// <summary>What this PC does for "Send games" / "Install game helpers" right now ("🎮 ⬇ 45 %"); empty when nothing.</summary>
+    public string GameWork { get; set; } = "";
+
     /// <summary>The client on this PC keeps connecting but the server rejects its token (see <see cref="Services.AuthRejectionTracker"/>).</summary>
     public bool AuthRejected { get; set; }
 
@@ -121,6 +125,7 @@ public class PcRow : INotifyPropertyChanged
     public string CardStateDisplay => Update is not null ? UpdateDisplay
         : IsAuthRejected ? Strings.Get("AuthRejectedCard")
         : IsClientMissing ? Strings.Get("ClientMissingCard")
+        : GameWork != "" ? GameWork
         : StateDisplay;
 
     private string UpdateDisplay => Update?.Status switch

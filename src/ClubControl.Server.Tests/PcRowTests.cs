@@ -37,6 +37,7 @@ public class PcRowTests
         fresh.ClientMissing = true;
         fresh.AuthRejected = true;
         fresh.Hostname = "no23";
+        fresh.GameWork = "🎮 ⬇ 45 %";
 
         shown.CopyFrom(fresh);
 

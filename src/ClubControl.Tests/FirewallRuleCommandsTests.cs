@@ -43,4 +43,15 @@ public class FirewallRuleCommandsTests
         Assert.DoesNotContain("profile=public", args);
         Assert.DoesNotContain("profile=domain", args);
     }
+
+    [Fact]
+    public void The_rule_for_sending_games_is_only_for_our_program_our_port_and_the_own_network()
+    {
+        var args = FirewallRuleCommands.AddLocalNetworkRuleArguments(NetworkConstants.GamesFirewallRule, 5052, @"C:\Program Files\ClubControl\Client\ClubControl.Client.exe");
+
+        Assert.Contains("name=\"CTime games (TCP 5052)\"", args);
+        Assert.Contains("dir=in action=allow protocol=TCP localport=5052 ", args);
+        Assert.Contains("remoteip=localsubnet", args);
+        Assert.Contains("program=\"C:\\Program Files\\ClubControl\\Client\\ClubControl.Client.exe\"", args);
+    }
 }

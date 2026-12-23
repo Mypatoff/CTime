@@ -73,7 +73,7 @@
             <Viewbox Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" FontSize="22" FontWeight="Bold" TextWrapping="NoWrap">
-                        <Run Text="CLUB" Foreground="{StaticResource AccentBrush}" /><Run Text="CONTROL" />
+                        <Run Text="C" Foreground="{StaticResource AccentBrush}" /><Run Text="Time" />
                     </TextBlock>
                     <!-- The two main pages: the computers, and the bar -->
                     <StackPanel x:Name="NavPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="28,0,0,0">
@@ -124,6 +124,11 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    <!-- Games are being sent, or Visual C++ / DirectX installed: click for the details -->
+                    <Border x:Name="GameJobChip" Style="{StaticResource ChipStyle}" Margin="12,0,0,0" Cursor="Hand"
+                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Visibility="Collapsed" MouseLeftButtonUp="OnGameJobChipClick">
+                        <TextBlock x:Name="GameJobChipText" Style="{StaticResource ChipTextStyle}" FontWeight="Bold" />
+                    </Border>
                     <!-- Bar sales nobody has paid yet; shown on both pages, only while there are some -->
                     <Border x:Name="UnpaidChip" Style="{StaticResource ChipStyle}" Margin="12,0,0,0" Cursor="Hand"
                             BorderBrush="{StaticResource ErrorBrush}" BorderThickness="2" Visibility="Collapsed" MouseLeftButtonUp="OnUnpaidChipClick">
@@ -154,12 +159,11 @@
                     BorderThickness="1" CornerRadius="12" Padding="10,8" SizeChanged="OnActionBarSizeChanged">
                 <DockPanel x:Name="ActionPanel">
                     <StackPanel x:Name="ActionRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
-                        <Button x:Name="ShiftButton" Margin="0,0,14,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnShiftToggle" />
-                        <Button x:Name="UpdateServerButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnUpdateServer" />
-                        <Button x:Name="SettingsButton" Margin="0,0,6,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnSettings" />
-                        <Button x:Name="ReportsButton" Style="{StaticResource SecondaryButtonStyle}" Click="OnReports" />
+                        <Button x:Name="ShiftButton" Margin="0,2,14,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnShiftToggle" />
+                        <Button x:Name="SettingsButton" Margin="0,2,6,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnSettings" />
+                        <Button x:Name="ReportsButton" Margin="0,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnReports" />
                         <!-- Says who is logged in (admin / staff); hides the panel and asks for the next login. -->
-                        <Button x:Name="LogOutButton" Margin="14,0,0,0" Style="{StaticResource SecondaryButtonStyle}" Click="OnLogOut" />
+                        <Button x:Name="LogOutButton" Margin="14,2,0,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnLogOut" />
                     </StackPanel>
                     <StackPanel x:Name="ActionLeft" Orientation="Horizontal">
                         <Button x:Name="StartButton" Margin="0,2,6,2" Style="{StaticResource SuccessButtonStyle}" Click="OnStart" />
@@ -170,8 +174,8 @@
                         <Border Width="1" Background="{StaticResource DividerBrush}" Margin="0,2,14,2" />
                         <Button x:Name="TurnOnButton" Margin="0,2,6,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnTurnOn" />
                         <Button x:Name="RestartButton" Margin="0,2,6,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnRestart" />
-                        <Button x:Name="ShutDownButton" Margin="0,2,6,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnShutDown" />
-                        <Button x:Name="UpdateClientButton" Margin="0,2,0,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnUpdateClient" />
+                        <Button x:Name="ShutDownButton" Margin="0,2,0,2" Style="{StaticResource SecondaryButtonStyle}" Click="OnShutDown" />
+                        <!-- Rarely used things (Update server / client, games) are in Settings > Maintenance and in the right-click menu -->
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -201,6 +205,7 @@
                             <MenuItem x:Name="CtxRestart" Click="OnRestart" />
                             <MenuItem x:Name="CtxShutDown" Click="OnShutDown" />
                             <MenuItem x:Name="CtxProcesses" Click="OnProcesses" />
+                            <MenuItem x:Name="CtxSendGames" Click="OnSendGames" />
                             <MenuItem x:Name="CtxUpdateClient" Click="OnUpdateClient" />
                             <Separator />
                             <MenuItem x:Name="CtxReports" Click="OnReports" />

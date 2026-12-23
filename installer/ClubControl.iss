@@ -138,6 +138,8 @@ const
   ClientTaskName = 'ClubControl Client';
   TcpRuleName = 'ClubControl Server (TCP 5050)';
   UdpRuleName = 'ClubControl Discovery (UDP 5051)';
+  // Not made by setup: the client adds it itself before it sends games to another PC (NetworkConstants.GamesFirewallRule).
+  GamesRuleName = 'CTime games (TCP 5052)';
   MaxClientNameLength = 32; // same as ClientName.MaxLength in ClubControl.Shared
 
 var
@@ -378,8 +380,9 @@ begin
           '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\Client\remove-game-screen.ps1') + '"') <> 0 then
           if not UninstallSilent then
             MsgBox(CustomMessage('GameScreenLeft'), mbError, MB_OK);
+      RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + GamesRuleName + '"');
     end;
-    // The firewall rules belong to the server install only.
+    // The other two firewall rules belong to the server install only.
     if FileExists(ExpandConstant('{app}\Server\ClubControl.Server.exe')) then
     begin
       RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + TcpRuleName + '"');

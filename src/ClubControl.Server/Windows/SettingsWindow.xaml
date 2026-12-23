@@ -1,7 +1,7 @@
 <Window x:Class="ClubControl.Server.Windows.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Width="680" Height="560"
+        Title="Settings" Width="760" Height="580"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="16">
         <TextBlock x:Name="ErrorText" DockPanel.Dock="Bottom" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -124,6 +124,32 @@
                     <TextBlock x:Name="StaffPasswordLabel" Margin="0,0,0,2" TextWrapping="Wrap" />
                     <PasswordBox x:Name="StaffPasswordBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,10" />
                 </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Things that are needed only now and then. They work at once, without "Save". -->
+            <TabItem x:Name="MaintenanceTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Button x:Name="SendGamesButton" Grid.Row="0" MinHeight="40" Padding="16,8" Margin="0,6" VerticalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}" Click="OnSendGames" />
+                    <TextBlock x:Name="SendGamesText" Grid.Row="0" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,10,0,10" />
+                    <Button x:Name="GameHelpersButton" Grid.Row="1" MinHeight="40" Padding="16,8" Margin="0,6" VerticalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}" Click="OnGameHelpers" />
+                    <TextBlock x:Name="GameHelpersText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,10,0,10" />
+                    <Button x:Name="UpdateClientsButton" Grid.Row="2" MinHeight="40" Padding="16,8" Margin="0,6" VerticalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}" Click="OnUpdateClients" />
+                    <TextBlock x:Name="UpdateClientsText" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,10,0,10" />
+                    <Button x:Name="UpdateServerButton" Grid.Row="3" MinHeight="40" Padding="16,8" Margin="0,6" VerticalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}" Click="OnUpdateServer" />
+                    <TextBlock x:Name="UpdateServerText" Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,10,0,10" />
+                </Grid>
                 </ScrollViewer>
             </TabItem>
         </TabControl>
