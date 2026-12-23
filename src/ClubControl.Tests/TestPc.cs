@@ -39,9 +39,20 @@ public sealed class TestPc : IGamePc, IDisposable
         Worker.SetAllowed(true);
     }
 
+    /// <summary>
+    /// While this is closed, a copy to this PC stands still just before its first file. So a test can do something in the middle of
+    /// a copy, however fast the computer is that runs it.
+    /// </summary>
+    public ManualResetEventSlim CopyGate { get; } = new(true);
+    public bool IsAtGate => _isAtGate;
+    private volatile bool _isAtGate;
+
     public void RestartClient()
     {
-        Worker.Dispose();
+        var old = Worker;
+        old.Dispose();
+        CopyGate.Set();
+        SpinWait.SpinUntil(() => !old.IsBusy, TimeSpan.FromSeconds(10)); // on a real PC nothing of the old program is left either
         Worker = new GameWorker(this, Address, Port);
         Worker.SetAllowed(true);
     }
@@ -60,7 +71,16 @@ public sealed class TestPc : IGamePc, IDisposable
     public void PlaceShortcuts(string game, List<GameShortcut> shortcuts) => Placed.AddRange(shortcuts.Select(s => $"{game}: {s.Name}"));
     public VirusScanResult Scan(string folder, CancellationToken stop) => ScanResult;
     public void AllowIncoming() => FirewallOpened++;
-    public long FreeBytes() => Free;
+
+    /// <summary>Asked once per copy, right before the first file.</summary>
+    public long FreeBytes()
+    {
+        _isAtGate = true;
+        CopyGate.Wait(TimeSpan.FromMinutes(1));
+        _isAtGate = false;
+        return Free;
+    }
+
     public int Flushed { get; private set; }
     public void FlushDisk() => Flushed++;
     public List<GameHelper> MissingHelpers() => Missing.ToList();
@@ -123,6 +143,7 @@ public sealed class TestPc : IGamePc, IDisposable
     public void Dispose()
     {
         Worker.Dispose();
+        CopyGate.Set();
         try { Directory.Delete(Folder, recursive: true); } catch (IOException) { }
     }
 }

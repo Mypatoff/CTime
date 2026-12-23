@@ -159,16 +159,21 @@ public sealed class GameJobServiceTests : IDisposable
     public async Task A_player_who_comes_in_the_middle_only_delays_it()
     {
         AddPcs(3);
-        _jobs.StartSending(1, [MakeGame("Dota", 150_000_000)], [2, 3]);
+        _pcs[1].CopyGate.Reset();
+        _pcs[2].CopyGate.Reset();
+        _jobs.StartSending(1, [MakeGame("Dota", 5_000_000)], [2, 3]);
 
-        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying && Row(v, 2).Percent > 0.02);
+        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying && _pcs[1].IsAtGate);
         await ChangeAsync(2, PcState.PrepaySession);
+        _pcs[1].CopyGate.Set();
         await WaitAsync(v => Row(v, 2).State == GameRowState.PcInUse);
         Assert.False(_pcs[1].Worker.IsBusy);
 
-        await WaitAsync(v => Row(v, 3).State == GameRowState.Copying && Row(v, 3).Percent > 0.02);
+        await WaitAsync(v => Row(v, 3).State == GameRowState.Copying && _pcs[2].IsAtGate);
         await ChangeAsync(1, PcState.PostpaySession); // now the sending one
+        _pcs[2].CopyGate.Set();
         await WaitAsync(v => Row(v, 3).State is GameRowState.Waiting);
+        Assert.False(Has(2, "Dota") || Has(3, "Dota"));
 
         await ChangeAsync(1, PcState.Locked);
         await ChangeAsync(2, PcState.Locked);
@@ -180,8 +185,9 @@ public sealed class GameJobServiceTests : IDisposable
     public async Task A_client_that_restarts_starts_again_by_itself()
     {
         AddPcs(3);
-        _jobs.StartSending(1, [MakeGame("Dota", 150_000_000)], [2, 3]);
-        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying && Row(v, 2).Percent > 0.02);
+        _pcs[1].CopyGate.Reset();
+        _jobs.StartSending(1, [MakeGame("Dota", 5_000_000)], [2, 3]);
+        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying && _pcs[1].IsAtGate);
 
         _pcs[0].RestartClient(); // has lost the list of the game: it has to be made again
         _pcs[1].RestartClient();
@@ -255,10 +261,10 @@ public sealed class GameJobServiceTests : IDisposable
     public async Task A_PC_that_cannot_send_is_not_asked_again_at_once()
     {
         AddPcs(2);
-        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2]);
         // Its port is taken by another program, so it can never send.
         using var other = new System.Net.Sockets.TcpListener(_pcs[0].Address, TestPc.Port);
         other.Start();
+        _jobs.StartSending(1, [MakeGame("Dota", 100_000)], [2]);
 
         await WaitAsync(v => v.Items[0].State == GameItemState.Ready);
         await Task.Delay(300);
@@ -272,16 +278,20 @@ public sealed class GameJobServiceTests : IDisposable
     public async Task Stop_ends_everything_and_a_new_job_can_start()
     {
         AddPcs(3);
-        var game = MakeGame("Dota", 150_000_000);
+        _pcs[1].CopyGate.Reset();
+        _pcs[2].CopyGate.Reset();
+        var game = MakeGame("Dota", 5_000_000);
         _jobs.StartSending(1, [game], [2, 3]);
-        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying);
+        await WaitAsync(v => Row(v, 2).State == GameRowState.Copying && _pcs[1].IsAtGate);
 
         _jobs.Stop();
         Assert.True((await FinishAsync()).WasStopped);
+        _pcs[1].CopyGate.Set();
+        _pcs[2].CopyGate.Set();
         for (var i = 0; i < 100 && _pcs.Any(pc => pc.Worker.IsBusy); i++)
             await Task.Delay(20);
         Assert.All(_pcs, pc => Assert.False(pc.Worker.IsBusy));
-        Assert.False(Has(3, "Dota"));
+        Assert.False(Has(2, "Dota") || Has(3, "Dota"));
 
         Assert.True(_jobs.StartSending(1, [game], [2]));
         await FinishAsync();
