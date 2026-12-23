@@ -8,6 +8,9 @@ public static class WakeOnLan
 {
     public const int Port = 9;
 
+    /// <summary>A PC says itself what its address is; some network adapters have one of another length, and those cannot be woken.</summary>
+    public static bool IsMacAddress(string? text) => Regex.Replace(text ?? "", "[^0-9A-Fa-f]", "").Length == 12;
+
     /// <summary>6 bytes of 0xFF followed by the 6-byte MAC address repeated 16 times (102 bytes total).</summary>
     public static byte[] BuildMagicPacket(string macAddress)
     {

@@ -1174,7 +1174,7 @@ To'langan deb belgilansinmi?</value>
     <value>C diskida joy yetmaydi: {0}</value>
   </data>
   <data name="GameProblemCannotWrite" xml:space="preserve">
-    <value>Faylni almashtirib boʻlmadi. Balki oʻyin hali ochiqdir? {0}</value>
+    <value>Faylni almashtirib boʻlmadi. Balki oʻyin hali ochiqdir yoki faylni antivirus oʻchirgandir? {0}</value>
   </data>
   <data name="GameProblemFilesChanged" xml:space="preserve">
     <value>Yuborish vaqtida oʻyin oʻzgardi. Uni qayta yuboring. {0}</value>

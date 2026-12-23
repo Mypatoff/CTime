@@ -36,7 +36,7 @@ public class PowerService
     public async Task<int> TurnOnAsync(IEnumerable<Pc> pcs)
     {
         var sent = 0;
-        foreach (var pc in pcs.Where(p => !string.IsNullOrWhiteSpace(p.MacAddress)))
+        foreach (var pc in pcs.Where(p => WakeOnLan.IsMacAddress(p.MacAddress)))
         {
             await SendMagicPacketAsync(pc.MacAddress);
             sent++;
@@ -53,7 +53,7 @@ public class PowerService
     /// address at least once. (A PC that is on but has lost its client also matches; the packet is harmless to it.)
     /// </summary>
     public static bool NeedsWakeUp(Pc pc) =>
-        !pc.IsManual && pc.Kind == ResourceKind.Computer && !pc.IsOnline && !string.IsNullOrWhiteSpace(pc.MacAddress);
+        !pc.IsManual && pc.Kind == ResourceKind.Computer && !pc.IsOnline && WakeOnLan.IsMacAddress(pc.MacAddress);
 
     /// <summary>
     /// Called after sessions were started: sends Wake-on-LAN to those PCs that are switched off, so the

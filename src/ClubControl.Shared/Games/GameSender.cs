@@ -12,8 +12,11 @@ public sealed class GameSender : IDisposable
 {
     public const int DefaultPort = 5052;
 
-    /// <summary>An offer nobody has used for this long is over (the other PC was switched off).</summary>
-    public static readonly TimeSpan OfferLifetime = TimeSpan.FromMinutes(10);
+    /// <summary>
+    /// An offer nobody has used for this long is over. The server closes offers itself, so this is only for when the server is gone.
+    /// Long, because a PC that goes on with a big game first reads what it already has and asks for nothing meanwhile.
+    /// </summary>
+    public static readonly TimeSpan OfferLifetime = TimeSpan.FromHours(2);
 
     private const int MaxConnections = 32;
 

@@ -8,7 +8,8 @@ namespace ClubControl.Shell.Native;
 /// <summary>Makes a WPF window behave like the desktop (always behind everything) or like the taskbar (never takes the keyboard from a game).</summary>
 public static class WindowStyles
 {
-    private const int GwlExStyle = -20;
+    private const int GwlStyle = -16, GwlExStyle = -20;
+    private const int WindowMenu = 0x80000;       // Alt+Space: "Move" would push the game screen off the monitor
     private const int ToolWindow = 0x80;          // not in Alt+Tab
     private const int NoActivate = 0x08000000;
     private const int WmWindowPosChanging = 0x0046;
@@ -22,6 +23,7 @@ public static class WindowStyles
     {
         var handle = new WindowInteropHelper(window).Handle;
         AddExStyle(handle, ToolWindow);
+        SetWindowLong(handle, GwlStyle, GetWindowLong(handle, GwlStyle) & ~WindowMenu);
         HwndSource.FromHwnd(handle)!.AddHook(StayAtBottom);
         SetWindowPos(handle, Bottom, bounds.Left, bounds.Top, bounds.Width, bounds.Height, NoActivateFlag);
     }

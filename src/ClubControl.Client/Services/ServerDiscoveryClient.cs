@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -30,7 +31,7 @@ public static class ServerDiscoveryClient
                 // coming up (DHCP not finished, slow link negotiation) when the client starts at
                 // logon would otherwise be missed forever, since the interface snapshot taken on
                 // the very first try would never be retaken once that NIC actually comes up.
-                var tryStarted = DateTime.UtcNow;
+                var tryStarted = Stopwatch.StartNew(); // not the clock: it can be corrected meanwhile
                 using var sockets = new BroadcastSockets();
                 await sockets.SendAsync(requestBytes);
 
@@ -43,7 +44,7 @@ public static class ServerDiscoveryClient
 
                 // The receive also ends early when every socket failed at once (an interface that went down, a reset
                 // from an unreachable port). Wait out the rest of this try, or the loop would spin at full speed.
-                var remaining = perTryTimeout - (DateTime.UtcNow - tryStarted);
+                var remaining = perTryTimeout - tryStarted.Elapsed;
                 if (remaining > TimeSpan.Zero)
                 {
                     try

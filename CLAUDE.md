@@ -446,3 +446,19 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Checked on Linux: the rules, the real XAML compiled, in Wine the way from a started browser to the window, the window behind a full-screen game, links to programs and closing a file dialog, the
       script in Chrome. NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and no real login of any launcher: the list of logins is
       from general knowledge (every host exists) - README "Test list for the first PC". `ProcessCommandLineTests` runs only in the GitHub build.
+- [ ] **Bug search of 2026-12-23** (branch `bug-fixes`, not released yet): the whole program was read by four reviewers, what they found was checked in the code, and the clear mistakes were fixed.
+      Lock screen: Alt+Space > Close put it away (`LockWindow.CloseForReal`, `WindowPlacement.RemoveWindowMenu`; proven in Wine before and after); it kept the size of a game's resolution
+      (`AppController.FitLockWindowsToScreens`); restart / shut down use `/f`; no auto-shutdown within 15 minutes after a repair that a reconnect ended; a session that ended while the PC was
+      disconnected now gets its after-session action.
+      Updates: the script is saved with a BOM (`ClientUpdateScript.Save`), because Windows PowerShell reads it wrongly without one: with a Cyrillic Windows user name "Update client" and "Update server" could
+      not work. The OLD client writes the script, so such a PC needs one update by hand. The way back to the old build holds the mutex too; setup switches the startup task off while it replaces files.
+      Panel: "apply to ALL" did nothing (`_shownRows`); the language fell back to the one of Windows (`Strings.Culture`); a new tariff can be given to a PC before Save; one PC with a strange MAC
+      address no longer stops "Turn on" for the others; Settings reach PCs that came online while the window was open.
+      Money: a PC that came back online while the Stop window was open was never locked (new scope in `OnStop`); a prepay session that runs out leaves its unpaid items as debts
+      (`SessionService.KeepUnpaidItemsAsync`).
+      Sending games: a PC that says "not now" is left alone for 15 s instead of blocking all (`NotNowPause`); other PCs go on sending when the first one restarted; a game that keeps changing is given up after 3
+      tries; what cannot be sent is a Warning in the log and no longer "Done"; `GameReceiver` checks the received files and the player once more before the first move; a linked folder is refused.
+      Known and left as it is (needs the owner's decision or a migration): changing a tariff changes the price of postpay sessions that are running; an unpaid bar item on a PC's bill is in "Items sold" and in the bar
+      income; "By tariff" uses the PC's tariff of today; a clock jump on the server is billed as playing time; report hours include the time locked at the limit.
+      Checked on Linux: `ClubControl.Tests` 455 and `ClubControl.Server.Tests` 237 (minus WPF-only `PcRowBindingTests`) pass, all three programs compile with their real XAML, the setup script compiles, the
+      update script was run with stand-ins for its commands. NOT checked: anything on real Windows, the setup, the resolution change.

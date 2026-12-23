@@ -102,9 +102,7 @@ public class GameCopyTests : IDisposable
         var prepared = await _source.PrepareAsync(Game);
         _source.SendTo(_target, Game, prepared.ManifestSha256);
 
-        while (_target.Worker.Status().DoneBytes < 20_000_000)
-            await Task.Delay(1);
-        Assert.True(_target.Worker.IsBusy);
+        await _target.CopiedAsync(20_000_000);
         _target.Worker.SetAllowed(false); // a player's session starts
 
         var paused = await _target.FinishAsync();
@@ -130,8 +128,7 @@ public class GameCopyTests : IDisposable
         Assert.Equal(GameWorkState.Done, (await _third.FinishAsync()).State);
 
         _source.SendTo(_target, Game, prepared.ManifestSha256);
-        while (_target.Worker.Status().DoneBytes < 20_000_000)
-            await Task.Delay(1);
+        await _target.CopiedAsync(20_000_000);
         _source.Worker.SetAllowed(false);
 
         var lost = await _target.FinishAsync();
@@ -322,6 +319,44 @@ public class GameCopyTests : IDisposable
 
         Assert.Equal((GameWorkState.Failed, GameWorkProblem.CannotWrite), (status.State, status.Problem));
         Assert.Empty(Directory.EnumerateFileSystemEntries(elsewhere));
+    }
+
+    [Fact]
+    public async Task A_game_with_a_link_in_it_is_not_sent_without_the_linked_part()
+    {
+        MakeGame();
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_source.Folder, "disk D")).FullName;
+        if (!TryLink(_source.PathOf(Game, "cstrike/maps2"), elsewhere))
+            return;
+
+        var status = await _source.PrepareAsync(Game);
+        Assert.Equal((GameWorkState.Failed, GameWorkProblem.CannotRead), (status.State, status.Problem));
+        Assert.Contains("maps2", status.Detail);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task What_happens_after_the_last_byte_does_not_leave_half_a_game(bool virusScannerTakesAFile)
+    {
+        MakeGame();
+        _target.Write(Game, "hl.exe", [1, 2, 3]);
+        var before = Contents(_target, Game);
+        var prepared = await _source.PrepareAsync(Game);
+        _target.Flushing = virusScannerTakesAFile
+            ? () => File.Delete(Path.Combine(_target.GamesRoot, GameFolder.IncomingName, Game, "cstrike", "models", "299.mdl"))
+            : () => _target.Worker.SetAllowed(false); // a player's session starts
+        _source.SendTo(_target, Game, prepared.ManifestSha256);
+
+        var status = await _target.FinishAsync();
+        Assert.Equal(virusScannerTakesAFile ? (GameWorkState.Failed, GameWorkProblem.CannotWrite) : (GameWorkState.Paused, GameWorkProblem.None), (status.State, status.Problem));
+        Assert.Equal(before, Contents(_target, Game));
+
+        _target.Flushing = null;
+        _target.Worker.SetAllowed(true);
+        _source.SendTo(_target, Game, prepared.ManifestSha256);
+        Assert.Equal(GameWorkState.Done, (await _target.FinishAsync()).State);
+        AssertSame(_target);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using ClubControl.Server.Data.Models;
+using ClubControl.Server.Services;
 using ClubControl.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -609,5 +610,59 @@ public class SessionServiceTests : SessionTestBase
 
         Assert.Equal(SessionStatus.Ended, (await GetOnlySessionAsync()).Status);
         Assert.Equal(PcState.Locked, (await GetPcAsync(Pc1)).State);
+    }
+
+    [Fact]
+    public async Task Items_nobody_was_paid_for_when_the_time_ran_out_are_still_owed()
+    {
+        using (var db = NewDb())
+        {
+            await ServiceFor(db).StartPrepayByMoneyAsync(Pc1, 5_000); // 30 min
+            await ServiceFor(db).AddExtraAsync(Pc1, "Headphones", 3_000);
+            var cola = new BarProduct { Name = "Cola", PriceUzs = 8_000 };
+            db.BarProducts.Add(cola);
+            await db.SaveChangesAsync();
+            await new BarService(db, ServiceFor(db)).SellAsync(new BarService.SaleRequest(cola.Id, 1, 0, Pc1, Unpaid: true, Comment: "Aziz"));
+        }
+        await BackdateSessionAsync(TimeSpan.FromMinutes(31));
+
+        using (var db = NewDb())
+            await ServiceFor(db).EndExpiredPrepaySessionsAsync();
+
+        using var check = NewDb();
+        Assert.Equal("Headphones", (await check.SessionExtras.SingleAsync()).Description); // the cola is a debt now, not an item of the session
+        var sale = await check.BarSales.SingleAsync();
+        Assert.Equal((true, (int?)null), (sale.IsOutstanding, sale.SessionExtraId));
+        Assert.Contains(await check.EventLogEntries.ToListAsync(), e => e.Type == EventType.Warning && e.Message.Contains("still to be paid: 3000 UZS (Headphones)"));
+
+        await new BarService(check, ServiceFor(check)).VoidSaleAsync(sale.Id); // was refused before, because its session had ended
+        Assert.True(sale.IsVoided);
+    }
+
+    [Fact]
+    public async Task A_new_tariff_can_be_given_to_a_PC_in_the_same_save()
+    {
+        using (var db = NewDb()) // the way the Settings window does it: the number is given before saving
+        {
+            var night = new Tariff { Id = await db.Tariffs.MaxAsync(t => t.Id) + 1, Name = "Night", Kind = ResourceKind.Computer, PricePerHourUzs = 5_000 };
+            (await db.Pcs.SingleAsync(p => p.MachineGuid == Pc1)).TariffId = night.Id;
+            db.Tariffs.Add(night);
+            await db.SaveChangesAsync();
+        }
+
+        using var check = NewDb();
+        Assert.Equal("Night", (await check.Tariffs.FindAsync((await GetPcAsync(Pc1)).TariffId))!.Name);
+    }
+
+    [Fact]
+    public async Task Staff_unlock_never_hides_a_session_that_was_just_started()
+    {
+        using var late = NewDb();
+        await late.Pcs.LoadAsync(); // still sees the PC as locked
+        using (var db = NewDb())
+            await ServiceFor(db).StartPostpayAsync(Pc1);
+
+        Assert.False(await ServiceFor(late).MarkManualUnlockAsync(Pc1));
+        Assert.Equal(PcState.PostpaySession, (await GetPcAsync(Pc1)).State);
     }
 }

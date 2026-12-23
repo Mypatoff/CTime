@@ -404,7 +404,7 @@ public sealed class GameScreen
 
     private void Restart()
     {
-        PowerControl.ForceRestart();
+        PowerControl.Restart();
         _restarting = Stopwatch.StartNew();
     }
 
