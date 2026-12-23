@@ -99,8 +99,8 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Shows FACEIT in the web window: the client closed a browser that was started for it, or the player chose a link to it. Not
-    /// behind the lock screen, where nobody asked for it.
+    /// Shows a page in the web window: the client closed a browser that a program had started for it, or the player chose a link to
+    /// FACEIT. Not behind the lock screen, where nobody asked for it.
     /// </summary>
     public void OpenWebPage(string page)
     {

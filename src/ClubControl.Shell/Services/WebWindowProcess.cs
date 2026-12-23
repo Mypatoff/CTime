@@ -8,7 +8,7 @@ using ClubControl.Shared;
 namespace ClubControl.Shell.Services;
 
 /// <summary>
-/// The web window for FACEIT, seen from the game screen. It is this program a second time (<see cref="Argument"/>), so that a web page
+/// The window for web pages that programs open, seen from the game screen. It is this program a second time (<see cref="Argument"/>), so that a web page
 /// that hangs or crashes never takes the game screen with it. The addresses go through its standard input; when that ends, because the
 /// game screen closes it or is gone itself, the window closes too. Used on the UI thread only.
 /// </summary>
@@ -22,7 +22,7 @@ public sealed class WebWindowProcess
 
     public void Show(string page)
     {
-        if (!WebWindowRules.IsPage(page))
+        if (!WebWindowRules.CanOpen(page))
             return;
 
         try

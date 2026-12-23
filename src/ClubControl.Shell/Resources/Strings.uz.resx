@@ -40,8 +40,8 @@
   <data name="PcNumberFormat" xml:space="preserve">
     <value>Kompyuter {0}</value>
   </data>
-  <data name="WebOnlyFaceit" xml:space="preserve">
-    <value>Bu yerda faqat FACEIT va unga kirish sahifasi ochiladi</value>
+  <data name="WebOnlySiteFormat" xml:space="preserve">
+    <value>Bu yerda faqat {0} va kirish sahifalari ochiladi</value>
   </data>
   <data name="WebNoDownloads" xml:space="preserve">
     <value>Bu yerda yuklab olish o'chirilgan</value>

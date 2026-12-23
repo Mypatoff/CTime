@@ -46,7 +46,7 @@ public static class GameScanner
             try
             {
                 var url = GameEntries.UrlOf(File.ReadAllText(path));
-                return !GameEntries.OpensBrowser(url) || WebWindowRules.IsPage(url);
+                return !GameEntries.OpensBrowser(url) || WebWindowRules.IsLikeAGame(url);
             }
             catch (Exception)
             {

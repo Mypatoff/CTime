@@ -434,12 +434,15 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       must not be marked pre-release. `ServerUpdateRelease.CanInstall`: only a newer release, or exactly the same build ("Built from commit"
       line that the workflow writes into the release text - keep it); a build of main has the last release's number but newer code.
       Checked on Linux: `ClubControl.Tests`, the Server compiled with XAML stubs, the real check against GitHub. The XAML was not compiled or click-tested.
-- [ ] **FACEIT window on the game screen** (SPEC 7d; branch `faceit-window`; the owner asked for it on 2026-12-23: "like an app that has no + button"). FACEIT's login
-      opens a browser, which `ProgramBlocker` closes; now it reads the page from that browser's command line (`ProcessCommandLine`) and sends it through `WebWindowPipe` to
-      the game screen, which shows it in `WebWindow` (WebView2, package `Microsoft.Web.WebView2`, only in the Shell project). What may open is only in `WebWindowRules` (Shared, tested).
+- [ ] **Web window on the game screen** (SPEC 7d; branch `faceit-window`; the owner asked for FACEIT first ("like an app that has no + button"), then for every program that opens a browser, both on
+      2026-12-23). `ProgramBlocker` closes the browser, reads the page from its command line (`ProcessCommandLine`) and sends it through `WebWindowPipe` to the game screen, which shows it in
+      `WebWindow` (WebView2, package `Microsoft.Web.WebView2`, only in the Shell project). `WebWindowRules` says which pages may open at all and lists the logins; `WebVisit` follows one visit and
+      decides about every page change (both Shared, tested).
       Remember when changing it: (1) the window is the Shell program a second time (`--web-window`, addresses through its standard input), told apart by the thread name in WPF's window class
-      (`TopWindows.IsWebWindow`), so everything that looks for the game screen's windows must use `TopWindows`; (2) never add a site that has links or search on its pages, a
-      player would get out there; (3) private mode and closing at the lock screen keep one player's account from the next. No server change, no migration, works with any server.
-      Checked on Linux: the rules (`WebWindowRulesTests`), the real XAML compiled, the way from a started browser to the window in Wine, the script against file dialogs in Chrome.
-      NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and FACEIT's real login, whose sites and way back to the app are
-      not documented - README "Test list for the first PC", part FACEIT. `ProcessCommandLineTests` runs only in the GitHub build.
+      (`TopWindows.IsWebWindow`), so everything that looks for the game screen's windows must use `TopWindows`; (2) a site is added to a visit only when a program or its page asks for it, never after a click;
+      WebView2 reports pages the window opens itself as clicks too, so the first navigation is known by its number; (3) a login that does not work: look for "Not opened:" in game-screen-log.txt and
+      add that host to `Logins` (with paths when the rest of the site has links or search); (4) private mode and closing at the lock screen keep one player's account from the next;
+      (5) file dialogs are stopped twice, by a script in the page and by `TopWindows.CloseDialogs`. No server change, no migration, works with any server.
+      Checked on Linux: the rules, the real XAML compiled, in Wine the way from a started browser to the window, the window behind a full-screen game, links to programs and closing a file dialog, the
+      script in Chrome. NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and no real login of any launcher: the list of logins is
+      from general knowledge (every host exists) - README "Test list for the first PC". `ProcessCommandLineTests` runs only in the GitHub build.

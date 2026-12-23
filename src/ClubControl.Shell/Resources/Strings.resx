@@ -40,8 +40,8 @@
   <data name="PcNumberFormat" xml:space="preserve">
     <value>PC {0}</value>
   </data>
-  <data name="WebOnlyFaceit" xml:space="preserve">
-    <value>Only FACEIT and its login open here</value>
+  <data name="WebOnlySiteFormat" xml:space="preserve">
+    <value>Only {0} and login pages open here</value>
   </data>
   <data name="WebNoDownloads" xml:space="preserve">
     <value>Downloads are turned off here</value>

@@ -150,7 +150,7 @@ public sealed class GameTile : INotifyPropertyChanged
             return null;
 
         var url = GameEntries.UrlOf(File.ReadAllText(Path));
-        return WebWindowRules.IsPage(url) ? url : null;
+        return WebWindowRules.IsLikeAGame(url) ? url : null;
     }
 
     // ---- the icon's pixels ----

@@ -13,13 +13,13 @@ namespace ClubControl.Client.Services;
 
 /// <summary>
 /// Closes the programs players may not use (<see cref="ProgramRules"/> decides which). Runs once a second on a worker thread, so
-/// a slow look at the process list never delays the lock screen or the keyboard hook. A browser that was started for FACEIT is closed
-/// too, but its page opens in the game screen's own web window (<see cref="WebWindowRules"/>).
+/// a slow look at the process list never delays the lock screen or the keyboard hook. A browser that a program started for a web page
+/// (most launchers log in that way) is closed too, but the page opens in the game screen's own web window (<see cref="WebWindowRules"/>).
 /// </summary>
 public sealed class ProgramBlocker
 {
     // A program is judged once, not every second: finding out its path is the slow part.
-    private readonly Dictionary<int, (string Name, ProgramVerdict Verdict)> _judged = new();
+    private readonly Dictionary<int, (string Name, ProgramVerdict Verdict, bool IsBrowser)> _judged = new();
     private ProgramRules? _judgedWith;
     private int _isChecking;
     private (string Page, long Time) _lastPage;
@@ -95,14 +95,15 @@ public sealed class ProgramBlocker
         var name = process.ProcessName;
         if (!_judged.TryGetValue(process.Id, out var known) || known.Name != name)
         {
-            known = (name, rules.Judge(name, PathOf(process.Id)));
+            var path = PathOf(process.Id);
+            known = (name, rules.Judge(name, path), ProgramRules.IsBrowser(name, path));
             _judged[process.Id] = known;
         }
 
         if (known.Verdict == ProgramVerdict.Allowed || (known.Verdict == ProgramVerdict.BlockedWindow && !hasWindow))
             return;
 
-        var page = known.Verdict == ProgramVerdict.BlockedName ? WebWindowRules.PageIn(ProcessCommandLine.Of(process.Id)) : null;
+        var page = known.Verdict == ProgramVerdict.BlockedName && known.IsBrowser ? WebWindowRules.PageIn(ProcessCommandLine.Of(process.Id)) : null;
         try
         {
             process.Kill();

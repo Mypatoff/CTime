@@ -100,6 +100,16 @@ public static class TopWindows
         }
     }
 
+    /// <summary>Closes Windows' own dialogs ("Open file", "Save as") of these programs. They show the whole disk.</summary>
+    public static void CloseDialogs(Func<int, bool> isTheirs)
+    {
+        foreach (var window in Visible())
+        {
+            if (window.ClassName == "#32770" && isTheirs(window.ProcessId))
+                PostMessage(window.Handle, WmClose, IntPtr.Zero, IntPtr.Zero);
+        }
+    }
+
     private static bool CoversMonitor(IntPtr hwnd)
     {
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };

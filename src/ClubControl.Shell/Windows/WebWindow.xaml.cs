@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using ClubControl.Client.Native;
 using ClubControl.Client.Services;
 using ClubControl.Shared;
+using ClubControl.Shell.Native;
 using ClubControl.Shell.Resources;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -20,9 +21,9 @@ using Microsoft.Web.WebView2.Wpf;
 namespace ClubControl.Shell.Windows;
 
 /// <summary>
-/// A browser that can only show FACEIT and its logins (<see cref="WebWindowRules"/>): no address bar, no tabs, no downloads, no
-/// settings. It remembers nothing: when it is closed, whoever logged in is logged out again. Runs in its own process, see
-/// <see cref="Services.WebWindowProcess"/>.
+/// A browser for the one page a program opened, usually its login. It stays on that site (<see cref="WebVisit"/>): no address bar, no
+/// tabs, no downloads, no settings. It remembers nothing: when it is closed, whoever logged in is logged out again. Runs in its own
+/// process, see <see cref="Services.WebWindowProcess"/>.
 /// </summary>
 public partial class WebWindow : Window
 {
@@ -58,13 +59,17 @@ public partial class WebWindow : Window
         DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x11, 0x12, 0x17),
     };
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _dialogTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private Task<CoreWebView2>? _starting;
+    private WebVisit _visit;
 
     /// <param name="isPopup">A small window that a page opened, for example "Sign in through Steam".</param>
-    private WebWindow(bool isPopup)
+    private WebWindow(WebVisit visit, bool isPopup)
     {
         InitializeComponent();
+        _visit = visit;
         _isPopup = isPopup;
+        Title = visit.Name;
 
         // The buttons are as large as on the bar below it (PlayerScreen).
         var scale = PlayerScreen.Scale(SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
@@ -81,9 +86,11 @@ public partial class WebWindow : Window
 
         Page.Children.Add(_view);
         _noticeTimer.Tick += (_, _) => ShowNotice("");
+        _dialogTimer.Tick += (_, _) => CloseFileDialogs();
         Closed += (_, _) =>
         {
             _noticeTimer.Stop();
+            _dialogTimer.Stop();
             _view.Dispose();
         };
     }
@@ -101,15 +108,25 @@ public partial class WebWindow : Window
 
         void Open(string page)
         {
+            if (WebVisit.To(page) is not { } visit)
+                return;
+
+            // Many programs open pages, also ones nobody is waiting for. Never over a game: then the page waits on the bar.
+            var isPlaying = TopWindows.IsFullScreenProgramInFront();
+            ClientLog.Info("WebWindow", $"Opened: {WebWindowRules.PlaceOf(visit.Page)}{(isPlaying ? " (on the bar, a game is in front)" : "")}");
+
             if (window is null)
             {
-                window = new WebWindow(isPopup: false);
+                window = new WebWindow(visit, isPopup: false);
                 window.Closed += (_, _) => Application.Current.Shutdown();
+                if (isPlaying)
+                    (window.ShowActivated, window.WindowState) = (false, WindowState.Minimized);
                 window.Show();
             }
 
-            window.ComeToFront();
-            _ = window.GoToAsync(page);
+            if (!isPlaying)
+                window.ComeToFront();
+            _ = window.GoToAsync(visit);
         }
 
         Task.Run(() =>
@@ -140,14 +157,13 @@ public partial class WebWindow : Window
         Topmost = false;
     }
 
-    private async Task GoToAsync(string page)
+    private async Task GoToAsync(WebVisit visit)
     {
-        if (!WebWindowRules.IsPage(page))
-            return;
-
+        _visit = visit;
+        Title = visit.Name;
         try
         {
-            (await StartAsync()).Navigate(page);
+            (await StartAsync()).Navigate(visit.Page);
         }
         catch (WebView2RuntimeNotFoundException ex)
         {
@@ -181,11 +197,13 @@ public partial class WebWindow : Window
         settings.IsBuiltInErrorPageEnabled = false;
         settings.IsPasswordAutosaveEnabled = false;
         settings.IsGeneralAutofillEnabled = false;
+        settings.HiddenPdfToolbarItems = CoreWebView2PdfToolbarItems.Save | CoreWebView2PdfToolbarItems.SaveAs | CoreWebView2PdfToolbarItems.Print
+            | CoreWebView2PdfToolbarItems.MoreSettings;
         await browser.AddScriptToExecuteOnDocumentCreatedAsync(NoFileDialogs);
 
         browser.NavigationStarting += (_, e) =>
         {
-            if (WebWindowRules.MayGoTo(e.Uri))
+            if (_isPopup ? _visit.MayGoTo(e.Uri) : _visit.Allows(e.Uri, e.NavigationId, e.IsUserInitiated))
                 return;
 
             e.Cancel = true;
@@ -202,6 +220,9 @@ public partial class WebWindow : Window
             e.Cancel = true;
             ShowNotice(Strings.Get("WebNoDownloads"));
         };
+        browser.SaveAsUIShowing += (_, e) => e.Cancel = true;
+        browser.ScreenCaptureStarting += (_, e) => e.Cancel = true;
+        browser.ClientCertificateRequested += (_, e) => e.Handled = true; // goes on without one, and without Windows' dialog
         browser.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny; // camera, place, notices...
         browser.WindowCloseRequested += (_, _) => Close();
         browser.HistoryChanged += (_, _) => BackButton.IsEnabled = browser.CanGoBack;
@@ -221,7 +242,25 @@ public partial class WebWindow : Window
             else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
                 browser.Reload();
         };
+        _dialogTimer.Start();
         return browser;
+    }
+
+    /// <summary>
+    /// The script above keeps ordinary pages from opening a file window; a page that is made to get around it still cannot keep one
+    /// open. The browser engine shows it from one of its own processes.
+    /// </summary>
+    private static void CloseFileDialogs()
+    {
+        try
+        {
+            HashSet<int>? engine = null; // asked for only when there is a dialog at all
+            TopWindows.CloseDialogs(id => (engine ??= _environment!.GetProcessInfos().Select(process => process.ProcessId).ToHashSet()).Contains(id));
+        }
+        catch (Exception ex)
+        {
+            ClientLog.ErrorThrottled("WebWindow.CloseFileDialogs", ex);
+        }
     }
 
     /// <summary>
@@ -237,7 +276,7 @@ public partial class WebWindow : Window
             return;
         }
 
-        if (!WebWindowRules.MayGoTo(e.Uri))
+        if (!_visit.MayGoTo(e.Uri))
         {
             Refuse(e.Uri);
             return;
@@ -247,7 +286,7 @@ public partial class WebWindow : Window
             return;
 
         var deferral = e.GetDeferral();
-        var popup = new WebWindow(isPopup: true);
+        var popup = new WebWindow(_visit, isPopup: true);
         try
         {
             popup.Show();
@@ -267,7 +306,7 @@ public partial class WebWindow : Window
 
     private void OpenProgram(string link)
     {
-        if (!WebWindowRules.IsProgramLink(link))
+        if (!ProgramLinks.CanOpen(link))
         {
             Refuse(link);
             return;
@@ -286,8 +325,8 @@ public partial class WebWindow : Window
     private void Refuse(string address)
     {
         // When a login does not work, this line says which site is missing in WebWindowRules.
-        ClientLog.Info("WebWindow", "Not opened: " + WebWindowRules.PlaceOf(address));
-        ShowNotice(Strings.Get("WebOnlyFaceit"));
+        ClientLog.Info("WebWindow", $"Not opened: {WebWindowRules.PlaceOf(address)} (from {_visit.Name})");
+        ShowNotice(Strings.Format("WebOnlySiteFormat", _visit.Name));
     }
 
     // ---- what the player sees ----
@@ -296,7 +335,7 @@ public partial class WebWindow : Window
     {
         var site = Uri.TryCreate(address, UriKind.Absolute, out var uri) ? uri.Host : "";
         SiteText.Text = site.StartsWith("www.", StringComparison.Ordinal) ? site[4..] : site;
-        if (_isPopup && site.Length > 0)
+        if (site.Length > 0)
             Title = SiteText.Text; // its button on the bar
     }
 
