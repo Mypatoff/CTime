@@ -241,7 +241,7 @@ with a framework-dependent build would stop starting.
 ## Version numbers
 
 Each release raises the last number by one: 0.1.0 -> 0.1.1 -> 0.1.2, also when it brings new features. 0.2.0 was an exception, because of
-one big new feature (the game screen) and the new name. After it came 0.2.1.
+one big new feature (the game screen) and the new name. After it came 0.2.1 and 0.2.2.
 
 The number is in `Directory.Build.props`. Pushing a tag like `v0.2.2` makes the release on GitHub (the tag must match that
 number, or the build stops). Clubs are offered an update only when such a release is made, not on every push.

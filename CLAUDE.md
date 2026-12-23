@@ -26,7 +26,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
 - Version numbers: a release raises only the last number (0.1.0 -> 0.1.1 -> 0.1.2), also for new features. 0.2.0 was an exception (big new feature + new
-  name); after 0.2.1 comes 0.2.2. Never raise the middle or first number unless the owner asks for it.
+  name); after 0.2.2 comes 0.2.3. Never raise the middle or first number unless the owner asks for it.
 - Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
   "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names and
   the update zips. Never rename those (it needs a helper program in the update that moves everything; the owner postponed that on 2026-12-23): "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
@@ -425,16 +425,16 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       (7 PCs, 901 files, one connection lost in the middle, one old client); the real XAML compiled and the windows rendered in Wine; in Wine also the shortcuts and a silent install of
       all 13 Microsoft packages through `GamePc`. NOT checked on real Windows: Defender scan, firewall rule, a big game over a real network, the client's own admin rights, the game
       screen showing a new game - README "Test list for sending games".
-- [ ] Fix (not released yet): the game screen started a shortcut with an empty "Start in" in its own folder (explorer.exe's replacement runs in System32), so an old
+- [ ] Fix (released in v0.2.2 on 2026-12-23): the game screen started a shortcut with an empty "Start in" in its own folder (explorer.exe's replacement runs in System32), so an old
       game could miss its files; found after the owner saw no maps in CS 1.6, NOT confirmed as the cause. `GameEntries.StartFolder` (tested), `ShortcutTarget.Read`;
       each game's first start is written to game-screen-log.txt. The client part was only compiled on Linux.
-- [ ] **Update available** chip (not released yet). `UpdateNotice` asks GitHub once a day; admin only. "Update server" now reads
+- [ ] **Update available** chip (released in v0.2.2 on 2026-12-23). `UpdateNotice` asks GitHub once a day; admin only. "Update server" now reads
       `releases/latest` (the newest `vX.Y.Z` release) and compares version numbers, not commits; the rolling "latest" release is only
       for manual downloads. A release therefore needs its tag (the Build workflow checks it matches `Directory.Build.props`), and
       must not be marked pre-release. `ServerUpdateRelease.CanInstall`: only a newer release, or exactly the same build ("Built from commit"
       line that the workflow writes into the release text - keep it); a build of main has the last release's number but newer code.
       Checked on Linux: `ClubControl.Tests`, the Server compiled with XAML stubs, the real check against GitHub. The XAML was not compiled or click-tested.
-- [ ] **Web window on the game screen** (SPEC 7d; branch `faceit-window`; the owner asked for FACEIT first ("like an app that has no + button"), then for every program that opens a browser, both on
+- [ ] **Web window on the game screen** (SPEC 7d; released in v0.2.2 on 2026-12-23 without a try with a real launcher first, the owner's decision; the owner asked for FACEIT first ("like an app that has no + button"), then for every program that opens a browser, both on
       2026-12-23). `ProgramBlocker` closes the browser, reads the page from its command line (`ProcessCommandLine`) and sends it through `WebWindowPipe` to the game screen, which shows it in
       `WebWindow` (WebView2, package `Microsoft.Web.WebView2`, only in the Shell project). `WebWindowRules` says which pages may open at all and lists the logins; `WebVisit` follows one visit and
       decides about every page change (both Shared, tested).
@@ -446,7 +446,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Checked on Linux: the rules, the real XAML compiled, in Wine the way from a started browser to the window, the window behind a full-screen game, links to programs and closing a file dialog, the
       script in Chrome. NOT checked: anything WebView2 itself does (Wine cannot show it), so also none of the refusals inside the window, and no real login of any launcher: the list of logins is
       from general knowledge (every host exists) - README "Test list for the first PC". `ProcessCommandLineTests` runs only in the GitHub build.
-- [ ] **Bug search of 2026-12-23** (branch `bug-fixes`, not released yet): the whole program was read by four reviewers, what they found was checked in the code, and the clear mistakes were fixed.
+- [ ] **Bug search of 2026-12-23** (released in v0.2.2): the whole program was read by four reviewers, what they found was checked in the code, and the clear mistakes were fixed.
       Lock screen: Alt+Space > Close put it away (`LockWindow.CloseForReal`, `WindowPlacement.RemoveWindowMenu`; proven in Wine before and after); it kept the size of a game's resolution
       (`AppController.FitLockWindowsToScreens`); restart / shut down use `/f`; no auto-shutdown within 15 minutes after a repair that a reconnect ended; a session that ended while the PC was
       disconnected now gets its after-session action.
