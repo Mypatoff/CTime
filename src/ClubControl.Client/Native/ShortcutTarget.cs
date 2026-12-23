@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+using ClubControl.Shared;
 
 namespace ClubControl.Client.Native;
 
@@ -12,13 +13,13 @@ public sealed record ShortcutInfo(string Program, string StartIn, string Argumen
 /// <summary>Finds the program a .lnk shortcut starts.</summary>
 public static class ShortcutTarget
 {
-    /// <summary>The program behind a shortcut, the path itself for an .exe, or null (a .url, a broken shortcut, one to a folder).</summary>
+    /// <summary>The program behind a shortcut, the path itself for an .exe or a script, or null (a .url, a broken shortcut, one to a folder).</summary>
     public static string? ProgramOf(string path) => Read(path)?.Program;
 
     /// <summary>Everything about what this file starts; null in the same cases as <see cref="ProgramOf"/>.</summary>
     public static ShortcutInfo? Read(string path)
     {
-        if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (IsProgram(path))
             return new ShortcutInfo(path, "", "");
         if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
             return null;
@@ -32,7 +33,7 @@ public static class ShortcutTarget
 
             var target = new StringBuilder(1024);
             shortcut.GetPath(target, target.Capacity, IntPtr.Zero, 0);
-            if (!target.ToString().EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            if (!IsProgram(target.ToString()))
                 return null;
 
             var startIn = new StringBuilder(1024);
@@ -51,6 +52,8 @@ public static class ShortcutTarget
                 Marshal.ReleaseComObject(link);
         }
     }
+
+    private static bool IsProgram(string path) => path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || ScriptFile.Is(path);
 
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
     private class ShellLink { }

@@ -462,3 +462,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       income; "By tariff" uses the PC's tariff of today; a clock jump on the server is billed as playing time; report hours include the time locked at the limit.
       Checked on Linux: `ClubControl.Tests` 455 and `ClubControl.Server.Tests` 237 (minus WPF-only `PcRowBindingTests`) pass, all three programs compile with their real XAML, the setup script compiles, the
       update script was run with stand-ins for its commands. NOT checked: anything on real Windows, the setup, the resolution change.
+- [ ] **Games started by a .bat / .cmd** (branch `bat-files`, not released yet; the owner asked for it on 2026-12-23). `ScriptFile` (Shared) starts them without a window: the default terminal of Windows 11 is
+      Windows Terminal, which would give a player a command line and which `ProgramBlocker` closes together with the script. The rules for blocked programs did not change. A script that asks something cannot
+      be answered. `ShortcutTarget` now also reads shortcuts to scripts, so "Send games" sends them too (a PC with an older client leaves that shortcut out). `LogonPrograms` skips scripts in the Startup folder on purpose.
+      Checked on Linux: `ClubControl.Tests`, and in Wine the way from a desktop shortcut to the running game (folder, arguments, no window). `ScriptFileTests` runs real scripts, only in the GitHub build. Not seen on real Windows.

@@ -121,6 +121,8 @@ so is every program started from Downloads, the desktop, Documents or a USB stic
    and unused for half a minute (not in the first 3 minutes after the client started). You can also just restart it.
 4. The game screen shows the games that have a shortcut on the desktop. Browsers, Windows' own programs and anything stored in Downloads,
    Documents or on the desktop itself are left out. If that is right, you are done; a game you install later appears by itself too.
+   A shortcut to a `.bat` or `.cmd` file works too. It runs without its black window, so one that shows a menu or waits for a key does not
+   work: make a shortcut to the game's `.exe` instead. A `.bat` that lies on the desktop itself must be ticked in **Choose games** (step 5).
 5. To decide yourself (hide AnyDesk, or add a game that lies in a folder on the desktop): press **Ctrl+Shift+F12** and enter the password.
    The normal Windows desktop opens, and a **Choose games** window. Tick the games, press Save. From then on only your choice counts;
    save with nothing ticked to follow the desktop again.
@@ -167,6 +169,7 @@ writes why to `%ProgramData%\ClubControl\client-log.txt`; the admin panel does n
 - [ ] Steam, a Steam game and CS 1.6 start with the Play button and with a double-click. Sound works. Alt+Tab and the bar's window buttons switch.
 - [ ] CS 1.6 > New Game shows its maps. If not: look for "GameTile.Start" in the game screen's log. "used" must be the folder with `hl.exe`, and the
       arguments must contain `-game cstrike` (they are missing when `hl.exe` itself was added in "Choose games" instead of the game's shortcut).
+- [ ] A desktop shortcut to a `.bat` file is on the game screen and starts its game; no black window is seen.
 - [ ] The bar is hidden in a full-screen game and on the lock screen.
 - [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.
 - [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.
