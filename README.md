@@ -1,13 +1,24 @@
 # CTime
 
-Computer club PC lock + billing system for Windows 11. See `SPEC.md` for the full specification
-and `CLAUDE.md` for the project rules.
+PC lock and billing for computer clubs on Windows 11. One admin laptop runs the **server** with the admin panel, every gaming PC runs
+the **client**, and both are on the same local network. It works without internet; only updates and the download of Visual C++ / DirectX need it.
+
+**[Download CTime-Setup.exe](https://github.com/Mypatoff/CTime/releases/latest)**: one setup file for the server and for the gaming PCs.
+
+## What it does
+
+- **Lock screen and timer:** a PC is locked until staff start a session, prepaid or paid at the end, with your own tariffs. The player sees the time, never the price.
+- **Admin panel:** every PC as a coloured card (free, playing, limit reached, off, repair), start / stop / move sessions, turn PCs on, restart and shut them down.
+- **Game screen:** players see only the games instead of the Windows desktop. Browsers, Windows settings and downloaded programs are closed.
+  Launchers that log in through a browser get a window of their own that stays on that page's site.
+- **Send games:** put a game on one PC and copy it to all the others with its desktop icon, and install Visual C++ and DirectX everywhere at once.
+- **Bar:** sell drinks and snacks, on credit too, or add them to a player's bill.
+- **Shifts, staff and reports:** a staff login that cannot open the settings, working shifts, reports by shift, day, week, month or any period, with CSV export.
+- **Also:** billiard tables and PS5 rooms next to the PCs, ending a frozen game from the admin panel, daily database backup, updates of the server and all
+  PCs from the admin panel, in Russian and Uzbek (the players' screens also in English).
 
 The program was called ClubControl before. Its files, folders and startup task still have that name on purpose: PCs that already
-have it could not be updated otherwise.
-
-One admin laptop runs **ClubControl.Server** (server + admin panel). Every gaming PC runs
-**ClubControl.Client**. Both must be on the same local network.
+have it could not be updated otherwise. `SPEC.md` is the full specification and `CLAUDE.md` has the project rules.
 
 ## Installing with CTime-Setup.exe (recommended)
 
@@ -54,7 +65,7 @@ To build the setup yourself you need [Inno Setup 6](https://jrsoftware.org/isdl.
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 ```
 
-It publishes both programs self-contained and writes `dist\CTime-Setup.exe` (about 100 MB:
+It publishes the programs self-contained and writes `dist\CTime-Setup.exe` (about 100 MB:
 it contains the .NET runtime twice). The installer script is `installer/ClubControl.iss`; the
 product name and version are at its top, the icon is `assets/ClubControl.ico`.
 
@@ -229,9 +240,10 @@ What it does by itself:
 ```
 dotnet publish src/ClubControl.Server/ClubControl.Server.csproj -c Release -r win-x64 --self-contained true -o publish/server
 dotnet publish src/ClubControl.Client/ClubControl.Client.csproj -c Release -r win-x64 --self-contained true -o publish/client
+dotnet publish src/ClubControl.Shell/ClubControl.Shell.csproj -c Release -r win-x64 --self-contained true -o publish/client
 ```
 
-Copy `publish/server` to the admin laptop and `publish/client` to every gaming PC (e.g. with a
+The third line is the game screen; it goes into the client's folder. Copy `publish/server` to the admin laptop and `publish/client` to every gaming PC (e.g. with a
 USB stick or a shared folder). `scripts/install-server.ps1` / `scripts/install-client.ps1` (and their
 double-click launchers `install-server.bat` / `install-client.bat`) are not included in a local
 publish output - copy them into the same folder as the matching `.exe` before running them. The
@@ -407,15 +419,15 @@ auto-discovery:
   make sure the admin laptop and the PC are on the same subnet/VLAN.
 - **Shutdown / Restart**: with a client online, select it (or several, or none for "all"), click
   "Shut down" or "Restart". If any target has an active session you are asked to confirm first.
-- **Reports**: open Reports, switch between the Computers/Other buttons, try Daily/Weekly/
-  Monthly and the manual date pickers after running a few test sessions (prepay, postpay) on
+- **Reports**: open Reports, switch between the Computers/Other buttons, try Shift, Day, Week,
+  Month and Filter (from / to, with times) after running a few test sessions (prepay, postpay) on
   both kinds. Check totals and the per-PC/per-tariff/per-type breakdowns match what you started,
   and that an "Other" session never shows up in the Computers report or vice versa.
 - **Manual resources**: click "Add Computer" and "Add Named Resource" (it asks for a name, e.g. "Table 3"), confirm both appear in the main
-  table with the right icon, can Start/Stop/Move a session, and never go "offline" or
+  panel with the right icon, can Start/Stop/Move a session, and never go "offline" or
   respond to Turn on/Restart/Shut down.
 - **Tariffs**: Settings > Tariffs - add a new tariff, rename an existing one, save, and confirm
-  the new/renamed name shows up immediately in the Add dialogs and the main table.
+  the new/renamed name shows up immediately in the Add dialogs and on the cards.
 - **Daily backup**: check `%ProgramData%\ClubControl\Backups` - a `club_YYYY-MM-DD.db` file should
   appear within an hour of the server running on a new day. Older backups beyond the newest 30 are
   deleted automatically.
@@ -434,7 +446,7 @@ auto-discovery:
   admin panel asks you to restart CTime to fully switch (already-open windows keep their
   text until then).
 - **Theme**: Settings > General > "Theme" (Light/Dark) - should apply immediately on Save, no
-  restart needed, including the main table's row colors and grid lines.
+  restart needed, including the cards and the window title bars.
 - **Auto-shutdown**: Settings > General > "Shut down idle locked PCs after" (minutes, 0 =
   disabled; default 1 on a fresh install). Lock a PC (end its session, or just leave a configured
   PC unstarted) and wait - it should shut itself down on its own once the timer elapses. It must
@@ -450,11 +462,8 @@ auto-discovery:
   of them. Try mixing PCs with different tariffs selected together - it should refuse with a clear
   message instead of guessing. Try it with one of the selected PCs already mid-session - it should
   start the rest and tell you which one it skipped.
-- **Right-click menu**: right-click an actual row for the action menu; right-click empty space
-  below the last row, or the column headers, and confirm nothing pops up.
-- **Amount column**: start a prepay session and watch the Amount column over time - it should read
-  "consumed / total UZS" and the consumed side should grow as time passes. Start a postpay session
-  and confirm it reads "current cost / tariff max UZS".
+- **Right-click menu**: right-click a card for the action menu; right-click empty space
+  and confirm nothing pops up.
 - **Firewall rule on first run**: on a fresh admin laptop (rules not yet added), run
   `ClubControl.Server.exe` as Administrator once, or run `install-server.ps1` - check
   `netsh advfirewall firewall show rule name="ClubControl Server (TCP 5050)"` reports the rule.
@@ -511,8 +520,8 @@ migration requires actually building the WPF project.
   Save. That wipes its stored token; the next heartbeat (from whatever machine next claims that
   GUID) re-provisions a fresh one the moment you reassign a number. Use this if a PC is replaced,
   reimaged, or you suspect its token leaked.
-- **Admin panel:** the SignalR hub (`ClubHub`) exposes only `Heartbeat` to connected PCs - no
-  session/billing/command RPCs are reachable from a terminal. The admin panel calls
+- **Admin panel:** the SignalR hub (`ClubHub`) exposes only `Heartbeat`, `ReportManualUnlock` and `ReportRepairEnded`
+  (Ctrl+Shift+F12 was used) to connected PCs - no session/billing/command RPCs are reachable from a terminal. The admin panel calls
   `SessionService` in-process, in the server's own process, never over the wire.
 - **SignalR detailed errors** are only enabled when `ASPNETCORE_ENVIRONMENT=Development`; a
   normal install (no such variable set) never sends exception details/stack traces to clients.
@@ -520,7 +529,7 @@ migration requires actually building the WPF project.
 
 ## Notes and known limitations
 
-- Reports' "income" reflects each session's stored amount - a postpay/free session still running
+- Reports' "income" reflects each session's stored amount - a postpay session still running
   during the report period contributes 0 until it ends, same as everywhere else in the app.
 - A handful of internal validation error messages (e.g. "Payment must be between X and Y UZS")
   are still English-only; all screen labels, buttons, and the lock screen are translated.
