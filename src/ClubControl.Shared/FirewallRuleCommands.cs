@@ -15,6 +15,14 @@ public static class FirewallRuleCommands
         $"advfirewall firewall delete rule name=\"{ruleName}\"";
 
     /// <summary>
+    /// The one rule on a gaming PC: other PCs of the same local network may reach this program on this port, to copy a game from it.
+    /// Valid for every network profile, because Windows marks the network of most gaming PCs as "public"; the local network is
+    /// what limits it.
+    /// </summary>
+    public static string AddLocalNetworkRuleArguments(string ruleName, int port, string program) =>
+        $"advfirewall firewall add rule name=\"{ruleName}\" dir=in action=allow protocol=TCP localport={port} remoteip=localsubnet program=\"{program}\" profile=any";
+
+    /// <summary>
     /// Adds exactly one narrow inbound allow rule: this protocol/port only, Private profile only.
     /// Never generates a rule that allows more than that - see CLAUDE.md's firewall rule.
     /// </summary>

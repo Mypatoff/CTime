@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ClubControl.Client.Native;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
+using ClubControl.Shared.Games;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -30,7 +31,7 @@ public class ServerConnection : IAsyncDisposable
     public string ServerIp { get; }
     public int Port { get; }
 
-    public ServerConnection(string serverIp, int port, Guid machineGuid)
+    public ServerConnection(string serverIp, int port, Guid machineGuid, GameWorker games)
     {
         ServerIp = serverIp;
         Port = port;
@@ -83,6 +84,17 @@ public class ServerConnection : IAsyncDisposable
             () => Task.Run(RunningProcesses.List));
         _connection.On<int, string, EndProcessResult>(HubMethodNames.EndProcess,
             (id, name) => Task.Run(() => RunningProcesses.End(id, name)));
+
+        // "Send games" and "Install game helpers": the server gives the orders and asks how far this PC is.
+        _connection.On<List<GameInfo>>(HubMethodNames.ListGames, () => Task.Run(games.ListGames));
+        _connection.On<string, string, GameWorkAnswer>(HubMethodNames.StartGameWork, (order, signature) => Task.Run(() => games.Start(order, signature)));
+        _connection.On<string, string, GameWorkAnswer>(HubMethodNames.OfferGame, (offer, signature) => Task.Run(() => games.Offer(offer, signature)));
+        _connection.On<GameWorkStatus>(HubMethodNames.GetGameWork, () => Task.Run(games.Status));
+        _connection.On<string, bool>(HubMethodNames.StopGameWork, id => Task.Run(() =>
+        {
+            games.Stop(id);
+            return true;
+        }));
     }
 
     public async Task ConnectAsync()

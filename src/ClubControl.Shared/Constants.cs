@@ -9,6 +9,12 @@ public static class NetworkConstants
     /// <summary>Plain HTTP GET on the same host/port as the hub - see ClientUpdateFile on the server.</summary>
     public const string ClientUpdateRoute = "/client-update/package";
 
+    /// <summary>Plain HTTP GET: the Visual C++ / DirectX installers, for "Install game helpers" (see GameHelperFiles on the server).</summary>
+    public const string GameHelpersRoute = "/game-helpers";
+
+    /// <summary>The firewall rule on a gaming PC that other PCs copy games from. The uninstaller removes it by this name.</summary>
+    public const string GamesFirewallRule = "CTime games (TCP 5052)";
+
     // UDP discovery is a two-line text exchange, not JSON, so it is easy to read in a packet sniffer.
     public const string DiscoveryRequestText = "CLUBCONTROL_DISCOVER";
     public const string DiscoveryResponsePrefix = "CLUBCONTROL_SERVER";
@@ -36,4 +42,21 @@ public static class HubMethodNames
 
     /// <summary>Arguments: process id and name. Answer: an <see cref="EndProcessResult"/>.</summary>
     public const string EndProcess = "EndProcess";
+
+    // Sending games and installing helpers (see Games.GameWorker). The orders are signed, so that only this PC's own server can give them.
+
+    /// <summary>Answer: the games in C:\Games (a list of <see cref="Games.GameInfo"/>).</summary>
+    public const string ListGames = "ListGames";
+
+    /// <summary>Arguments: a <see cref="Games.GameWorkOrder"/> as JSON and its signature. Answer: a <see cref="Games.GameWorkAnswer"/>.</summary>
+    public const string StartGameWork = "StartGameWork";
+
+    /// <summary>Arguments: a <see cref="Games.GameOffer"/> as JSON and its signature. Answer: a <see cref="Games.GameWorkAnswer"/>.</summary>
+    public const string OfferGame = "OfferGame";
+
+    /// <summary>Answer: how far this PC is (<see cref="Games.GameWorkStatus"/>).</summary>
+    public const string GetGameWork = "GetGameWork";
+
+    /// <summary>Argument: the id of the order. Answer: true.</summary>
+    public const string StopGameWork = "StopGameWork";
 }

@@ -37,6 +37,10 @@ public enum GameWorkProblem
     /// <summary>Installing needs a Windows account that is an administrator.</summary>
     NeedsAdministrator,
     InstallFailed,
+    /// <summary>The PC's client is from before this feature.</summary>
+    OldClient,
+    /// <summary>The server could not get the installers from Microsoft.</summary>
+    CannotDownload,
     Other,
 }
 

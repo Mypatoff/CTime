@@ -114,13 +114,31 @@ public sealed class GameScreen
         }
     }
 
+    /// <summary>
+    /// Games that were just sent to this PC, by their desktop shortcuts. They follow the desktop anyway, unless staff chose the
+    /// games of this PC; then they are added to that choice, because the admin sent them here on purpose.
+    /// </summary>
+    public void AddGames(List<string> shortcuts)
+    {
+        if (!GameScreenStore.Load().IsChosenByStaff)
+        {
+            if (IsUsed)
+                FollowDesktop();
+            return;
+        }
+
+        GameScreenStore.Update(config =>
+            config.Games.AddRange(shortcuts.Where(shortcut => !config.Games.Contains(shortcut, StringComparer.OrdinalIgnoreCase))));
+    }
+
     /// <summary>The number the game screen shows at the top.</summary>
     public void SetPcNumber(int? number) => GameScreenStore.Update(config => config.PcNumber = number);
 
     /// <summary>Called every second.</summary>
     /// <param name="inRepair">Staff have the PC open, with or without a player's session running.</param>
-    /// <param name="isIdle">Locked, nobody is typing the password, and no update is running.</param>
-    public void Tick(bool inRepair, bool isIdle)
+    /// <param name="isIdle">Locked, nobody is typing the password, and no update or copying of games is running.</param>
+    /// <param name="pauseBlocking">CTime itself is installing something (Visual C++, DirectX).</param>
+    public void Tick(bool inRepair, bool isIdle, bool pauseBlocking)
     {
         if (IsRestarting)
             return;
@@ -132,7 +150,7 @@ public sealed class GameScreen
             var shellIsOurs = ShellCommand.IsOurs(shellValue, ShellExe);
             var desktopOpen = TopWindows.IsDesktopOpen();
 
-            if (GameScreenPlan.IsBlocking(_wanted, shellIsOurs, desktopOpen, _gaveUp, inRepair))
+            if (!pauseBlocking && GameScreenPlan.IsBlocking(_wanted, shellIsOurs, desktopOpen, _gaveUp, inRepair))
                 _blocker.CheckInBackground(CurrentRules(), closeFolderWindows: !desktopOpen);
 
             if (inRepair)

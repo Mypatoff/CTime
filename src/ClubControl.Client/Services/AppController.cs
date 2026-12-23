@@ -9,6 +9,7 @@ using ClubControl.Client.Resources;
 using ClubControl.Client.Windows;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
+using ClubControl.Shared.Games;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace ClubControl.Client.Services;
@@ -63,6 +64,10 @@ public class AppController
 
     // The game screen instead of the Windows desktop (SPEC 7d); does nothing on a PC that does not have it.
     private readonly GameScreen _gameScreen = new();
+
+    // Copies games from and to other PCs and installs Visual C++ / DirectX while nobody uses this PC (SPEC 7e).
+    private readonly GamePc _gamePc = new();
+    public GameWorker Games { get; }
     private ChooseGamesWindow? _chooseGamesWindow;
     private ConfirmWindow? _confirmWindow;
 
@@ -89,6 +94,9 @@ public class AppController
         _autoShutdownTimer = new DispatcherTimer();
         _autoShutdownTimer.Tick += (_, _) => OnAutoShutdownElapsed();
 
+        Games = new GameWorker(_gamePc);
+        _gamePc.ShortcutsPlaced += paths => Application.Current.Dispatcher.BeginInvoke(() => _gameScreen.AddGames(paths));
+
         _gameScreen.ProgramClosed += name => Application.Current.Dispatcher.BeginInvoke(() => ShowProgramClosed(name));
     }
 
@@ -98,11 +106,13 @@ public class AppController
         EnterLocked(null);
         _tickTimer.Start();
         UpdateAutoShutdownTimer();
+        Task.Run(CleanUpGames);
     }
 
     public void AttachConnection(ServerConnection connection)
     {
         _connection = connection;
+        _gamePc.ServerUrl = $"http://{connection.ServerIp}:{connection.Port}";
         _connection.CommandReceived += command => Application.Current.Dispatcher.Invoke(() => Handle(command));
         _connection.StateChanged += state => Application.Current.Dispatcher.Invoke(() => OnConnectionStateChanged(state));
     }
@@ -170,6 +180,7 @@ public class AppController
                 break;
         }
 
+        UpdateGameWork(); // a player must not wait for the next second
         UpdateAutoShutdownTimer();
     }
 
@@ -288,7 +299,9 @@ public class AppController
         if (InSession)
             RenderTimer();
 
-        _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null && !ClientUpdater.IsRunning);
+        UpdateGameWork();
+        _gameScreen.Tick(InRepair, isIdle: _state == PcState.Locked && _unlockWindow is null && !ClientUpdater.IsRunning && !Games.IsBusy,
+            pauseBlocking: Games.IsInstalling);
 
         // Windows silently removes a low-level keyboard hook whose thread answered too slowly, and nothing tells us.
         // While locked the hook is what blocks Win / Alt+Tab, so it is put in again about every 30 seconds.
@@ -672,6 +685,25 @@ public class AppController
         }
     }
 
+    // ---- copying games, installing helpers ----
+
+    /// <summary>Only while this PC is locked and nobody is at it. Everything stops the moment that changes, and goes on later.</summary>
+    private void UpdateGameWork() => Games.SetAllowed(
+        _state == PcState.Locked && _unlockWindow is null && _waitingPlayer is null
+        && !ClientUpdater.IsRunning && !_gameScreen.IsRestarting && !_gameScreen.IsReturning);
+
+    private static void CleanUpGames()
+    {
+        try
+        {
+            GameReceiver.CleanUp(GameFolder.Root, DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            ClientLog.Error("AppController.CleanUpGames", ex);
+        }
+    }
+
     // ---- auto-shutdown for idle locked PCs (not LimitReached, not mid-session) ----
 
     private void UpdateAutoShutdownTimer()
@@ -699,8 +731,8 @@ public class AppController
     {
         _autoShutdownTimer.Stop();
 
-        if (ClientUpdater.IsRunning)
-            UpdateAutoShutdownTimer(); // not in the middle of an update: the time starts again
+        if (ClientUpdater.IsRunning || Games.IsNeeded)
+            UpdateAutoShutdownTimer(); // not in the middle of an update or while games are being sent: the time starts again
         else if (_state == PcState.Locked)
             PowerControl.Shutdown();
     }

@@ -1,20 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using ClubControl.Server.Data;
 using ClubControl.Server.Data.Models;
-using ClubControl.Server.Hubs;
 using ClubControl.Shared;
 using ClubControl.Shared.Dto;
-using Microsoft.AspNetCore.SignalR;
 
 namespace ClubControl.Server.Services;
-
-/// <summary>Thrown when the PC has no live connection to ask (switched off, or its client is not running).</summary>
-public sealed class PcNotConnectedException : Exception
-{
-}
 
 /// <summary>
 /// The "Processes" window (right-click a PC): asks the PC which processes it runs and ends the one the admin picks.
@@ -27,12 +19,12 @@ public class RemoteProcessService
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
 
     private readonly ClubDbContext _db;
-    private readonly IHubContext<ClubHub> _hub;
+    private readonly IPcLink _link;
 
-    public RemoteProcessService(ClubDbContext db, IHubContext<ClubHub> hub)
+    public RemoteProcessService(ClubDbContext db, IPcLink link)
     {
         _db = db;
-        _hub = hub;
+        _link = link;
     }
 
     public async Task<List<ProcessInfo>> GetProcessesAsync(Guid machineGuid) =>
@@ -57,25 +49,6 @@ public class RemoteProcessService
         return result;
     }
 
-    /// <summary>
-    /// Asks one PC and waits for its answer, at most <see cref="AnswerTimeout"/>. Throws <see cref="PcNotConnectedException"/>
-    /// when it has no connection and <see cref="TimeoutException"/> when it does not answer in time. Anything else (most often a
-    /// client from before this feature: "Client didn't provide a result") comes through as SignalR's own exception.
-    /// </summary>
-    private async Task<T> AskAsync<T>(Guid machineGuid, string method, params object?[] args)
-    {
-        if (!ClubHub.TryGetConnectionId(machineGuid, out var connectionId))
-            throw new PcNotConnectedException();
-
-        using var timeout = new CancellationTokenSource(AnswerTimeout);
-        try
-        {
-            return await _hub.Clients.Client(connectionId).InvokeCoreAsync<T>(method, args, timeout.Token);
-        }
-        catch (Exception) when (timeout.IsCancellationRequested)
-        {
-            // SignalR reports its own cancel as a HubException ("Invocation canceled by the server"), not as a cancellation.
-            throw new TimeoutException($"The PC did not answer within {AnswerTimeout.TotalSeconds:0} s.");
-        }
-    }
+    private Task<T> AskAsync<T>(Guid machineGuid, string method, params object?[] args) =>
+        _link.AskAsync<T>(machineGuid, AnswerTimeout, method, args);
 }

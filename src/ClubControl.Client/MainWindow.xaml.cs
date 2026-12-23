@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         var server = await ServerDiscoveryClient.DiscoverAsync(CancellationToken.None);
         DetailText.Text = $"Found server {server!.ServerId} at {server.ServerIp}:{server.Port}";
 
-        var connection = new ServerConnection(server.ServerIp, server.Port, machineGuid);
+        var connection = new ServerConnection(server.ServerIp, server.Port, machineGuid, _controller.Games);
         connection.StateChanged += state => Dispatcher.Invoke(() => StatusText.Text = $"Connection: {state}");
         _controller.AttachConnection(connection);
         return connection;

@@ -51,7 +51,9 @@ public enum EventType
     BarPaid,
     LoggedIn,
     ProcessEnded,
-    RepairEnded
+    RepairEnded,
+    /// <summary>Games copied from PC to PC, or Visual C++ / DirectX installed.</summary>
+    Games
 }
 
 /// <summary>What a gaming PC answers to "end this process" (<see cref="HubMethodNames.EndProcess"/>).</summary>

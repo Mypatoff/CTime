@@ -10,6 +10,7 @@ using ClubControl.Server.Native;
 using ClubControl.Server.Resources;
 using ClubControl.Server.Security;
 using ClubControl.Server.Services;
+using ClubControl.Server.Services.Games;
 using ClubControl.Server.Windows;
 using ClubControl.Shared;
 using Microsoft.AspNetCore.Builder;
@@ -222,7 +223,10 @@ public partial class App : Application
         builder.Services.AddSingleton<AuthRejectionTracker>();
         builder.Services.AddSingleton<HeartbeatTracker>();
         builder.Services.AddScoped<PowerService>();
+        builder.Services.AddSingleton<IPcLink, PcLink>();
         builder.Services.AddScoped<RemoteProcessService>();
+        builder.Services.AddSingleton<IGameHelperFiles, GameHelperFiles>();
+        builder.Services.AddSingleton<GameJobService>();
         builder.Services.AddScoped<ReportsService>();
         builder.Services.AddHostedService<OfflineMonitorService>();
         builder.Services.AddHostedService<ClientMissingMonitorService>();
@@ -240,6 +244,10 @@ public partial class App : Application
             File.Exists(ClientUpdateFile.FilePath)
                 ? Results.File(ClientUpdateFile.FilePath, "application/zip")
                 : Results.NotFound());
+
+        // The Visual C++ / DirectX installers for "Install game helpers", once the server has downloaded them.
+        _host.MapGet(NetworkConstants.GameHelpersRoute + "/{name}", (string name) =>
+            GameHelperFiles.PathOf(name) is { } path ? Results.File(path, "application/octet-stream") : Results.NotFound());
 
         if (!EnsureHealthyDatabase())
         {

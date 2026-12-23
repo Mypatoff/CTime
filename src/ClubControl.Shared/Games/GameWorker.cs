@@ -70,6 +70,12 @@ public sealed class GameWorker : IDisposable
         get { lock (_lock) return _stop is not null || _sender.IsSending; }
     }
 
+    /// <summary>An installer is running, so its windows must not be closed.</summary>
+    public bool IsInstalling
+    {
+        get { lock (_lock) return _status.CurrentHelper != ""; }
+    }
+
     /// <summary>The server still has something for this PC: do not switch it off although nobody uses it.</summary>
     public bool IsNeeded
     {

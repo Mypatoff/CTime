@@ -29,4 +29,9 @@
     <ProjectReference Include="..\ClubControl.Shared\ClubControl.Shared.csproj" />
   </ItemGroup>
 
+  <!-- A gaming PC for the tests of "Send games", shared with ClubControl.Tests. -->
+  <ItemGroup>
+    <Compile Include="..\ClubControl.Tests\TestPc.cs" Link="TestPc.cs" />
+  </ItemGroup>
+
 </Project>
