@@ -1,0 +1,80 @@
+namespace ClubControl.Shared.Games;
+
+/// <summary>One game in the games folder of a PC, as shown in the "Send games" window.</summary>
+public sealed record GameInfo(string Name, long Bytes, int FileCount, List<string> Shortcuts);
+
+/// <summary>
+/// The games folder: every folder directly in it is one game. Names that come from another PC are checked here before they
+/// are used as a path, so a file can never land outside the game's own folder.
+/// </summary>
+public static class GameFolder
+{
+    public const string Root = @"C:\Games";
+
+    /// <summary>Files of a game that is not complete yet wait in here, so a half copied game never replaces a working one.</summary>
+    public const string IncomingName = ".ctime-incoming";
+
+    private static readonly char[] Forbidden = ['<', '>', ':', '"', '|', '?', '*', '\\', '/'];
+    private static readonly string[] Devices = ["CON", "PRN", "AUX", "NUL"];
+
+    /// <summary>A name Windows accepts as one file or folder, and nothing else: no "..", no drive, no device like "NUL".</summary>
+    public static bool IsSafeName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 255 || name.EndsWith('.') || name.EndsWith(' '))
+            return false;
+        if (name.Any(c => c < 32) || name.IndexOfAny(Forbidden) >= 0)
+            return false;
+
+        var stem = name.Split('.')[0].TrimEnd();
+        var isPort = stem.Length == 4 && char.IsDigit(stem[3])
+            && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase));
+        return !isPort && !Devices.Contains(stem, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A game's folder name. Names that start with a dot are CTime's own (<see cref="IncomingName"/>).</summary>
+    public static bool IsGameName(string? name) => IsSafeName(name) && !name!.StartsWith('.');
+
+    /// <summary>A path inside a game, written with "/" ("maps/de_dust2.bsp").</summary>
+    public static bool IsSafePath(string? path) => !string.IsNullOrEmpty(path) && path.Split('/').All(IsSafeName);
+
+    /// <summary>The real path of a checked name or path below <paramref name="folder"/>.</summary>
+    public static string PathIn(string folder, string safePath)
+    {
+        if (!IsSafePath(safePath))
+            throw new ArgumentException($"Not a safe path: {safePath}");
+
+        return Path.Combine(folder, safePath.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>The games on this PC with their size, by name. <paramref name="shortcutsOf"/> gives the desktop shortcuts of a game.</summary>
+    public static List<GameInfo> List(string root, Func<string, List<string>> shortcutsOf)
+    {
+        if (!Directory.Exists(root))
+            return new List<GameInfo>();
+
+        return new DirectoryInfo(root).EnumerateDirectories("*", TopLevel)
+            .Where(folder => IsGameName(folder.Name))
+            .OrderBy(folder => folder.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(folder =>
+            {
+                long bytes = 0;
+                var files = 0;
+                foreach (var file in folder.EnumerateFiles("*", AllBelow))
+                {
+                    bytes += file.Length;
+                    files++;
+                }
+
+                return new GameInfo(folder.Name, bytes, files, shortcutsOf(folder.Name));
+            })
+            .Where(game => game.FileCount > 0)
+            .ToList();
+    }
+
+    // Links to other folders are left out: they could lead anywhere, or in a circle. Hidden files belong to the game.
+    private static readonly EnumerationOptions TopLevel = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+    internal static readonly EnumerationOptions AllBelow = new()
+    {
+        AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true, RecurseSubdirectories = true,
+    };
+}
