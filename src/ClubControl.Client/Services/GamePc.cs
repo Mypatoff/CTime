@@ -184,7 +184,7 @@ public sealed class GamePc : IGamePc
                 if (!Convert.ToHexString(await SHA256.HashDataAsync(held, stop)).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase))
                     return (false, false, "the downloaded file is not the one the server signed");
 
-                return await Task.Run(() => Install(helper, setup, folder), CancellationToken.None);
+                return await Task.Run(() => Install(helper, setup, folder, stop), CancellationToken.None);
             }
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or TimeoutException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
@@ -206,7 +206,9 @@ public sealed class GamePc : IGamePc
         await from.CopyToAsync(target, stop);
     }
 
-    private static (bool Installed, bool NeedsRestart, string Error) Install(GameHelper helper, string setup, string folder)
+    private const int InstallAttempts = 4;
+
+    private static (bool Installed, bool NeedsRestart, string Error) Install(GameHelper helper, string setup, string folder, CancellationToken stop)
     {
         var atMost = TimeSpan.FromMinutes(15);
         if (helper.Id == GameHelpers.DirectXId)
@@ -219,8 +221,18 @@ public sealed class GamePc : IGamePc
                 return (false, false, "the DirectX package could not be unpacked");
         }
 
-        var (exitCode, _) = HiddenProgram.Run(setup, helper.Arguments, atMost);
-        var (installed, needsRestart) = GameHelpers.ReadExitCode(exitCode);
-        return (installed, needsRestart, installed ? "" : $"exit code {exitCode}");
+        // Windows installs only one thing at a time: right after another package, or while Windows Update works, a setup can fail
+        // that is fine a moment later. An installer that has started is never ended halfway, only the waiting is.
+        for (var attempt = 1; ; attempt++)
+        {
+            var (exitCode, _) = HiddenProgram.Run(setup, helper.Arguments, atMost);
+            var (installed, needsRestart) = GameHelpers.ReadExitCode(exitCode);
+            if (installed || attempt == InstallAttempts)
+                return (installed, needsRestart, installed ? "" : $"exit code {exitCode}");
+
+            ClientLog.Info("GamePc.Install", $"{helper.Name}: exit code {exitCode}, trying again.");
+            if (stop.WaitHandle.WaitOne(TimeSpan.FromSeconds(15 * attempt)))
+                stop.ThrowIfCancellationRequested();
+        }
     }
 }
