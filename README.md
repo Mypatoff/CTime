@@ -173,6 +173,13 @@ publish output - copy them into the same folder as the matching `.exe` before ru
 builds are self-contained on purpose: the setup installs them without .NET, so a client updated
 with a framework-dependent build would stop starting.
 
+## Version numbers
+
+Each release raises the last number by one: 0.1.0 -> 0.1.1 -> 0.1.2, also when it brings new features. 0.2.0 was an exception, because of
+one big new feature (the game screen) and the new name. After it comes 0.2.1.
+
+The number is in `Directory.Build.props`. Pushing a tag like `v0.2.1` makes the release on GitHub.
+
 ## Updating the server ("Update server" in the admin panel)
 
 Once a server runs a build that has this button, you never need to reinstall it by hand again:

@@ -24,9 +24,11 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
   the PC only if it does not (changed by the owner on 2026-12-23; before that it was always a restart).
 - If the same error happens twice, stop and explain instead of retrying.
 - At the end of a phase: build, run tests, give a short summary (max 10 lines) and how to test manually.
+- Version numbers: a release raises only the last number (0.1.0 -> 0.1.1 -> 0.1.2), also for new features. 0.2.0 was an exception (big new feature + new
+  name); next is 0.2.1. Never raise the middle or first number unless the owner asks for it.
 - Name: people see "CTime" (window titles, texts, installer, shortcuts, README). Everything a PC that already has the program looks for keeps the old name
   "ClubControl": .exe files, namespaces, install and ProgramData folders, database, startup tasks, firewall rules, mutexes, registry names and
-  the update zips. Never rename those: "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
+  the update zips. Never rename those (it needs a helper program in the update that moves everything; the owner postponed that on 2026-12-23): "Update server" / "Update client" would break, or a club would start with an empty database. The GitHub
   project is now Mypatoff/CTime; servers up to v0.1.6 still ask for Mypatoff/ClubControl and GitHub forwards them, so never create a new project with that
   old name: it would end the forwarding.
 - EF model changes (new/changed columns, relationships) must ship with their migration in the same
