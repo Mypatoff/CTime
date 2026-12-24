@@ -705,7 +705,9 @@ public class SessionService
                 // Not told to a PC that is not set up (yet, or any more): its row starts without the tick, which must not take the
                 // game screen away from a PC that has it.
                 GameScreen = pc.IsConfigured ? pc.GameScreen : null,
-                BlockedProgramsCsv = setting.BlockedProgramsCsv
+                BlockedProgramsCsv = setting.BlockedProgramsCsv,
+                // The launcher is gone, but a PC that had it on when it was removed waits for this word to let go of it.
+                LauncherMode = false
             }
         };
     }

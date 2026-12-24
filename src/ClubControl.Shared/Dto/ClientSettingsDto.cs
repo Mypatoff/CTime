@@ -32,4 +32,11 @@ public class ClientSettingsDto
 
     /// <summary>More programs to close on a PC with the game screen, on top of the built-in list (see ProgramRules).</summary>
     public string BlockedProgramsCsv { get; set; } = "";
+
+    /// <summary>
+    /// Only for clients that still have the old launcher (0.1.1 builds from 49fd20e, and 0.1.2); every other client ignores it. False tells
+    /// them to stop being the Windows shell: locked and idle, they remove their own Shell value and restart the PC. "Update client" does not
+    /// work before that. The server always sends false. Keep the name: the old clients look for exactly this one.
+    /// </summary>
+    public bool? LauncherMode { get; set; }
 }

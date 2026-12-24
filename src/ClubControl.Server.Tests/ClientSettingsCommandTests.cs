@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ClubControl.Server.Data;
 using ClubControl.Server.Data.Models;
 using ClubControl.Shared;
@@ -36,6 +37,23 @@ public class ClientSettingsCommandTests : SessionTestBase
         pc.Number = null;
 
         Assert.Null((await ServiceFor(db).BuildApplySettingsCommandAsync(pc)).Settings!.GameScreen);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApplySettingsCommand_TellsClientsWithTheOldLauncherToLetGoOfIt(bool isSetUp)
+    {
+        using var db = NewDb();
+        var pc = await PcAsync(db);
+        if (!isSetUp)
+            pc.Number = null;
+
+        var command = await ServiceFor(db).BuildApplySettingsCommandAsync(pc);
+
+        // As it goes over the network: the old clients look for this name, and "not there" means "leave the launcher on" to them.
+        var json = JsonSerializer.Serialize(command, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Contains("\"launcherMode\":false", json);
     }
 
     [Fact]
