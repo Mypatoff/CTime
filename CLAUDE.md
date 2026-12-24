@@ -306,7 +306,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       `LegacyShellCleanup` / `LegacyShell` clean-up that used to remove a leftover `Shell` registry value, and the README/SPEC sections.
       `Setting.LauncherMode` is dropped by migration `RemoveLauncherMode` (`AddLauncherMode` stays in the history, so old databases still
       upgrade; covered by `DatabaseUpgradeTests`). The client never touches the `Shell` registry value any more. A PC that was ever run
-      in launcher mode (only the v0.2.0-test1 test build had it) and still has no desktop needs its per-user `Shell` value removed by
+      in launcher mode (builds of main from 49fd20e on, shown as 0.1.1+..., and v0.1.2) and still has no desktop needs its per-user `Shell` value removed by
       hand: delete `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell` for the player account. Leftover files
       `launcher-icons.json` / `shell-switch.txt` in ProgramData are harmless. Not compiled here (WPF): the GitHub build checks it.
 - [x] Post-phase-6 fix: "Update client" raced the scheduled task that relaunches the client every minute. In the gap between the
@@ -466,3 +466,11 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
       Windows Terminal, which would give a player a command line and which `ProgramBlocker` closes together with the script. The rules for blocked programs did not change. A script that asks something cannot
       be answered. `ShortcutTarget` now also reads shortcuts to scripts, so "Send games" sends them too (a PC with an older client leaves that shortcut out). `LogonPrograms` skips scripts in the Startup folder on purpose.
       Checked on Linux: `ClubControl.Tests`, and in Wine the way from a desktop shortcut to the running game (folder, arguments, no window). `ScriptFileTests` runs real scripts, only in the GitHub build. Not seen on real Windows.
+- [ ] Fix (released in v0.2.3 on 2026-12-24): PCs stuck on 0.1.1+15586f9 (7 PCs on 2026-12-23) do not take "Update client" because the old launcher is still on there: Windows runs the old client as
+      its shell, probably without admin rights, and starts it again while its files are replaced. Servers since v0.1.3 never told them to switch it off. The server now always sends
+      `ClientSettingsDto.LauncherMode = false` (read only by those old clients; keep the name): locked and idle, they remove their own `Shell` value and restart once, and then
+      "Update client" can work. Not certain on every PC: the old client first writes `shell-switch.txt` in ProgramData, which a client without admin rights may not be allowed to do;
+      then remove the value by hand. Checked on Linux: the old build's own code (15586f9) decides to switch on this message, `ClientSettingsCommandTests`. NOT checked on a real PC.
+- [ ] **Win+D on the game screen** (released in v0.2.3 on 2026-12-24, asked by the owner, without a try on Windows). `WinDKey` (RegisterHotKey in the Shell) +
+      `OpenWindows.MinimizeAll` / `Restore`: a second press brings the windows back. The key is given up before the repair's explorer starts.
+      Compiled on Linux, NOT tried on Windows.
