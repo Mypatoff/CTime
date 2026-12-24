@@ -171,6 +171,8 @@ writes why to `%ProgramData%\ClubControl\client-log.txt`; the admin panel does n
       arguments must contain `-game cstrike` (they are missing when `hl.exe` itself was added in "Choose games" instead of the game's shortcut).
 - [ ] A desktop shortcut to a `.bat` file is on the game screen and starts its game; no black window is seen.
 - [ ] The bar is hidden in a full-screen game and on the lock screen.
+- [ ] Win+D in a full-screen game shows the game screen and the bar; Win+D again brings the game back. The same with CS 1.6. After a repair,
+      Win+D works on the real desktop and again on the game screen.
 - [ ] Volume, mouse speed, mouse acceleration and keyboard language work. After the session ends, the mouse is back to normal.
 - [ ] Chrome or Edge, Settings (Win+I), Task Manager (Ctrl+Shift+Esc) and a program in Downloads close within a second or two.
 - [ ] A game that is in a folder on the desktop still runs after it was chosen.

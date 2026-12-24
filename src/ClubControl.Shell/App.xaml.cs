@@ -29,6 +29,8 @@ public partial class App : Application
     private readonly List<DesktopWindow> _desktops = new();
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
     private BarWindow? _bar;
+    private WinDKey? _winD;
+    private List<IntPtr> _minimizedByWinD = new();
     private EventWaitHandle? _openDesktopSignal;
     private Stopwatch? _openingDesktop;
     private DateTime _configWritten;
@@ -93,6 +95,7 @@ public partial class App : Application
 
         _tick.Tick += (_, _) => OnTick();
         _tick.Start();
+        _winD = WinDKey.TryRegister(OnWinD);
 
         Task.Run(LogonPrograms.StartOnce);
         Task.Run(() => WebWindowPipe.ListenAsync(page => Dispatcher.BeginInvoke(() => OpenWebPage(page))));
@@ -198,6 +201,24 @@ public partial class App : Application
         _bar?.ApplyLanguage();
     }
 
+    /// <summary>Like on the Windows desktop: minimises everything, and the next press brings it back. The games keep running.</summary>
+    private void OnWinD()
+    {
+        if (TopWindows.IsLockScreenUp())
+            return;
+
+        var minimized = Native.OpenWindows.MinimizeAll(); // "OpenWindows" alone is the method above
+        if (minimized.Count == 0)
+        {
+            Native.OpenWindows.Restore(_minimizedByWinD);
+            _minimizedByWinD.Clear();
+            return;
+        }
+
+        _minimizedByWinD = minimized;
+        _desktops.Find(window => window.ShowsGames)?.Activate(); // the keyboard leaves the game
+    }
+
     // ---- repair: the client asks for the real Windows desktop ----
 
     private void OpenWindowsDesktop()
@@ -207,6 +228,8 @@ public partial class App : Application
 
         ShowMessage(Strings.Get("OpeningDesktop"));
         _openingDesktop = Stopwatch.StartNew();
+        _winD?.Dispose(); // explorer.exe wants the key for itself when it starts
+        _winD = null;
 
         // The client has already removed the Shell value, so explorer.exe starts as the whole desktop and not as a folder window.
         var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
@@ -224,6 +247,7 @@ public partial class App : Application
         else if (_openingDesktop is { } since && since.Elapsed > TimeSpan.FromSeconds(60))
         {
             _openingDesktop = null;
+            _winD = WinDKey.TryRegister(OnWinD);
             ShowMessage(Strings.Get("DesktopFailed"));
         }
     }

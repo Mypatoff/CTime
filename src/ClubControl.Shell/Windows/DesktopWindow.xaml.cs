@@ -42,6 +42,8 @@ public partial class DesktopWindow : Window
     /// <summary>Another game was selected on the main monitor: everything else that is lit gets the same colour.</summary>
     public event Action<Color>? LightChanged;
 
+    public bool ShowsGames => _showsGames;
+
     public DesktopWindow(System.Drawing.Rectangle bounds, bool showsGames)
     {
         InitializeComponent();

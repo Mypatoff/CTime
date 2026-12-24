@@ -36,6 +36,32 @@ public static class OpenWindows
         SetForegroundWindow(hwnd);
     }
 
+    /// <summary>Minimises every open window, so that the game screen shows. Returns them, the front one first.</summary>
+    public static List<IntPtr> MinimizeAll()
+    {
+        var open = List().Where(window => !window.IsMinimized).Select(window => window.Handle).ToList();
+        // Some games have a window without a title, which has no button on the bar.
+        if (TopWindows.IsFullScreenProgramInFront() && !open.Contains(InFront))
+            open.Insert(0, InFront);
+
+        foreach (var hwnd in open)
+            ShowWindowAsync(hwnd, ShowMinimize);
+        return open;
+    }
+
+    /// <summary>Brings back what <see cref="MinimizeAll"/> returned. A window the player has closed or opened since is left alone.</summary>
+    public static void Restore(IEnumerable<IntPtr> windows)
+    {
+        foreach (var hwnd in windows.Reverse()) // the front one last, so that it ends up in front
+        {
+            if (!IsIconic(hwnd))
+                continue;
+
+            ShowWindowAsync(hwnd, ShowRestore);
+            SetForegroundWindow(hwnd);
+        }
+    }
+
     /// <summary>"EN", "RU", "UZ": the language the window in front types in.</summary>
     public static string KeyboardLanguage()
     {
