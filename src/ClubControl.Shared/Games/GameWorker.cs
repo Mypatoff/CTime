@@ -6,7 +6,7 @@ namespace ClubControl.Shared.Games;
 /// <summary>What copying games and installing helpers needs from Windows. The client has the real one, the tests a stand-in.</summary>
 public interface IGamePc
 {
-    string GamesRoot { get; }
+    GameRoots Roots { get; }
 
     /// <summary>This PC's secret; without it no order can be checked.</summary>
     string? Token { get; }
@@ -64,7 +64,7 @@ public sealed class GameWorker : IDisposable
         _pc = pc;
         _address = address;
         _port = port;
-        _sender = new GameSender(pc.GamesRoot, (context, ex) => pc.Log(context, ex.Message), address, port);
+        _sender = new GameSender(pc.Roots, (context, ex) => pc.Log(context, ex.Message), address, port);
     }
 
     /// <summary>Copying, sending or installing right now: do not restart this PC.</summary>
@@ -103,7 +103,7 @@ public sealed class GameWorker : IDisposable
     }
 
     public List<GameInfo> ListGames() =>
-        GameFolder.List(_pc.GamesRoot, game => _pc.ShortcutsOf(game).Select(s => GameEntries.NameOf(s.Name)).ToList());
+        _pc.Roots.List(game => _pc.ShortcutsOf(game).Select(s => GameEntries.NameOf(s.Name)).ToList());
 
     public GameWorkStatus Status()
     {
@@ -247,12 +247,12 @@ public sealed class GameWorker : IDisposable
     {
         lock (_lock)
             status.IsScanning = true;
-        var scan = _pc.Scan(GameFolder.PathIn(_pc.GamesRoot, order.Game), stop);
+        var scan = _pc.Scan(_pc.Roots.PathOf(order.Game), stop);
         stop.ThrowIfCancellationRequested();
 
         lock (_lock)
             (status.IsScanning, status.Scan) = (false, scan);
-        var manifest = _builder.Build(_pc.GamesRoot, order.Game, _pc.ShortcutsOf(order.Game), (done, total) =>
+        var manifest = _builder.Build(_pc.Roots, order.Game, _pc.ShortcutsOf(order.Game), (done, total) =>
         {
             lock (_lock)
                 (status.DoneBytes, status.TotalBytes) = (done, total);
@@ -265,7 +265,7 @@ public sealed class GameWorker : IDisposable
 
     private async Task ReceiveAsync(GameWorkOrder order, CancellationToken stop)
     {
-        var receiver = new GameReceiver(_pc.GamesRoot, order, _port, _pc.FreeBytes, _address, _pc.FlushDisk);
+        var receiver = new GameReceiver(_pc.Roots, order, _port, _pc.FreeBytes, _address, _pc.FlushDisk);
         lock (_lock)
             _receiver = receiver;
 

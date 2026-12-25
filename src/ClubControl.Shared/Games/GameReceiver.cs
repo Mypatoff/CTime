@@ -15,7 +15,7 @@ public sealed class GameWorkException : Exception
 
 /// <summary>
 /// Copies one game from another PC. Only files this PC does not have yet are copied. They first go into
-/// <see cref="GameFolder.IncomingName"/> and move into the game's folder when everything is there and its checksums are right, so
+/// <see cref="GameFolder.IncomingName"/> (next to the game's folder, so with the same Windows rights) and move into the game's folder when everything is there and its checksums are right, so
 /// a game that worked before keeps working if the copy never finishes. Starting again goes on where it stopped.
 /// Nothing that is only on this PC (saved games) is ever deleted.
 /// </summary>
@@ -53,11 +53,12 @@ public sealed class GameReceiver
     /// <param name="freeBytes">Free space on the disk of the games folder.</param>
     /// <param name="from">Own address to connect from; only the tests need it.</param>
     /// <param name="flushDisk">Makes sure that everything written so far is really on the disk.</param>
-    public GameReceiver(string root, GameWorkOrder order, int port, Func<long> freeBytes, IPAddress? from = null, Action? flushDisk = null)
+    public GameReceiver(GameRoots roots, GameWorkOrder order, int port, Func<long> freeBytes, IPAddress? from = null, Action? flushDisk = null)
     {
-        if (!GameFolder.IsGameName(order.Game))
+        if (!GameRoots.IsGameId(order.Game))
             throw new GameWorkException(GameWorkProblem.Other, "Wrong game name.");
 
+        var (root, name) = roots.Find(order.Game);
         _root = root;
         _sender = new IPEndPoint(IPAddress.Parse(order.SenderAddress), port);
         _id = order.Id;
@@ -66,8 +67,8 @@ public sealed class GameReceiver
         _freeBytes = freeBytes;
         _from = from;
         _flushDisk = flushDisk;
-        _gameFolder = GameFolder.PathIn(root, _game);
-        _incoming = Path.Combine(root, GameFolder.IncomingName, _game);
+        _gameFolder = GameFolder.PathIn(root, name);
+        _incoming = Path.Combine(root, GameFolder.IncomingName, name);
     }
 
     public async Task<GameManifest> RunAsync(CancellationToken stop)

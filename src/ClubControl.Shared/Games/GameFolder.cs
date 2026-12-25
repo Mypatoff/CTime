@@ -4,7 +4,7 @@ namespace ClubControl.Shared.Games;
 public sealed record GameInfo(string Name, long Bytes, int FileCount, List<string> Shortcuts);
 
 /// <summary>
-/// The games folder: every folder directly in it is one game. Names that come from another PC are checked here before they
+/// A folder with games (see <see cref="GameRoots"/>): every folder directly in it is one game. Names that come from another PC are checked here before they
 /// are used as a path, so a file can never land outside the game's own folder.
 /// </summary>
 public static class GameFolder
@@ -83,14 +83,14 @@ public static class GameFolder
         }
     }
 
-    /// <summary>The games on this PC with their size, by name. <paramref name="shortcutsOf"/> gives the desktop shortcuts of a game.</summary>
-    public static List<GameInfo> List(string root, Func<string, List<string>> shortcutsOf)
+    /// <summary>The games in one folder with their size, by name. Their ids are <paramref name="prefix"/> and the folder's name.</summary>
+    public static List<GameInfo> List(string root, string prefix, Func<string, bool> isGame, Func<string, List<string>> shortcutsOf)
     {
         if (!Directory.Exists(root))
             return new List<GameInfo>();
 
         return new DirectoryInfo(root).EnumerateDirectories("*", TopLevel)
-            .Where(folder => IsGameName(folder.Name))
+            .Where(folder => isGame(folder.Name))
             .OrderBy(folder => folder.Name, StringComparer.OrdinalIgnoreCase)
             .Select(folder =>
             {
@@ -102,7 +102,7 @@ public static class GameFolder
                     files++;
                 }
 
-                return new GameInfo(folder.Name, bytes, files, shortcutsOf(folder.Name));
+                return new GameInfo(prefix + folder.Name, bytes, files, shortcutsOf(prefix + folder.Name));
             })
             .Where(game => game.FileCount > 0)
             .ToList();

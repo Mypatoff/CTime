@@ -32,16 +32,16 @@ public sealed class GameSender : IDisposable
 
     private readonly IPAddress _address;
     private readonly int _port;
-    private readonly string _root;
+    private readonly GameRoots _roots;
     private readonly Action<string, Exception> _log;
     private readonly ConcurrentDictionary<string, OpenOffer> _offers = new();
     private readonly object _lock = new();
     private TcpListener? _listener;
     private int _connections;
 
-    public GameSender(string root, Action<string, Exception> log, IPAddress? address = null, int port = DefaultPort)
+    public GameSender(GameRoots roots, Action<string, Exception> log, IPAddress? address = null, int port = DefaultPort)
     {
-        _root = root;
+        _roots = roots;
         _log = log;
         _address = address ?? IPAddress.Any;
         _port = port;
@@ -221,8 +221,9 @@ public sealed class GameSender : IDisposable
 
         try
         {
-            var path = GameFolder.PathIn(GameFolder.PathIn(_root, offer.Offer.Game), request.File!);
-            GameFolder.RefuseLinks(_root, path);
+            var (root, name) = _roots.Find(offer.Offer.Game);
+            var path = GameFolder.PathIn(GameFolder.PathIn(root, name), request.File!);
+            GameFolder.RefuseLinks(root, path);
             var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1,
                 FileOptions.SequentialScan | FileOptions.Asynchronous);
             if (request.Offset >= 0 && request.Offset <= file.Length)
@@ -231,7 +232,7 @@ public sealed class GameSender : IDisposable
             file.Dispose();
             return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return null;
         }

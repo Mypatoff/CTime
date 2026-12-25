@@ -474,3 +474,7 @@ C# .NET 8. WPF for Server (admin panel + hosted ASP.NET Core/SignalR) and Client
 - [ ] **Win+D on the game screen** (released in v0.2.3 on 2026-12-24, asked by the owner, without a try on Windows). `WinDKey` (RegisterHotKey in the Shell) +
       `OpenWindows.MinimizeAll` / `Restore`: a second press brings the windows back. The key is given up before the repair's explorer starts.
       Compiled on Linux, NOT tried on Windows.
+- [ ] **Send games also from Program Files** (released in v0.2.4 on 2026-12-25 without a try on Windows; asked by the owner). `GameRoots` (Shared): C:\Games and both Program Files. A game's id is
+      its folder name, or "ProgramFiles:Name" / "ProgramFilesX86:Name" (older clients refuse those, so PCs need "Update client"). Half-copied files wait in the same
+      root, never in C:\Games. Windows / Microsoft (not "Microsoft Games") / driver folders and CTime's own are neither listed nor accepted. No migration.
+      Windows parts not tried on Windows.

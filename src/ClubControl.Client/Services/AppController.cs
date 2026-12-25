@@ -702,13 +702,16 @@ public class AppController
 
     private static void CleanUpGames()
     {
-        try
+        foreach (var (_, folder) in GamePc.Folders.All)
         {
-            GameReceiver.CleanUp(GameFolder.Root, DateTime.UtcNow);
-        }
-        catch (Exception ex)
-        {
-            ClientLog.Error("AppController.CleanUpGames", ex);
+            try
+            {
+                GameReceiver.CleanUp(folder, DateTime.UtcNow);
+            }
+            catch (Exception ex)
+            {
+                ClientLog.Error("AppController.CleanUpGames", ex);
+            }
         }
     }
 

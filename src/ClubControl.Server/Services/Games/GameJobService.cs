@@ -127,7 +127,7 @@ public sealed class GameJobService
     /// <summary>The running job, or the last one; null when there was none since the server started.</summary>
     public GameJobView? View { get; private set; }
 
-    /// <summary>The games in C:\Games of a connected PC. Errors as in <see cref="IPcLink.AskAsync{T}"/>.</summary>
+    /// <summary>The games of a connected PC. Errors as in <see cref="IPcLink.AskAsync{T}"/>.</summary>
     public Task<List<GameInfo>> ListGamesAsync(Guid machineGuid) =>
         _link.AskAsync<List<GameInfo>>(machineGuid, ListTimeout, HubMethodNames.ListGames);
 
@@ -186,7 +186,7 @@ public sealed class GameJobService
         try
         {
             await LogAsync(job.Kind == GameJobKind.SendGames
-                ? $"Sending {string.Join(", ", job.Items.Select(i => i.Name))} to {job.Members.Count - 1} PC(s)"
+                ? $"Sending {string.Join(", ", job.Items.Select(i => GameRoots.Label(i.Name)))} to {job.Members.Count - 1} PC(s)"
                 : $"Installing Visual C++ and DirectX on {job.Members.Count} PC(s) where they are missing", job.Source?.PcId);
 
             while (!job.Stop.IsCancellationRequested && !IsFinished(job))
@@ -624,7 +624,7 @@ public sealed class GameJobService
         foreach (var item in job.Items.Where(i => i.State == GameItemState.Failed && !i.FailureLogged).ToList())
         {
             item.FailureLogged = true;
-            await LogAsync($"{(job.Kind == GameJobKind.SendGames ? $"{item.Name} cannot be sent" : "Visual C++ and DirectX cannot be installed")}: {item.Problem} {item.Detail}".TrimEnd(),
+            await LogAsync($"{(job.Kind == GameJobKind.SendGames ? $"{GameRoots.Label(item.Name)} cannot be sent" : "Visual C++ and DirectX cannot be installed")}: {item.Problem} {item.Detail}".TrimEnd(),
                 job.Source?.PcId, EventType.Warning);
         }
     }
@@ -632,7 +632,7 @@ public sealed class GameJobService
     private async Task LogResultAsync(Job job, Member member)
     {
         var done = job.Kind == GameJobKind.SendGames
-            ? member.Parts.Where(p => p.Value.Done).Select(p => p.Key.Name).ToList()
+            ? member.Parts.Where(p => p.Value.Done).Select(p => GameRoots.Label(p.Key.Name)).ToList()
             : member.InstalledHelpers;
         var failed = member.Parts.Where(p => p.Value.Problem != GameWorkProblem.None && !p.Key.IsOut).ToList();
 
@@ -642,7 +642,7 @@ public sealed class GameJobService
             await LogAsync("Visual C++ and DirectX were already installed", member.PcId);
 
         foreach (var (item, part) in failed)
-            await LogAsync($"{(job.Kind == GameJobKind.SendGames ? $"{item.Name} was not copied" : "Not everything was installed")}: {part.Problem} {part.Detail}".TrimEnd(), member.PcId, EventType.Warning);
+            await LogAsync($"{(job.Kind == GameJobKind.SendGames ? $"{GameRoots.Label(item.Name)} was not copied" : "Not everything was installed")}: {part.Problem} {part.Detail}".TrimEnd(), member.PcId, EventType.Warning);
     }
 
     private async Task LogAsync(string message, int? pcId, EventType type = EventType.Games)
@@ -709,7 +709,7 @@ public sealed class GameJobService
         return new GameJobRow(member.PcId, member.Facts?.Number, member.Facts?.Name ?? "", state,
             work is null ? "" : work.Kind == GameWorkKind.InstallHelpers ? work.Status.CurrentHelper : work.Item.Name, percent, speed,
             job.Kind == GameJobKind.SendGames ? parts.Where(p => p.Value.Done).Select(p => p.Key.Name).ToList() : member.InstalledHelpers.ToList(),
-            failed.Value?.Problem ?? GameWorkProblem.None, failed.Value is { } f && job.Kind == GameJobKind.SendGames ? $"{failed.Key.Name}: {f.Detail}".TrimEnd(' ', ':') : failed.Value?.Detail ?? "",
+            failed.Value?.Problem ?? GameWorkProblem.None, failed.Value is { } f && job.Kind == GameJobKind.SendGames ? $"{GameRoots.Label(failed.Key.Name)}: {f.Detail}".TrimEnd(' ', ':') : failed.Value?.Detail ?? "",
             isSending, member.NeedsRestart);
     }
 

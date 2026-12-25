@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ClubControl.Server.Windows;
 
 /// <summary>
-/// "Send games to other PCs": choose the PC that has them, the games in its C:\Games, and the PCs that get them. Only starts the
+/// "Send games to other PCs": choose the PC that has them, the games in its C:\Games and Program Files, and the PCs that get them. Only starts the
 /// job (<see cref="GameJobService"/>); <see cref="GameJobWindow"/> shows how it goes. Admin only.
 /// </summary>
 public partial class SendGamesWindow : Window
@@ -22,7 +22,7 @@ public partial class SendGamesWindow : Window
     {
         public required GameInfo Info { get; init; }
         public bool IsChecked { get; set; }
-        public string Name => Info.Name;
+        public string Name => GameRoots.Label(Info.Name);
         public string Size => SizeText.Of(Info.Bytes);
         public string Shortcuts => Info.Shortcuts.Count > 0
             ? Strings.Format("SendGamesShortcutsFormat", string.Join(", ", Info.Shortcuts))

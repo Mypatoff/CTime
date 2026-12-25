@@ -42,7 +42,7 @@ public sealed class GameManifest
             throw new InvalidDataException("The list of files is damaged.", ex);
         }
 
-        if (manifest is null || !GameFolder.IsGameName(manifest.Game))
+        if (manifest is null || !GameRoots.IsGameId(manifest.Game))
             throw new InvalidDataException("The list of files has no game name.");
 
         // Windows does not tell "Map" and "map" apart, so two such files would overwrite each other.
@@ -69,9 +69,10 @@ public sealed class GameManifestBuilder
     private readonly Dictionary<string, (long Size, DateTime ModifiedUtc, string Sha256)> _known = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="progress">Called with the bytes read so far and the bytes in total.</param>
-    public GameManifest Build(string root, string game, List<GameShortcut> shortcuts, Action<long, long> progress, CancellationToken stop)
+    public GameManifest Build(GameRoots roots, string game, List<GameShortcut> shortcuts, Action<long, long> progress, CancellationToken stop)
     {
-        var folder = new DirectoryInfo(GameFolder.PathIn(root, game));
+        var (root, name) = roots.Find(game);
+        var folder = new DirectoryInfo(GameFolder.PathIn(root, name));
         if (!folder.Exists)
             throw new DirectoryNotFoundException($"{folder.FullName} does not exist.");
         GameFolder.RefuseLinks(root, folder.FullName);

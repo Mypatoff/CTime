@@ -206,6 +206,9 @@ folder (CS 1.6, GTA, NFS and so on). Steam games are better updated by Steam its
 
 1. On one PC put every game in its own folder in **`C:\Games`**: `C:\Games\GTA San Andreas\gta_sa.exe`. Make a shortcut on the desktop
    that starts it. Without a shortcut the other PCs get the files but no icon.
+   Games already installed in **`C:\Program Files`** or **`C:\Program Files (x86)`** are listed too, marked with that name, and arrive in the
+   same place on the other PCs. Windows' own folders, drivers and CTime are left out; other programs there show up too, so tick only games.
+   A game that was installed there by its own setup often needs registry entries, which are not copied. Run "Update client" on every PC first.
 2. On the server right-click that PC > **Send games to other PCs** (or Settings > Maintenance). Tick the games and the PCs, click Send.
 3. A window shows how far every PC is. You can close it: a small label at the top of the main window shows the percentage, and a click on it
    opens the window again.
@@ -215,7 +218,7 @@ What it does by itself:
   as long as the server program was not closed in between (after that, send again: what is there is not copied twice).
 - PCs that have a game help to send it, so 30 PCs do not take 30 times as long.
 - If the game is still running on a PC (the last player left it open), nothing is changed there and the window says so. Restart that PC and send again.
-- `C:\Games` and everything in it must be real folders. Links (junctions) to another disk are refused, because a player could misuse them.
+- `C:\Games`, a game's folder and everything in them must be real folders. Links (junctions) to another disk are refused, because a player could misuse them.
 - Files with the same size and date are skipped. Files that differ are replaced, also a changed settings file of the game. Nothing is
   deleted. A PC keeps at least 5 GB free, otherwise it does not start copying.
 - Windows Defender checks each game before it is sent. If it finds something, CTime asks you; many cracked games are reported, but it can

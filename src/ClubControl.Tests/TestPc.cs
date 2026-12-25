@@ -15,6 +15,9 @@ public sealed class TestPc : IGamePc, IDisposable
 
     public string Folder { get; } = Directory.CreateTempSubdirectory("ctime-games-").FullName;
     public string GamesRoot => Path.Combine(Folder, "Games");
+    public string ProgramFiles => Path.Combine(Folder, "pf");
+    public string ProgramFilesX86 => Path.Combine(Folder, "pf86");
+    public GameRoots Roots => new(GamesRoot, ProgramFiles, ProgramFilesX86);
     public string? Token { get; set; } = PcTokenHasher.GenerateToken();
     public string TokenHash => PcTokenHasher.Hash(Token!);
 

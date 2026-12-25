@@ -25,9 +25,9 @@ public static class GameTexts
 
     public static string State(GameJobRow row) => row.State switch
     {
-        GameRowState.Preparing => Strings.Format("GameRowPreparingFormat", row.Current),
-        GameRowState.Copying => Strings.Format("GameRowCopyingFormat", row.Current),
-        GameRowState.Installing => Strings.Format("GameRowInstallingFormat", row.Current),
+        GameRowState.Preparing => Strings.Format("GameRowPreparingFormat", GameRoots.Label(row.Current)),
+        GameRowState.Copying => Strings.Format("GameRowCopyingFormat", GameRoots.Label(row.Current)),
+        GameRowState.Installing => Strings.Format("GameRowInstallingFormat", GameRoots.Label(row.Current)),
         _ => Strings.Get("GameRow" + row.State),
     };
 
@@ -42,7 +42,7 @@ public static class GameTexts
         if (row.IsSending)
             parts.Add(Strings.Get("GameRowSending"));
         if (row.State is GameRowState.Done or GameRowState.Failed)
-            parts.Add(row.Finished.Count > 0 ? "✔ " + string.Join(", ", row.Finished) : row.State == GameRowState.Done ? Strings.Get("GameRowNothingToDo") : "");
+            parts.Add(row.Finished.Count > 0 ? "✔ " + string.Join(", ", row.Finished.Select(GameRoots.Label)) : row.State == GameRowState.Done ? Strings.Get("GameRowNothingToDo") : "");
         if (row.NeedsRestart)
             parts.Add(Strings.Get("GameRowNeedsRestart"));
         return string.Join("; ", parts.Where(p => p != ""));
@@ -57,14 +57,14 @@ public static class GameTexts
             if (view.Kind == GameJobKind.InstallHelpers && item.State == GameItemState.Preparing)
                 notes.Add(Strings.Format("GameHelpersDownloadingFormat", $"{item.Percent:P0}"));
             else if (item.IsScanning)
-                notes.Add(Strings.Format("GameItemScanningFormat", item.Name));
+                notes.Add(Strings.Format("GameItemScanningFormat", GameRoots.Label(item.Name)));
             else if (item.State == GameItemState.Failed)
-                notes.Add(view.Kind == GameJobKind.InstallHelpers ? Problem(item.Problem, item.Detail) : $"{item.Name}: {Problem(item.Problem, item.Detail)}");
+                notes.Add(view.Kind == GameJobKind.InstallHelpers ? Problem(item.Problem, item.Detail) : $"{GameRoots.Label(item.Name)}: {Problem(item.Problem, item.Detail)}");
             else if (item.State == GameItemState.LeftOut)
-                notes.Add(Strings.Format("GameItemLeftOutFormat", item.Name));
+                notes.Add(Strings.Format("GameItemLeftOutFormat", GameRoots.Label(item.Name)));
         }
 
-        if (view.Items.Where(i => i.Scan is { Checked: false }).Select(i => i.Name).ToList() is { Count: > 0 } notChecked)
+        if (view.Items.Where(i => i.Scan is { Checked: false }).Select(i => GameRoots.Label(i.Name)).ToList() is { Count: > 0 } notChecked)
             notes.Add(Strings.Format("GameNotScannedFormat", string.Join(", ", notChecked)));
         return notes;
     }

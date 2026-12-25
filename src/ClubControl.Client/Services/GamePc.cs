@@ -25,11 +25,16 @@ public sealed class GamePc : IGamePc
     /// <summary>The full paths of shortcuts that came with a game. Raised on a worker thread.</summary>
     public event Action<List<string>>? ShortcutsPlaced;
 
-    public string GamesRoot => GameFolder.Root;
+    public static readonly GameRoots Folders = new(GameFolder.Root,
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+        AppContext.BaseDirectory);
+
+    public GameRoots Roots => Folders;
     public string? Token => TokenStore.Load();
     public bool IsAdministrator => Environment.IsPrivilegedProcess;
-    public long FreeBytes() => new DriveInfo(Path.GetPathRoot(GamesRoot)!).AvailableFreeSpace;
-    public void FlushDisk() => DiskFlush.Run(GamesRoot);
+    public long FreeBytes() => new DriveInfo(Path.GetPathRoot(Folders.Games)!).AvailableFreeSpace;
+    public void FlushDisk() => DiskFlush.Run(Folders.Games);
     public void Log(string context, string message) => ClientLog.Info(context, message);
 
     // ---- desktop shortcuts ----
@@ -44,7 +49,7 @@ public sealed class GamePc : IGamePc
             .ToList());
 
     private static bool StartsSomethingIn(string game, string shortcut) =>
-        ShortcutTarget.ProgramOf(shortcut) is { } program && WindowsPath.IsInside(program, $@"{GameFolder.Root}\{game}");
+        ShortcutTarget.ProgramOf(shortcut) is { } program && WindowsPath.IsInside(program, Folders.PathOf(game));
 
     public void PlaceShortcuts(string game, List<GameShortcut> shortcuts)
     {

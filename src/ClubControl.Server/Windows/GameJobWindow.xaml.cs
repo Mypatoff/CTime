@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using ClubControl.Server.Resources;
 using ClubControl.Server.Services.Games;
 using ClubControl.Shared;
+using ClubControl.Shared.Games;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClubControl.Server.Windows;
@@ -72,7 +73,7 @@ public partial class GameJobWindow : Window
             return;
 
         Title = HeaderText.Text = Strings.Get(view.Kind == GameJobKind.SendGames ? "GameJobTitleSend" : "GameJobTitleHelpers");
-        GamesText.Text = view.Kind == GameJobKind.SendGames ? string.Join(", ", view.Items.Select(i => i.Name)) : "";
+        GamesText.Text = view.Kind == GameJobKind.SendGames ? string.Join(", ", view.Items.Select(i => GameRoots.Label(i.Name))) : "";
         GamesText.Visibility = GamesText.Text == "" ? Visibility.Collapsed : Visibility.Visible;
         OverallText.Text = view.IsRunning ? $"{view.Percent:P0}" : Strings.Get(view.WasStopped ? "GameJobStopped" : "GameJobFinished");
         OverallBar.Value = view.Percent;
@@ -87,7 +88,7 @@ public partial class GameJobWindow : Window
         DecisionPanel.Visibility = warning is null ? Visibility.Collapsed : Visibility.Visible;
         _decisionGame = warning?.Name ?? "";
         if (warning is not null)
-            DecisionText.Text = Strings.Format("GameVirusFormat", warning.Name, string.Join(", ", warning.Scan!.Threats));
+            DecisionText.Text = Strings.Format("GameVirusFormat", GameRoots.Label(warning.Name), string.Join(", ", warning.Scan!.Threats));
 
         if (!_lines.Select(l => l.PcId).SequenceEqual(view.Rows.Select(r => r.PcId)))
         {
